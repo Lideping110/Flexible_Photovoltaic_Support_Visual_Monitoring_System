@@ -1,0 +1,268 @@
+{
+  "base": "b721730903faa8de129b87dfffc556514098b0f9",
+  "original_head": "cc794e38c6497829cef73b4089d8c253f79dfaba",
+  "head_tree": "3545398e39c1673069f5ba3fb126fc2466d887cd",
+  "split_tip": "6232b901c747dd7f4137d2e436298ed022539697",
+  "split_tree": "3545398e39c1673069f5ba3fb126fc2466d887cd",
+  "batch_count": 20,
+  "file_count": 2965,
+  "total_bytes": 1002816132,
+  "batch_bytes_limit": 62914560,
+  "commits": [
+    "9b55910cbd44bfab3d0e0593864b35cb12dd7f88",
+    "688148b0551d36807149b2d482feb59c7281f95f",
+    "ea0de64ebd12afa819ff3f1c825340297cc98f3e",
+    "362c280a10a585168cd50847018940835d95f195",
+    "ea42676e9d071e4a390789192901b435c0480d20",
+    "3b54b2331d852d84155d27204857c1f454b95ffc",
+    "99999eb57e6794fad52a8adf3206e8219d63f35d",
+    "9f54242668c363fec6f4b5c67643bebddcb7cd7b",
+    "18d7746988a68cf840ddfd37ce3cadc33633f9da",
+    "9432bbf11fe9f9d894f81e179da01600e124da49",
+    "c6a7494f6f26223ebed33ba005ec3405409ebc04",
+    "a14ddabc91207ca1a4a7a7150650428093e3dfa4",
+    "cb77ababccbaab39dbe68d334eed796fa138cfdb",
+    "662676d41c7a57e978962bd0bf52659066cb5f3d",
+    "2e8db548d234e0379d0a9b1606de0643b82faf5f",
+    "716b48143783753b09a457d727cdb54fa663916a",
+    "568ccc3eefa961833678fb7ddfb7c92cbff66607",
+    "09986167c90c45959dc453e53b84bdf6c616fd6d",
+    "930ffc15a835a2e8bb5d22819a4ec5fee15ccaf6",
+    "6232b901c747dd7f4137d2e436298ed022539697"
+  ],
+  "batches": [
+    {
+      "index": 1,
+      "commit": "9b55910cbd44bfab3d0e0593864b35cb12dd7f88",
+      "file_count": 1,
+      "bytes": 68143781,
+      "sample": [
+        "output/marker/marker_cam_01/marker_cam_01_annotated.mp4"
+      ]
+    },
+    {
+      "index": 2,
+      "commit": "688148b0551d36807149b2d482feb59c7281f95f",
+      "file_count": 1,
+      "bytes": 38320866,
+      "sample": [
+        "output/localization_comparison_1203/per_frame_results.jsonl"
+      ]
+    },
+    {
+      "index": 3,
+      "commit": "ea0de64ebd12afa819ff3f1c825340297cc98f3e",
+      "file_count": 1,
+      "bytes": 34393732,
+      "sample": [
+        "output/ecc_seed_validation_20261204_081148/47：30-49：30/per_frame_results.jsonl"
+      ]
+    },
+    {
+      "index": 4,
+      "commit": "362c280a10a585168cd50847018940835d95f195",
+      "file_count": 1,
+      "bytes": 34380209,
+      "sample": [
+        "output/ecc_seed_validation_20261204_081148/04：50-06：50/per_frame_results.jsonl"
+      ]
+    },
+    {
+      "index": 5,
+      "commit": "ea42676e9d071e4a390789192901b435c0480d20",
+      "file_count": 1,
+      "bytes": 34376623,
+      "sample": [
+        "output/ecc_seed_validation_20261204_081148/54：30-56：30/per_frame_results.jsonl"
+      ]
+    },
+    {
+      "index": 6,
+      "commit": "3b54b2331d852d84155d27204857c1f454b95ffc",
+      "file_count": 1,
+      "bytes": 34371210,
+      "sample": [
+        "output/ecc_seed_validation_20261204_081148/07：00-09：00/per_frame_results.jsonl"
+      ]
+    },
+    {
+      "index": 7,
+      "commit": "99999eb57e6794fad52a8adf3206e8219d63f35d",
+      "file_count": 1,
+      "bytes": 34357771,
+      "sample": [
+        "output/ecc_seed_validation_20261204_081148/57：00-59：00/per_frame_results.jsonl"
+      ]
+    },
+    {
+      "index": 8,
+      "commit": "9f54242668c363fec6f4b5c67643bebddcb7cd7b",
+      "file_count": 2,
+      "bytes": 54595280,
+      "sample": [
+        "output/ecc_seed_validation_20261204_081148/44：30-46：30/per_frame_results.jsonl",
+        ".video_split_tmp/batch_ecc_dependencies/scipy.libs/libscipy_openblas-197ee2fc9b4d071f7e048078cac74115.dll"
+      ]
+    },
+    {
+      "index": 9,
+      "commit": "18d7746988a68cf840ddfd37ce3cadc33633f9da",
+      "file_count": 3,
+      "bytes": 51896872,
+      "sample": [
+        "sensor_data/accelerometer/14-30-20-273/data_0.csv",
+        "output/ecc_seed_validation_20261204_081148/42：50-43：50/per_frame_results.jsonl",
+        "output/ecc_seed_validation_20261204_081148/1：21：50-1：22：50/per_frame_results.jsonl"
+      ]
+    },
+    {
+      "index": 10,
+      "commit": "9432bbf11fe9f9d894f81e179da01600e124da49",
+      "file_count": 4,
+      "bytes": 61241295,
+      "sample": [
+        "output/ecc_seed_validation_20261204_081148/49：30-50：30/per_frame_results.jsonl",
+        "output/ecc_seed_validation_20261204_081148/46：30-47：30/per_frame_results.jsonl",
+        "output/main_all_video_dy_20261204_093337/47：30-49：30/main_output/marker/marker_cam_01/displacement.jsonl",
+        "output/main_all_video_dy_20261204_093337/04：50-06：50/main_output/marker/marker_cam_01/displacement.jsonl"
+      ]
+    },
+    {
+      "index": 11,
+      "commit": "c6a7494f6f26223ebed33ba005ec3405409ebc04",
+      "file_count": 4,
+      "bytes": 53848898,
+      "sample": [
+        "output/marker/marker_cam_01/displacement.jsonl",
+        "output/main_all_video_dy_20261204_093337/54：30-56：30/main_output/marker/marker_cam_01/displacement.jsonl",
+        "output/main_all_video_dy_20261204_093337/07：00-09：00/main_output/marker/marker_cam_01/displacement.jsonl",
+        "output/main_all_video_dy_20261204_093337/57：00-59：00/main_output/marker/marker_cam_01/displacement.jsonl"
+      ]
+    },
+    {
+      "index": 12,
+      "commit": "a14ddabc91207ca1a4a7a7150650428093e3dfa4",
+      "file_count": 5,
+      "bytes": 53825307,
+      "sample": [
+        "output/main_all_video_dy_20261204_093337/44：30-46：30/main_output/marker/marker_cam_01/displacement.jsonl",
+        "加速度计数据分设备汇总.xlsx",
+        "output/production_continuous_validation_20261204_091401/04：50-06：50/per_frame_results.jsonl",
+        "output/production_continuous_validation_20261204_091401/47：30-49：30/per_frame_results.jsonl",
+        "output/production_continuous_validation_20261204_091401/44：30-46：30/per_frame_results.jsonl"
+      ]
+    },
+    {
+      "index": 13,
+      "commit": "cb77ababccbaab39dbe68d334eed796fa138cfdb",
+      "file_count": 6,
+      "bytes": 55776783,
+      "sample": [
+        "output/production_continuous_validation_20261204_091401/54：30-56：30/per_frame_results.jsonl",
+        "output/production_continuous_validation_20261204_091401/07：00-09：00/per_frame_results.jsonl",
+        "output/production_continuous_validation_20261204_091401/57：00-59：00/per_frame_results.jsonl",
+        "output/batch_baseline_ecc_20261203_185123/04：50-06：50/per_frame_results.jsonl",
+        "output/batch_baseline_ecc_20261203_185123/47：30-49：30/per_frame_results.jsonl",
+        "output/batch_baseline_ecc_20261203_185123/54：30-56：30/per_frame_results.jsonl"
+      ]
+    },
+    {
+      "index": 14,
+      "commit": "662676d41c7a57e978962bd0bf52659066cb5f3d",
+      "file_count": 7,
+      "bytes": 58795955,
+      "sample": [
+        "output/batch_baseline_ecc_20261203_185123/07：00-09：00/per_frame_results.jsonl",
+        "output/batch_baseline_ecc_20261203_185123/57：00-59：00/per_frame_results.jsonl",
+        "output/batch_baseline_ecc_20261203_185123/44：30-46：30/per_frame_results.jsonl",
+        "output/ecc_seed_validation_20261204_081148/1：21：00-1：21：30/per_frame_results.jsonl",
+        "output/ecc_seed_validation_20261204_081148/53：50-54：20/per_frame_results.jsonl",
+        "output/main_all_video_dy_20261204_093337/42：50-43：50/main_output/marker/marker_cam_01/displacement.jsonl"
+      ]
+    },
+    {
+      "index": 15,
+      "commit": "2e8db548d234e0379d0a9b1606de0643b82faf5f",
+      "file_count": 11,
+      "bytes": 61808316,
+      "sample": [
+        "sensor_data/accelerometer/14-30-20-273/data.wplay",
+        "output/main_all_video_dy_20261204_093337/1：21：50-1：22：50/main_output/marker/marker_cam_01/displacement.jsonl",
+        "output/main_all_video_dy_20261204_093337/49：30-50：30/main_output/marker/marker_cam_01/displacement.jsonl",
+        "output/main_all_video_dy_20261204_093337/46：30-47：30/main_output/marker/marker_cam_01/displacement.jsonl",
+        ".video_split_tmp/batch_ecc_dependencies/scipy/optimize/_highspy/_core.cp313-win_amd64.pyd",
+        "output/production_continuous_validation_20261204_091401/42：50-43：50/per_frame_results.jsonl"
+      ]
+    },
+    {
+      "index": 16,
+      "commit": "716b48143783753b09a457d727cdb54fa663916a",
+      "file_count": 17,
+      "bytes": 62672822,
+      "sample": [
+        "output/batch_baseline_ecc_20261203_185123/46：30-47：30/per_frame_results.jsonl",
+        "output/batch_baseline_ecc_20261203_185123/42：50-43：50/per_frame_results.jsonl",
+        ".video_split_tmp/batch_ecc_dependencies/scipy/sparse/_sparsetools.cp313-win_amd64.pyd",
+        "output/batch_baseline_ecc_20261203_185123/47：30-49：30/main_output/marker/marker_cam_01/displacement.jsonl",
+        "output/batch_baseline_ecc_20261203_185123/04：50-06：50/main_output/marker/marker_cam_01/displacement.jsonl",
+        "output/batch_baseline_ecc_20261203_185123/54：30-56：30/main_output/marker/marker_cam_01/displacement.jsonl"
+      ]
+    },
+    {
+      "index": 17,
+      "commit": "568ccc3eefa961833678fb7ddfb7c92cbff66607",
+      "file_count": 25,
+      "bytes": 61597513,
+      "sample": [
+        "output/fixed_main_30s_20261204_103533_223961/main_output/marker/marker_cam_01/displacement.jsonl",
+        "output/ecc_seed_validation_20261204_081148/review/overview_12x4_before_legend_fix.png",
+        "output/ecc_seed_validation_20261204_081148/overview_12x4.png",
+        "sensor_data/accelerometer/14-30-20-273/Matlab/data.mat",
+        ".video_split_tmp/batch_ecc_dependencies/scipy/io/_fast_matrix_market/_fmm_core.cp313-win_amd64.pyd",
+        ".video_split_tmp/batch_ecc_dependencies/scipy/fft/_duccfft/pyduccfft.cp313-win_amd64.pyd"
+      ]
+    },
+    {
+      "index": 18,
+      "commit": "09986167c90c45959dc453e53b84bdf6c616fd6d",
+      "file_count": 73,
+      "bytes": 62501066,
+      "sample": [
+        ".video_split_tmp/batch_ecc_dependencies/scipy/spatial/_distance_pybind.cp313-win_amd64.pyd",
+        ".video_split_tmp/batch_ecc_dependencies/scipy/special/_ufuncs.cp313-win_amd64.pyd",
+        ".video_split_tmp/batch_ecc_dependencies/scipy/special/tests/data/boost.npz",
+        ".video_split_tmp/batch_ecc_dependencies/scipy/stats/_unuran/unuran_wrapper.cp313-win_amd64.pyd",
+        ".video_split_tmp/batch_ecc_dependencies/scipy/linalg/_batched_linalg.cp313-win_amd64.pyd",
+        ".video_split_tmp/batch_ecc_dependencies/scipy/interpolate/_rbfinterp_pythran.cp313-win_amd64.pyd"
+      ]
+    },
+    {
+      "index": 19,
+      "commit": "930ffc15a835a2e8bb5d22819a4ec5fee15ccaf6",
+      "file_count": 314,
+      "bytes": 62889440,
+      "sample": [
+        "output/batch_baseline_ecc_20261203_185123/review/ecc_failure_diagnosis_20261203/M4_full_seed_diagnosis.png",
+        "output/ecc_seed_validation_20261204_081148/46：30-47：30/dy_all_methods.png",
+        "output/ecc_seed_validation_20261204_081148/49：30-50：30/dy_all_methods.png",
+        "sensor_data/accelerometer/2026-12-03/front+back/data_0.csv",
+        "output/ecc_seed_validation_20261204_081148/53：50-54：20/dy_all_methods.png",
+        "output/batch_baseline_ecc_20261203_185123/46：30-47：30/dy_displacement_comparison_full.png"
+      ]
+    },
+    {
+      "index": 20,
+      "commit": "6232b901c747dd7f4137d2e436298ed022539697",
+      "file_count": 2487,
+      "bytes": 23022393,
+      "sample": [
+        "output/batch_baseline_ecc_20261203_185123/53：50-54：20/reference_anchor_audit.json",
+        "output/batch_baseline_ecc_20261203_185123/1：21：00-1：21：30/reference_anchor_audit.json",
+        "output/batch_baseline_ecc_20261203_185123/47：30-49：30/reference_anchor_audit.json",
+        "output/batch_baseline_ecc_20261203_185123/46：30-47：30/reference_anchor_audit.json",
+        "output/batch_baseline_ecc_20261203_185123/44：30-46：30/reference_anchor_audit.json",
+        "output/batch_baseline_ecc_20261203_185123/04：50-06：50/reference_anchor_audit.json"
+      ]
+    }
+  ]
+}

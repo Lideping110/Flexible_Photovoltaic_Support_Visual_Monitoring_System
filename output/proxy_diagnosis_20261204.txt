@@ -1,0 +1,25 @@
+﻿
+
+LocalAddress  : 127.0.0.1
+LocalPort     : 55901
+State         : TimeWait
+OwningProcess : 0
+
+LocalAddress  : 127.0.0.1
+LocalPort     : 55901
+State         : Listen
+OwningProcess : 41056
+
+
+
+
+ProcessId ParentProcessId Name             
+--------- --------------- ----             
+    38756           40868 WorkBuddy-app.exe
+     7440           38756 WorkBuddy-app.exe
+    17824           38756 WorkBuddy-app.exe
+    32576           38756 WorkBuddy-app.exe
+    12280           38756 WorkBuddy-app.exe
+     5108           38756 WorkBuddy-app.exe
+
+

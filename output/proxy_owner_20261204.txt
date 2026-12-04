@@ -1,0 +1,11 @@
+﻿
+
+ProcessId       : 41056
+ParentProcessId : 32576
+Name            : sandbox-cli.exe
+ExecutablePath  : C:\Users\14668\AppData\Local\Programs\WorkBuddy\versions\5.12
+                  .3\resources\app.asar.unpacked\cli\vendor\sandbox\5.12.11\san
+                  dbox-cli.exe
+
+
+
