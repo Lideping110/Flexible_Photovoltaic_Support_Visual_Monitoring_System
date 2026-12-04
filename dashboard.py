@@ -366,7 +366,11 @@ def _load_displacement_px_cached(path: Path, max_lines: int = 200000):
                 dx, dy = to_f(r.get("cum_dx_mm")), to_f(r.get("cum_dy_mm"))
                 if pid is None or ts is None or not mmp or dx is None or dy is None:
                     continue
-                seq.setdefault(pid, []).append((ts, dx / mmp, dy / mmp))
+                seq.setdefault(pid, []).append((
+                    ts, dx / mmp, dy / mmp,
+                    r.get("frame_id"), r.get("raw_track_id"),
+                    r.get("continuous"), r.get("source"),
+                    r.get("measurement_valid")))
     except Exception:
         return {}
     rows = {pid: _tail_monotonic(v) for pid, v in seq.items()}
@@ -608,9 +612,17 @@ def _marker_window(mdir: Path, t=None, window_s: float = 30.0,
         if not win:
             continue
         ts = [s[0] for s in win]
-        # “最大振幅”与主频使用同一物理方向：靶标画面 y 轴（上下振动）。
-        amps = [abs(s[2]) for s in win]
-        amp = round(max(amps), 3) if amps else 0.0
+        # “振幅”与主频使用同一物理方向：靶标画面 y 轴（上下振动）。
+        # 用窗内去趋势后的峰峰值一半，不能用 max(|cum_dy|)——cum 相对首帧
+        # 不重置，跟踪中心静态偏移会永久留在数值里（实测 M4 稳定 30mm），
+        # 那样显示的“振幅”其实是累计位置，不是振动幅度。
+        from marker_subpixel_tracker.gate_core import window_amplitude_mm
+        _twin = [s[0] for s in win]
+        _dt_win = ((_twin[-1] - _twin[0]) / (len(_twin) - 1)
+                   if len(_twin) >= 2 else 0.0)
+        amp = round(window_amplitude_mm(
+            [s[2] for s in win],
+            fs=1.0 / _dt_win if _dt_win > 0 else None), 3)
         span = (ts[-1] - ts[0]) if len(ts) > 1 else 0.0
         # 样本数和实际时间跨度是独立门限，必须与主链路同时满足；
         # _segment_spectrum 本身只负责 FFT/SNR，不能替代这两个门控条件。
@@ -626,6 +638,12 @@ def _marker_window(mdir: Path, t=None, window_s: float = 30.0,
                     sp = _segment_spectrum([s[0] for s in px_win],
                                            [s[2] for s in px_win], snr_min,
                                            cfg=gate_cfg,
+                                           meta={
+                                               "frame_id": [s[3] for s in px_win],
+                                               "raw_track_id": [s[4] for s in px_win],
+                                               "continuous": [s[5] for s in px_win],
+                                           } if all(s[3] is not None and s[4] is not None
+                                                    for s in px_win) else None,
                                            window_s=W, min_samples=effective_min_samples,
                                            min_span_s=effective_need_s)
                 else:
@@ -932,6 +950,13 @@ def _marker_camera_state(output_dir, cid, cam_info, fft_cfg):
                 "cum_dy_mm": round(to_f(t.get("cum_dy_mm")) or 0.0, 3),
                 "mm_per_px": round(to_f(t.get("mm_per_px")) or 0.0, 4),
                 "conf": round(to_f(t.get("conf")) or 0.0, 3),
+                "source": t.get("source", "baseline"),
+                "quality": t.get("quality"),
+                "measurement_valid": t.get("measurement_valid", t.get("continuous")),
+                "continuous": t.get("continuous"),
+                "held_frames": t.get("held_frames", 0),
+                "detected": t.get("detected", True),
+                "reason": t.get("reason"),
             }
             for pid, t in targets.items()
         },

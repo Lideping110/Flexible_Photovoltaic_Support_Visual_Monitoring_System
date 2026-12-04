@@ -1,0 +1,4161 @@
+{
+  "passed": true,
+  "cases": [
+    {
+      "name": "异常与恢复",
+      "passed": true,
+      "predict_batches": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ],
+        [
+          6
+        ],
+        [
+          7
+        ]
+      ],
+      "baseline_record_calls": [
+        {
+          "pid": "M1",
+          "fid": 0,
+          "center": [
+            64.0,
+            64.0
+          ]
+        },
+        {
+          "pid": "M2",
+          "fid": 0,
+          "center": [
+            176.0,
+            96.0
+          ]
+        },
+        {
+          "pid": "M1",
+          "fid": 1,
+          "center": [
+            67.0,
+            65.0
+          ]
+        },
+        {
+          "pid": "M2",
+          "fid": 1,
+          "center": [
+            179.0,
+            97.0
+          ]
+        },
+        {
+          "pid": "M1",
+          "fid": 7,
+          "center": [
+            67.0,
+            64.0
+          ]
+        },
+        {
+          "pid": "M2",
+          "fid": 7,
+          "center": [
+            179.0,
+            96.0
+          ]
+        }
+      ],
+      "baseline_localize_calls": [
+        {
+          "fid": 0,
+          "pid": "M1",
+          "previous": null,
+          "recapture": false
+        },
+        {
+          "fid": 0,
+          "pid": "M2",
+          "previous": null,
+          "recapture": false
+        },
+        {
+          "fid": 1,
+          "pid": "M1",
+          "previous": [
+            64.0,
+            64.0
+          ],
+          "recapture": false
+        },
+        {
+          "fid": 1,
+          "pid": "M2",
+          "previous": [
+            176.0,
+            96.0
+          ],
+          "recapture": false
+        },
+        {
+          "fid": 5,
+          "pid": "M1",
+          "previous": [
+            67.0,
+            65.0
+          ],
+          "recapture": true
+        },
+        {
+          "fid": 5,
+          "pid": "M2",
+          "previous": [
+            179.0,
+            97.0
+          ],
+          "recapture": true
+        },
+        {
+          "fid": 6,
+          "pid": "M1",
+          "previous": [
+            67.0,
+            65.0
+          ],
+          "recapture": true
+        },
+        {
+          "fid": 6,
+          "pid": "M2",
+          "previous": [
+            179.0,
+            97.0
+          ],
+          "recapture": true
+        },
+        {
+          "fid": 7,
+          "pid": "M1",
+          "previous": [
+            67.0,
+            65.0
+          ],
+          "recapture": true
+        },
+        {
+          "fid": 7,
+          "pid": "M2",
+          "previous": [
+            179.0,
+            97.0
+          ],
+          "recapture": true
+        }
+      ],
+      "result_messages": [
+        {
+          "branch": "marker",
+          "kind": "event",
+          "cam_id": "synthetic_cam",
+          "event": "init_created",
+          "ts": 1796351920.130173,
+          "detail": "首帧锁定靶标 2 个"
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.0,
+          "data": {
+            "frame_id": 0,
+            "ts": 0.0,
+            "pid": "M1",
+            "raw_track_id": 1,
+            "conf": 0.95,
+            "cx": 64.0,
+            "cy": 64.0,
+            "dx_px": null,
+            "dy_px": null,
+            "detected": true,
+            "baseline_cx": 64.0,
+            "baseline_cy": 64.0,
+            "baseline_continuous": true,
+            "baseline_lambda_min": 12.0,
+            "cum_dx_px": 0.0,
+            "cum_dy_px": 0.0,
+            "continuous": true,
+            "lambda_min": 12.0,
+            "cum_dx_mm": 0.0,
+            "cum_dy_mm": 0.0,
+            "mm_per_px": 2.0,
+            "box": [
+              40.0,
+              40.0,
+              88.0,
+              88.0
+            ],
+            "source": "baseline_initial",
+            "quality": "reliable",
+            "measurement_valid": true,
+            "held_frames": 0,
+            "reference_frame_id": 0,
+            "reason": "initial_baseline_anchor_zero",
+            "baseline_center": [
+              64.0,
+              64.0
+            ],
+            "attempts": []
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.0,
+          "data": {
+            "frame_id": 0,
+            "ts": 0.0,
+            "pid": "M2",
+            "raw_track_id": 2,
+            "conf": 0.95,
+            "cx": 176.0,
+            "cy": 96.0,
+            "dx_px": null,
+            "dy_px": null,
+            "detected": true,
+            "baseline_cx": 176.0,
+            "baseline_cy": 96.0,
+            "baseline_continuous": true,
+            "baseline_lambda_min": 12.0,
+            "cum_dx_px": 0.0,
+            "cum_dy_px": 0.0,
+            "continuous": true,
+            "lambda_min": 12.0,
+            "cum_dx_mm": 0.0,
+            "cum_dy_mm": 0.0,
+            "mm_per_px": 2.0,
+            "box": [
+              152.0,
+              72.0,
+              200.0,
+              120.0
+            ],
+            "source": "baseline_initial",
+            "quality": "reliable",
+            "measurement_valid": true,
+            "held_frames": 0,
+            "reference_frame_id": 0,
+            "reason": "initial_baseline_anchor_zero",
+            "baseline_center": [
+              176.0,
+              96.0
+            ],
+            "attempts": []
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "frame_snapshot",
+          "cam_id": "synthetic_cam",
+          "ts": 0.0,
+          "data": {
+            "frame_id": 0,
+            "pids": [
+              "M1",
+              "M2"
+            ]
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.03333333333333333,
+          "data": {
+            "frame_id": 1,
+            "ts": 0.03333333333333333,
+            "pid": "M1",
+            "raw_track_id": 1,
+            "conf": 0.95,
+            "cx": 65.0,
+            "cy": 64.0,
+            "dx_px": 1.0,
+            "dy_px": 0.0,
+            "detected": true,
+            "baseline_cx": 67.0,
+            "baseline_cy": 65.0,
+            "baseline_continuous": true,
+            "baseline_lambda_min": 12.0,
+            "cum_dx_px": 1.0,
+            "cum_dy_px": 0.0,
+            "continuous": true,
+            "lambda_min": 12.0,
+            "cum_dx_mm": 2.0,
+            "cum_dy_mm": 0.0,
+            "mm_per_px": 2.0,
+            "box": [
+              41.0,
+              40.0,
+              89.0,
+              88.0
+            ],
+            "source": "ecc_fixed",
+            "quality": "reliable",
+            "measurement_valid": true,
+            "held_frames": 0,
+            "reference_frame_id": 0,
+            "reason": "pass",
+            "baseline_center": [
+              67.0,
+              65.0
+            ],
+            "attempts": [
+              {
+                "source": "ecc_fixed",
+                "ok": true,
+                "seed": [
+                  65.0,
+                  64.0
+                ],
+                "ecc_cc": 0.9999999541202158,
+                "translation": [
+                  0.0,
+                  0.0
+                ],
+                "translation_norm": 0.0,
+                "template_rmse": 2.0721909552751855e-06,
+                "template_correlation": 0.999999999999998,
+                "gradient_condition": 1.5174434117680653,
+                "gain": 0.9999999515335023,
+                "bias": 2.520130998892321e-06,
+                "failed_gates": [],
+                "reason": "pass"
+              }
+            ],
+            "ecc_cc": 0.9999999541202158,
+            "template_correlation": 0.999999999999998,
+            "template_rmse": 2.0721909552751855e-06,
+            "gradient_condition": 1.5174434117680653
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.03333333333333333,
+          "data": {
+            "frame_id": 1,
+            "ts": 0.03333333333333333,
+            "pid": "M2",
+            "raw_track_id": 2,
+            "conf": 0.95,
+            "cx": 176.9999999900578,
+            "cy": 95.99999999113706,
+            "dx_px": 0.9999999900578018,
+            "dy_px": -8.862940603648894e-09,
+            "detected": true,
+            "baseline_cx": 179.0,
+            "baseline_cy": 97.0,
+            "baseline_continuous": true,
+            "baseline_lambda_min": 12.0,
+            "cum_dx_px": 0.9999999900578018,
+            "cum_dy_px": -8.862940603648894e-09,
+            "continuous": true,
+            "lambda_min": 12.0,
+            "cum_dx_mm": 1.9999999801156036,
+            "cum_dy_mm": -1.772588120729779e-08,
+            "mm_per_px": 2.0,
+            "box": [
+              153.0,
+              72.0,
+              201.0,
+              120.0
+            ],
+            "source": "ecc_fixed",
+            "quality": "reliable",
+            "measurement_valid": true,
+            "held_frames": 0,
+            "reference_frame_id": 0,
+            "reason": "pass",
+            "baseline_center": [
+              179.0,
+              97.0
+            ],
+            "attempts": [
+              {
+                "source": "ecc_fixed",
+                "ok": true,
+                "seed": [
+                  177.0,
+                  96.0
+                ],
+                "ecc_cc": 1.0000000763080994,
+                "translation": [
+                  -9.942204393098564e-09,
+                  -8.862933498221537e-09
+                ],
+                "translation_norm": 1.3319122282945143e-08,
+                "template_rmse": 2.2901943310079545e-06,
+                "template_correlation": 0.9999999999999967,
+                "gradient_condition": 1.661562076505804,
+                "gain": 0.9999999538419695,
+                "bias": 2.234707248413866e-06,
+                "failed_gates": [],
+                "reason": "pass"
+              }
+            ],
+            "ecc_cc": 1.0000000763080994,
+            "template_correlation": 0.9999999999999967,
+            "template_rmse": 2.2901943310079545e-06,
+            "gradient_condition": 1.661562076505804
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "frame_snapshot",
+          "cam_id": "synthetic_cam",
+          "ts": 0.03333333333333333,
+          "data": {
+            "frame_id": 1,
+            "pids": [
+              "M1",
+              "M2"
+            ]
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.06666666666666667,
+          "data": {
+            "frame_id": 2,
+            "ts": 0.06666666666666667,
+            "pid": "M1",
+            "raw_track_id": 1,
+            "conf": 0.0,
+            "cx": 65.0,
+            "cy": 64.0,
+            "dx_px": null,
+            "dy_px": null,
+            "detected": false,
+            "baseline_cx": null,
+            "baseline_cy": null,
+            "baseline_continuous": false,
+            "baseline_lambda_min": null,
+            "cum_dx_px": 1.0,
+            "cum_dy_px": 0.0,
+            "continuous": false,
+            "lambda_min": null,
+            "cum_dx_mm": 2.0,
+            "cum_dy_mm": 0.0,
+            "mm_per_px": 2.0,
+            "box": [
+              41.0,
+              40.0,
+              89.0,
+              88.0
+            ],
+            "source": "hold",
+            "quality": "held",
+            "measurement_valid": false,
+            "held_frames": 1,
+            "reference_frame_id": 0,
+            "reason": "missing_detection",
+            "baseline_center": null,
+            "attempts": [],
+            "ecc_cc": 0.9999999541202158,
+            "template_correlation": 0.999999999999998,
+            "template_rmse": 2.0721909552751855e-06,
+            "gradient_condition": 1.5174434117680653
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.06666666666666667,
+          "data": {
+            "frame_id": 2,
+            "ts": 0.06666666666666667,
+            "pid": "M2",
+            "raw_track_id": 2,
+            "conf": 0.0,
+            "cx": 176.9999999900578,
+            "cy": 95.99999999113706,
+            "dx_px": null,
+            "dy_px": null,
+            "detected": false,
+            "baseline_cx": null,
+            "baseline_cy": null,
+            "baseline_continuous": false,
+            "baseline_lambda_min": null,
+            "cum_dx_px": 0.9999999900578018,
+            "cum_dy_px": -8.862940603648894e-09,
+            "continuous": false,
+            "lambda_min": null,
+            "cum_dx_mm": 1.9999999801156036,
+            "cum_dy_mm": -1.772588120729779e-08,
+            "mm_per_px": 2.0,
+            "box": [
+              153.0,
+              72.0,
+              201.0,
+              120.0
+            ],
+            "source": "hold",
+            "quality": "held",
+            "measurement_valid": false,
+            "held_frames": 1,
+            "reference_frame_id": 0,
+            "reason": "missing_detection",
+            "baseline_center": null,
+            "attempts": [],
+            "ecc_cc": 1.0000000763080994,
+            "template_correlation": 0.9999999999999967,
+            "template_rmse": 2.2901943310079545e-06,
+            "gradient_condition": 1.661562076505804
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "frame_snapshot",
+          "cam_id": "synthetic_cam",
+          "ts": 0.06666666666666667,
+          "data": {
+            "frame_id": 2,
+            "pids": [
+              "M1",
+              "M2"
+            ]
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.1,
+          "data": {
+            "frame_id": 3,
+            "ts": 0.1,
+            "pid": "M1",
+            "raw_track_id": 1,
+            "conf": 0.0,
+            "cx": 65.0,
+            "cy": 64.0,
+            "dx_px": null,
+            "dy_px": null,
+            "detected": false,
+            "baseline_cx": null,
+            "baseline_cy": null,
+            "baseline_continuous": false,
+            "baseline_lambda_min": null,
+            "cum_dx_px": 1.0,
+            "cum_dy_px": 0.0,
+            "continuous": false,
+            "lambda_min": null,
+            "cum_dx_mm": 2.0,
+            "cum_dy_mm": 0.0,
+            "mm_per_px": 2.0,
+            "box": [
+              41.0,
+              40.0,
+              89.0,
+              88.0
+            ],
+            "source": "hold",
+            "quality": "held",
+            "measurement_valid": false,
+            "held_frames": 2,
+            "reference_frame_id": 0,
+            "reason": "missing_detection",
+            "baseline_center": null,
+            "attempts": [],
+            "ecc_cc": 0.9999999541202158,
+            "template_correlation": 0.999999999999998,
+            "template_rmse": 2.0721909552751855e-06,
+            "gradient_condition": 1.5174434117680653
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.1,
+          "data": {
+            "frame_id": 3,
+            "ts": 0.1,
+            "pid": "M2",
+            "raw_track_id": 2,
+            "conf": 0.0,
+            "cx": 176.9999999900578,
+            "cy": 95.99999999113706,
+            "dx_px": null,
+            "dy_px": null,
+            "detected": false,
+            "baseline_cx": null,
+            "baseline_cy": null,
+            "baseline_continuous": false,
+            "baseline_lambda_min": null,
+            "cum_dx_px": 0.9999999900578018,
+            "cum_dy_px": -8.862940603648894e-09,
+            "continuous": false,
+            "lambda_min": null,
+            "cum_dx_mm": 1.9999999801156036,
+            "cum_dy_mm": -1.772588120729779e-08,
+            "mm_per_px": 2.0,
+            "box": [
+              153.0,
+              72.0,
+              201.0,
+              120.0
+            ],
+            "source": "hold",
+            "quality": "held",
+            "measurement_valid": false,
+            "held_frames": 2,
+            "reference_frame_id": 0,
+            "reason": "missing_detection",
+            "baseline_center": null,
+            "attempts": [],
+            "ecc_cc": 1.0000000763080994,
+            "template_correlation": 0.9999999999999967,
+            "template_rmse": 2.2901943310079545e-06,
+            "gradient_condition": 1.661562076505804
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "frame_snapshot",
+          "cam_id": "synthetic_cam",
+          "ts": 0.1,
+          "data": {
+            "frame_id": 3,
+            "pids": [
+              "M1",
+              "M2"
+            ]
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.13333333333333333,
+          "data": {
+            "frame_id": 4,
+            "ts": 0.13333333333333333,
+            "pid": "M1",
+            "raw_track_id": 1,
+            "conf": 0.0,
+            "cx": 65.0,
+            "cy": 64.0,
+            "dx_px": null,
+            "dy_px": null,
+            "detected": false,
+            "baseline_cx": null,
+            "baseline_cy": null,
+            "baseline_continuous": false,
+            "baseline_lambda_min": null,
+            "cum_dx_px": 1.0,
+            "cum_dy_px": 0.0,
+            "continuous": false,
+            "lambda_min": null,
+            "cum_dx_mm": 2.0,
+            "cum_dy_mm": 0.0,
+            "mm_per_px": 2.0,
+            "box": [
+              41.0,
+              40.0,
+              89.0,
+              88.0
+            ],
+            "source": "hold",
+            "quality": "held",
+            "measurement_valid": false,
+            "held_frames": 3,
+            "reference_frame_id": 0,
+            "reason": "missing_detection",
+            "baseline_center": null,
+            "attempts": [],
+            "ecc_cc": 0.9999999541202158,
+            "template_correlation": 0.999999999999998,
+            "template_rmse": 2.0721909552751855e-06,
+            "gradient_condition": 1.5174434117680653
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.13333333333333333,
+          "data": {
+            "frame_id": 4,
+            "ts": 0.13333333333333333,
+            "pid": "M2",
+            "raw_track_id": 2,
+            "conf": 0.0,
+            "cx": 176.9999999900578,
+            "cy": 95.99999999113706,
+            "dx_px": null,
+            "dy_px": null,
+            "detected": false,
+            "baseline_cx": null,
+            "baseline_cy": null,
+            "baseline_continuous": false,
+            "baseline_lambda_min": null,
+            "cum_dx_px": 0.9999999900578018,
+            "cum_dy_px": -8.862940603648894e-09,
+            "continuous": false,
+            "lambda_min": null,
+            "cum_dx_mm": 1.9999999801156036,
+            "cum_dy_mm": -1.772588120729779e-08,
+            "mm_per_px": 2.0,
+            "box": [
+              153.0,
+              72.0,
+              201.0,
+              120.0
+            ],
+            "source": "hold",
+            "quality": "held",
+            "measurement_valid": false,
+            "held_frames": 3,
+            "reference_frame_id": 0,
+            "reason": "missing_detection",
+            "baseline_center": null,
+            "attempts": [],
+            "ecc_cc": 1.0000000763080994,
+            "template_correlation": 0.9999999999999967,
+            "template_rmse": 2.2901943310079545e-06,
+            "gradient_condition": 1.661562076505804
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "frame_snapshot",
+          "cam_id": "synthetic_cam",
+          "ts": 0.13333333333333333,
+          "data": {
+            "frame_id": 4,
+            "pids": [
+              "M1",
+              "M2"
+            ]
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.16666666666666666,
+          "data": {
+            "frame_id": 5,
+            "ts": 0.16666666666666666,
+            "pid": "M1",
+            "raw_track_id": 1,
+            "conf": 0.95,
+            "cx": 65.0,
+            "cy": 64.0,
+            "dx_px": null,
+            "dy_px": null,
+            "detected": true,
+            "baseline_cx": null,
+            "baseline_cy": null,
+            "baseline_continuous": false,
+            "baseline_lambda_min": null,
+            "cum_dx_px": 1.0,
+            "cum_dy_px": 0.0,
+            "continuous": false,
+            "lambda_min": null,
+            "cum_dx_mm": 2.0,
+            "cum_dy_mm": 0.0,
+            "mm_per_px": 2.0,
+            "box": [
+              41.0,
+              40.0,
+              89.0,
+              88.0
+            ],
+            "source": "hold",
+            "quality": "held",
+            "measurement_valid": false,
+            "held_frames": 4,
+            "reference_frame_id": 0,
+            "reason": "no_valid_candidate",
+            "baseline_center": null,
+            "attempts": [
+              {
+                "source": "ecc_fixed",
+                "ok": false,
+                "seed": [
+                  65.0,
+                  64.0
+                ],
+                "reason": "degenerate_patch"
+              },
+              {
+                "source": "ecc_ncc",
+                "ok": false,
+                "reason": "degenerate_ncc"
+              },
+              {
+                "source": "ecc_short",
+                "ok": false,
+                "seed": [
+                  65.0,
+                  64.0
+                ],
+                "reason": "degenerate_patch"
+              }
+            ]
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.16666666666666666,
+          "data": {
+            "frame_id": 5,
+            "ts": 0.16666666666666666,
+            "pid": "M2",
+            "raw_track_id": 2,
+            "conf": 0.95,
+            "cx": 176.9999999900578,
+            "cy": 95.99999999113706,
+            "dx_px": null,
+            "dy_px": null,
+            "detected": true,
+            "baseline_cx": null,
+            "baseline_cy": null,
+            "baseline_continuous": false,
+            "baseline_lambda_min": null,
+            "cum_dx_px": 0.9999999900578018,
+            "cum_dy_px": -8.862940603648894e-09,
+            "continuous": false,
+            "lambda_min": null,
+            "cum_dx_mm": 1.9999999801156036,
+            "cum_dy_mm": -1.772588120729779e-08,
+            "mm_per_px": 2.0,
+            "box": [
+              153.0,
+              72.0,
+              201.0,
+              120.0
+            ],
+            "source": "hold",
+            "quality": "held",
+            "measurement_valid": false,
+            "held_frames": 4,
+            "reference_frame_id": 0,
+            "reason": "no_valid_candidate",
+            "baseline_center": null,
+            "attempts": [
+              {
+                "source": "ecc_fixed",
+                "ok": false,
+                "seed": [
+                  177.0,
+                  96.0
+                ],
+                "reason": "degenerate_patch"
+              },
+              {
+                "source": "ecc_ncc",
+                "ok": false,
+                "reason": "degenerate_ncc"
+              },
+              {
+                "source": "ecc_short",
+                "ok": false,
+                "seed": [
+                  176.9999999900578,
+                  95.99999999113706
+                ],
+                "reason": "degenerate_patch"
+              }
+            ]
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "frame_snapshot",
+          "cam_id": "synthetic_cam",
+          "ts": 0.16666666666666666,
+          "data": {
+            "frame_id": 5,
+            "pids": [
+              "M1",
+              "M2"
+            ]
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.2,
+          "data": {
+            "frame_id": 6,
+            "ts": 0.2,
+            "pid": "M1",
+            "raw_track_id": 1,
+            "conf": 0.95,
+            "cx": 67.0,
+            "cy": 64.0,
+            "dx_px": null,
+            "dy_px": null,
+            "detected": true,
+            "baseline_cx": null,
+            "baseline_cy": null,
+            "baseline_continuous": false,
+            "baseline_lambda_min": null,
+            "cum_dx_px": 3.0,
+            "cum_dy_px": 0.0,
+            "continuous": true,
+            "lambda_min": null,
+            "cum_dx_mm": 6.0,
+            "cum_dy_mm": 0.0,
+            "mm_per_px": 2.0,
+            "box": [
+              43.0,
+              40.0,
+              91.0,
+              88.0
+            ],
+            "source": "ecc_fixed",
+            "quality": "reliable",
+            "measurement_valid": true,
+            "held_frames": 0,
+            "reference_frame_id": 0,
+            "reason": "pass",
+            "baseline_center": null,
+            "attempts": [
+              {
+                "source": "ecc_fixed",
+                "ok": true,
+                "seed": [
+                  67.0,
+                  64.0
+                ],
+                "ecc_cc": 0.9999999541202158,
+                "translation": [
+                  0.0,
+                  0.0
+                ],
+                "translation_norm": 0.0,
+                "template_rmse": 2.0721909552751855e-06,
+                "template_correlation": 0.999999999999998,
+                "gradient_condition": 1.5174434117680653,
+                "gain": 0.9999999515335023,
+                "bias": 2.520130998892321e-06,
+                "failed_gates": [],
+                "reason": "pass"
+              }
+            ],
+            "ecc_cc": 0.9999999541202158,
+            "template_correlation": 0.999999999999998,
+            "template_rmse": 2.0721909552751855e-06,
+            "gradient_condition": 1.5174434117680653
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.2,
+          "data": {
+            "frame_id": 6,
+            "ts": 0.2,
+            "pid": "M2",
+            "raw_track_id": 2,
+            "conf": 0.95,
+            "cx": 178.9999999900578,
+            "cy": 95.99999999113706,
+            "dx_px": null,
+            "dy_px": null,
+            "detected": true,
+            "baseline_cx": null,
+            "baseline_cy": null,
+            "baseline_continuous": false,
+            "baseline_lambda_min": null,
+            "cum_dx_px": 2.999999990057802,
+            "cum_dy_px": -8.862940603648894e-09,
+            "continuous": true,
+            "lambda_min": null,
+            "cum_dx_mm": 5.999999980115604,
+            "cum_dy_mm": -1.772588120729779e-08,
+            "mm_per_px": 2.0,
+            "box": [
+              155.0,
+              72.0,
+              203.0,
+              120.0
+            ],
+            "source": "ecc_fixed",
+            "quality": "reliable",
+            "measurement_valid": true,
+            "held_frames": 0,
+            "reference_frame_id": 0,
+            "reason": "pass",
+            "baseline_center": null,
+            "attempts": [
+              {
+                "source": "ecc_fixed",
+                "ok": true,
+                "seed": [
+                  179.0,
+                  96.0
+                ],
+                "ecc_cc": 1.0000000763080994,
+                "translation": [
+                  -9.942204393098564e-09,
+                  -8.862933498221537e-09
+                ],
+                "translation_norm": 1.3319122282945143e-08,
+                "template_rmse": 2.2901943310079545e-06,
+                "template_correlation": 0.9999999999999967,
+                "gradient_condition": 1.661562076505804,
+                "gain": 0.9999999538419695,
+                "bias": 2.234707248413866e-06,
+                "failed_gates": [],
+                "reason": "pass"
+              }
+            ],
+            "ecc_cc": 1.0000000763080994,
+            "template_correlation": 0.9999999999999967,
+            "template_rmse": 2.2901943310079545e-06,
+            "gradient_condition": 1.661562076505804
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "frame_snapshot",
+          "cam_id": "synthetic_cam",
+          "ts": 0.2,
+          "data": {
+            "frame_id": 6,
+            "pids": [
+              "M1",
+              "M2"
+            ]
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.23333333333333334,
+          "data": {
+            "frame_id": 7,
+            "ts": 0.23333333333333334,
+            "pid": "M1",
+            "raw_track_id": 1,
+            "conf": 0.95,
+            "cx": 67.0,
+            "cy": 64.0,
+            "dx_px": 0.0,
+            "dy_px": 0.0,
+            "detected": true,
+            "baseline_cx": 67.0,
+            "baseline_cy": 64.0,
+            "baseline_continuous": true,
+            "baseline_lambda_min": 12.0,
+            "cum_dx_px": 3.0,
+            "cum_dy_px": 0.0,
+            "continuous": true,
+            "lambda_min": 12.0,
+            "cum_dx_mm": 6.0,
+            "cum_dy_mm": 0.0,
+            "mm_per_px": 2.0,
+            "box": [
+              43.0,
+              40.0,
+              91.0,
+              88.0
+            ],
+            "source": "ecc_fixed",
+            "quality": "reliable",
+            "measurement_valid": true,
+            "held_frames": 0,
+            "reference_frame_id": 0,
+            "reason": "pass",
+            "baseline_center": [
+              67.0,
+              64.0
+            ],
+            "attempts": [
+              {
+                "source": "ecc_fixed",
+                "ok": true,
+                "seed": [
+                  67.0,
+                  64.0
+                ],
+                "ecc_cc": 0.9999999541202158,
+                "translation": [
+                  0.0,
+                  0.0
+                ],
+                "translation_norm": 0.0,
+                "template_rmse": 2.0721909552751855e-06,
+                "template_correlation": 0.999999999999998,
+                "gradient_condition": 1.5174434117680653,
+                "gain": 0.9999999515335023,
+                "bias": 2.520130998892321e-06,
+                "failed_gates": [],
+                "reason": "pass"
+              }
+            ],
+            "ecc_cc": 0.9999999541202158,
+            "template_correlation": 0.999999999999998,
+            "template_rmse": 2.0721909552751855e-06,
+            "gradient_condition": 1.5174434117680653
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.23333333333333334,
+          "data": {
+            "frame_id": 7,
+            "ts": 0.23333333333333334,
+            "pid": "M2",
+            "raw_track_id": 2,
+            "conf": 0.95,
+            "cx": 178.9999999900578,
+            "cy": 95.99999999113706,
+            "dx_px": 0.0,
+            "dy_px": 0.0,
+            "detected": true,
+            "baseline_cx": 179.0,
+            "baseline_cy": 96.0,
+            "baseline_continuous": true,
+            "baseline_lambda_min": 12.0,
+            "cum_dx_px": 2.999999990057802,
+            "cum_dy_px": -8.862940603648894e-09,
+            "continuous": true,
+            "lambda_min": 12.0,
+            "cum_dx_mm": 5.999999980115604,
+            "cum_dy_mm": -1.772588120729779e-08,
+            "mm_per_px": 2.0,
+            "box": [
+              155.0,
+              72.0,
+              203.0,
+              120.0
+            ],
+            "source": "ecc_fixed",
+            "quality": "reliable",
+            "measurement_valid": true,
+            "held_frames": 0,
+            "reference_frame_id": 0,
+            "reason": "pass",
+            "baseline_center": [
+              179.0,
+              96.0
+            ],
+            "attempts": [
+              {
+                "source": "ecc_fixed",
+                "ok": true,
+                "seed": [
+                  179.0,
+                  96.0
+                ],
+                "ecc_cc": 1.0000000763080994,
+                "translation": [
+                  -9.942204393098564e-09,
+                  -8.862933498221537e-09
+                ],
+                "translation_norm": 1.3319122282945143e-08,
+                "template_rmse": 2.2901943310079545e-06,
+                "template_correlation": 0.9999999999999967,
+                "gradient_condition": 1.661562076505804,
+                "gain": 0.9999999538419695,
+                "bias": 2.234707248413866e-06,
+                "failed_gates": [],
+                "reason": "pass"
+              }
+            ],
+            "ecc_cc": 1.0000000763080994,
+            "template_correlation": 0.9999999999999967,
+            "template_rmse": 2.2901943310079545e-06,
+            "gradient_condition": 1.661562076505804
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "frame_snapshot",
+          "cam_id": "synthetic_cam",
+          "ts": 0.23333333333333334,
+          "data": {
+            "frame_id": 7,
+            "pids": [
+              "M1",
+              "M2"
+            ]
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "camera_inference_done",
+          "cam_id": "synthetic_cam",
+          "ts": 1796351920.1829345
+        }
+      ],
+      "spectrum_messages": [
+        {
+          "frame_id": 0,
+          "ts": 0.0,
+          "pid": "M1",
+          "raw_track_id": 1,
+          "conf": 0.95,
+          "cx": 64.0,
+          "cy": 64.0,
+          "dx_px": 0.0,
+          "dy_px": 0.0,
+          "detected": true,
+          "baseline_cx": 64.0,
+          "baseline_cy": 64.0,
+          "baseline_continuous": true,
+          "baseline_lambda_min": 12.0,
+          "cum_dx_px": 0.0,
+          "cum_dy_px": 0.0,
+          "continuous": true,
+          "lambda_min": 12.0,
+          "cum_dx_mm": 0.0,
+          "cum_dy_mm": 0.0,
+          "mm_per_px": 2.0,
+          "box": [
+            40.0,
+            40.0,
+            88.0,
+            88.0
+          ],
+          "source": "baseline_initial",
+          "quality": "reliable",
+          "measurement_valid": true,
+          "held_frames": 0,
+          "reference_frame_id": 0,
+          "reason": "initial_baseline_anchor_zero",
+          "baseline_center": [
+            64.0,
+            64.0
+          ],
+          "attempts": [],
+          "cam_id": "synthetic_cam",
+          "t": 0.0,
+          "dx_mm": 0.0,
+          "dy_mm": 0.0
+        },
+        {
+          "frame_id": 0,
+          "ts": 0.0,
+          "pid": "M2",
+          "raw_track_id": 2,
+          "conf": 0.95,
+          "cx": 176.0,
+          "cy": 96.0,
+          "dx_px": 0.0,
+          "dy_px": 0.0,
+          "detected": true,
+          "baseline_cx": 176.0,
+          "baseline_cy": 96.0,
+          "baseline_continuous": true,
+          "baseline_lambda_min": 12.0,
+          "cum_dx_px": 0.0,
+          "cum_dy_px": 0.0,
+          "continuous": true,
+          "lambda_min": 12.0,
+          "cum_dx_mm": 0.0,
+          "cum_dy_mm": 0.0,
+          "mm_per_px": 2.0,
+          "box": [
+            152.0,
+            72.0,
+            200.0,
+            120.0
+          ],
+          "source": "baseline_initial",
+          "quality": "reliable",
+          "measurement_valid": true,
+          "held_frames": 0,
+          "reference_frame_id": 0,
+          "reason": "initial_baseline_anchor_zero",
+          "baseline_center": [
+            176.0,
+            96.0
+          ],
+          "attempts": [],
+          "cam_id": "synthetic_cam",
+          "t": 0.0,
+          "dx_mm": 0.0,
+          "dy_mm": 0.0
+        },
+        {
+          "frame_id": 1,
+          "ts": 0.03333333333333333,
+          "pid": "M1",
+          "raw_track_id": 1,
+          "conf": 0.95,
+          "cx": 65.0,
+          "cy": 64.0,
+          "dx_px": 1.0,
+          "dy_px": 0.0,
+          "detected": true,
+          "baseline_cx": 67.0,
+          "baseline_cy": 65.0,
+          "baseline_continuous": true,
+          "baseline_lambda_min": 12.0,
+          "cum_dx_px": 1.0,
+          "cum_dy_px": 0.0,
+          "continuous": true,
+          "lambda_min": 12.0,
+          "cum_dx_mm": 2.0,
+          "cum_dy_mm": 0.0,
+          "mm_per_px": 2.0,
+          "box": [
+            41.0,
+            40.0,
+            89.0,
+            88.0
+          ],
+          "source": "ecc_fixed",
+          "quality": "reliable",
+          "measurement_valid": true,
+          "held_frames": 0,
+          "reference_frame_id": 0,
+          "reason": "pass",
+          "baseline_center": [
+            67.0,
+            65.0
+          ],
+          "attempts": [
+            {
+              "source": "ecc_fixed",
+              "ok": true,
+              "seed": [
+                65.0,
+                64.0
+              ],
+              "ecc_cc": 0.9999999541202158,
+              "translation": [
+                0.0,
+                0.0
+              ],
+              "translation_norm": 0.0,
+              "template_rmse": 2.0721909552751855e-06,
+              "template_correlation": 0.999999999999998,
+              "gradient_condition": 1.5174434117680653,
+              "gain": 0.9999999515335023,
+              "bias": 2.520130998892321e-06,
+              "failed_gates": [],
+              "reason": "pass"
+            }
+          ],
+          "ecc_cc": 0.9999999541202158,
+          "template_correlation": 0.999999999999998,
+          "template_rmse": 2.0721909552751855e-06,
+          "gradient_condition": 1.5174434117680653,
+          "cam_id": "synthetic_cam",
+          "t": 0.03333333333333333,
+          "dx_mm": 2.0,
+          "dy_mm": 0.0
+        },
+        {
+          "frame_id": 1,
+          "ts": 0.03333333333333333,
+          "pid": "M2",
+          "raw_track_id": 2,
+          "conf": 0.95,
+          "cx": 176.9999999900578,
+          "cy": 95.99999999113706,
+          "dx_px": 0.9999999900578018,
+          "dy_px": -8.862940603648894e-09,
+          "detected": true,
+          "baseline_cx": 179.0,
+          "baseline_cy": 97.0,
+          "baseline_continuous": true,
+          "baseline_lambda_min": 12.0,
+          "cum_dx_px": 0.9999999900578018,
+          "cum_dy_px": -8.862940603648894e-09,
+          "continuous": true,
+          "lambda_min": 12.0,
+          "cum_dx_mm": 1.9999999801156036,
+          "cum_dy_mm": -1.772588120729779e-08,
+          "mm_per_px": 2.0,
+          "box": [
+            153.0,
+            72.0,
+            201.0,
+            120.0
+          ],
+          "source": "ecc_fixed",
+          "quality": "reliable",
+          "measurement_valid": true,
+          "held_frames": 0,
+          "reference_frame_id": 0,
+          "reason": "pass",
+          "baseline_center": [
+            179.0,
+            97.0
+          ],
+          "attempts": [
+            {
+              "source": "ecc_fixed",
+              "ok": true,
+              "seed": [
+                177.0,
+                96.0
+              ],
+              "ecc_cc": 1.0000000763080994,
+              "translation": [
+                -9.942204393098564e-09,
+                -8.862933498221537e-09
+              ],
+              "translation_norm": 1.3319122282945143e-08,
+              "template_rmse": 2.2901943310079545e-06,
+              "template_correlation": 0.9999999999999967,
+              "gradient_condition": 1.661562076505804,
+              "gain": 0.9999999538419695,
+              "bias": 2.234707248413866e-06,
+              "failed_gates": [],
+              "reason": "pass"
+            }
+          ],
+          "ecc_cc": 1.0000000763080994,
+          "template_correlation": 0.9999999999999967,
+          "template_rmse": 2.2901943310079545e-06,
+          "gradient_condition": 1.661562076505804,
+          "cam_id": "synthetic_cam",
+          "t": 0.03333333333333333,
+          "dx_mm": 1.9999999801156036,
+          "dy_mm": -1.772588120729779e-08
+        },
+        {
+          "frame_id": 2,
+          "ts": 0.06666666666666667,
+          "pid": "M1",
+          "raw_track_id": 1,
+          "conf": 0.0,
+          "cx": 65.0,
+          "cy": 64.0,
+          "dx_px": 1.0,
+          "dy_px": 0.0,
+          "detected": false,
+          "baseline_cx": null,
+          "baseline_cy": null,
+          "baseline_continuous": false,
+          "baseline_lambda_min": null,
+          "cum_dx_px": 1.0,
+          "cum_dy_px": 0.0,
+          "continuous": false,
+          "lambda_min": null,
+          "cum_dx_mm": 2.0,
+          "cum_dy_mm": 0.0,
+          "mm_per_px": 2.0,
+          "box": [
+            41.0,
+            40.0,
+            89.0,
+            88.0
+          ],
+          "source": "hold",
+          "quality": "held",
+          "measurement_valid": false,
+          "held_frames": 1,
+          "reference_frame_id": 0,
+          "reason": "missing_detection",
+          "baseline_center": null,
+          "attempts": [],
+          "ecc_cc": 0.9999999541202158,
+          "template_correlation": 0.999999999999998,
+          "template_rmse": 2.0721909552751855e-06,
+          "gradient_condition": 1.5174434117680653,
+          "cam_id": "synthetic_cam",
+          "t": 0.06666666666666667,
+          "dx_mm": 2.0,
+          "dy_mm": 0.0
+        },
+        {
+          "frame_id": 2,
+          "ts": 0.06666666666666667,
+          "pid": "M2",
+          "raw_track_id": 2,
+          "conf": 0.0,
+          "cx": 176.9999999900578,
+          "cy": 95.99999999113706,
+          "dx_px": 0.9999999900578018,
+          "dy_px": -8.862940603648894e-09,
+          "detected": false,
+          "baseline_cx": null,
+          "baseline_cy": null,
+          "baseline_continuous": false,
+          "baseline_lambda_min": null,
+          "cum_dx_px": 0.9999999900578018,
+          "cum_dy_px": -8.862940603648894e-09,
+          "continuous": false,
+          "lambda_min": null,
+          "cum_dx_mm": 1.9999999801156036,
+          "cum_dy_mm": -1.772588120729779e-08,
+          "mm_per_px": 2.0,
+          "box": [
+            153.0,
+            72.0,
+            201.0,
+            120.0
+          ],
+          "source": "hold",
+          "quality": "held",
+          "measurement_valid": false,
+          "held_frames": 1,
+          "reference_frame_id": 0,
+          "reason": "missing_detection",
+          "baseline_center": null,
+          "attempts": [],
+          "ecc_cc": 1.0000000763080994,
+          "template_correlation": 0.9999999999999967,
+          "template_rmse": 2.2901943310079545e-06,
+          "gradient_condition": 1.661562076505804,
+          "cam_id": "synthetic_cam",
+          "t": 0.06666666666666667,
+          "dx_mm": 1.9999999801156036,
+          "dy_mm": -1.772588120729779e-08
+        },
+        {
+          "frame_id": 3,
+          "ts": 0.1,
+          "pid": "M1",
+          "raw_track_id": 1,
+          "conf": 0.0,
+          "cx": 65.0,
+          "cy": 64.0,
+          "dx_px": 1.0,
+          "dy_px": 0.0,
+          "detected": false,
+          "baseline_cx": null,
+          "baseline_cy": null,
+          "baseline_continuous": false,
+          "baseline_lambda_min": null,
+          "cum_dx_px": 1.0,
+          "cum_dy_px": 0.0,
+          "continuous": false,
+          "lambda_min": null,
+          "cum_dx_mm": 2.0,
+          "cum_dy_mm": 0.0,
+          "mm_per_px": 2.0,
+          "box": [
+            41.0,
+            40.0,
+            89.0,
+            88.0
+          ],
+          "source": "hold",
+          "quality": "held",
+          "measurement_valid": false,
+          "held_frames": 2,
+          "reference_frame_id": 0,
+          "reason": "missing_detection",
+          "baseline_center": null,
+          "attempts": [],
+          "ecc_cc": 0.9999999541202158,
+          "template_correlation": 0.999999999999998,
+          "template_rmse": 2.0721909552751855e-06,
+          "gradient_condition": 1.5174434117680653,
+          "cam_id": "synthetic_cam",
+          "t": 0.1,
+          "dx_mm": 2.0,
+          "dy_mm": 0.0
+        },
+        {
+          "frame_id": 3,
+          "ts": 0.1,
+          "pid": "M2",
+          "raw_track_id": 2,
+          "conf": 0.0,
+          "cx": 176.9999999900578,
+          "cy": 95.99999999113706,
+          "dx_px": 0.9999999900578018,
+          "dy_px": -8.862940603648894e-09,
+          "detected": false,
+          "baseline_cx": null,
+          "baseline_cy": null,
+          "baseline_continuous": false,
+          "baseline_lambda_min": null,
+          "cum_dx_px": 0.9999999900578018,
+          "cum_dy_px": -8.862940603648894e-09,
+          "continuous": false,
+          "lambda_min": null,
+          "cum_dx_mm": 1.9999999801156036,
+          "cum_dy_mm": -1.772588120729779e-08,
+          "mm_per_px": 2.0,
+          "box": [
+            153.0,
+            72.0,
+            201.0,
+            120.0
+          ],
+          "source": "hold",
+          "quality": "held",
+          "measurement_valid": false,
+          "held_frames": 2,
+          "reference_frame_id": 0,
+          "reason": "missing_detection",
+          "baseline_center": null,
+          "attempts": [],
+          "ecc_cc": 1.0000000763080994,
+          "template_correlation": 0.9999999999999967,
+          "template_rmse": 2.2901943310079545e-06,
+          "gradient_condition": 1.661562076505804,
+          "cam_id": "synthetic_cam",
+          "t": 0.1,
+          "dx_mm": 1.9999999801156036,
+          "dy_mm": -1.772588120729779e-08
+        },
+        {
+          "frame_id": 4,
+          "ts": 0.13333333333333333,
+          "pid": "M1",
+          "raw_track_id": 1,
+          "conf": 0.0,
+          "cx": 65.0,
+          "cy": 64.0,
+          "dx_px": 1.0,
+          "dy_px": 0.0,
+          "detected": false,
+          "baseline_cx": null,
+          "baseline_cy": null,
+          "baseline_continuous": false,
+          "baseline_lambda_min": null,
+          "cum_dx_px": 1.0,
+          "cum_dy_px": 0.0,
+          "continuous": false,
+          "lambda_min": null,
+          "cum_dx_mm": 2.0,
+          "cum_dy_mm": 0.0,
+          "mm_per_px": 2.0,
+          "box": [
+            41.0,
+            40.0,
+            89.0,
+            88.0
+          ],
+          "source": "hold",
+          "quality": "held",
+          "measurement_valid": false,
+          "held_frames": 3,
+          "reference_frame_id": 0,
+          "reason": "missing_detection",
+          "baseline_center": null,
+          "attempts": [],
+          "ecc_cc": 0.9999999541202158,
+          "template_correlation": 0.999999999999998,
+          "template_rmse": 2.0721909552751855e-06,
+          "gradient_condition": 1.5174434117680653,
+          "cam_id": "synthetic_cam",
+          "t": 0.13333333333333333,
+          "dx_mm": 2.0,
+          "dy_mm": 0.0
+        },
+        {
+          "frame_id": 4,
+          "ts": 0.13333333333333333,
+          "pid": "M2",
+          "raw_track_id": 2,
+          "conf": 0.0,
+          "cx": 176.9999999900578,
+          "cy": 95.99999999113706,
+          "dx_px": 0.9999999900578018,
+          "dy_px": -8.862940603648894e-09,
+          "detected": false,
+          "baseline_cx": null,
+          "baseline_cy": null,
+          "baseline_continuous": false,
+          "baseline_lambda_min": null,
+          "cum_dx_px": 0.9999999900578018,
+          "cum_dy_px": -8.862940603648894e-09,
+          "continuous": false,
+          "lambda_min": null,
+          "cum_dx_mm": 1.9999999801156036,
+          "cum_dy_mm": -1.772588120729779e-08,
+          "mm_per_px": 2.0,
+          "box": [
+            153.0,
+            72.0,
+            201.0,
+            120.0
+          ],
+          "source": "hold",
+          "quality": "held",
+          "measurement_valid": false,
+          "held_frames": 3,
+          "reference_frame_id": 0,
+          "reason": "missing_detection",
+          "baseline_center": null,
+          "attempts": [],
+          "ecc_cc": 1.0000000763080994,
+          "template_correlation": 0.9999999999999967,
+          "template_rmse": 2.2901943310079545e-06,
+          "gradient_condition": 1.661562076505804,
+          "cam_id": "synthetic_cam",
+          "t": 0.13333333333333333,
+          "dx_mm": 1.9999999801156036,
+          "dy_mm": -1.772588120729779e-08
+        },
+        {
+          "frame_id": 5,
+          "ts": 0.16666666666666666,
+          "pid": "M1",
+          "raw_track_id": 1,
+          "conf": 0.95,
+          "cx": 65.0,
+          "cy": 64.0,
+          "dx_px": 1.0,
+          "dy_px": 0.0,
+          "detected": true,
+          "baseline_cx": null,
+          "baseline_cy": null,
+          "baseline_continuous": false,
+          "baseline_lambda_min": null,
+          "cum_dx_px": 1.0,
+          "cum_dy_px": 0.0,
+          "continuous": false,
+          "lambda_min": null,
+          "cum_dx_mm": 2.0,
+          "cum_dy_mm": 0.0,
+          "mm_per_px": 2.0,
+          "box": [
+            41.0,
+            40.0,
+            89.0,
+            88.0
+          ],
+          "source": "hold",
+          "quality": "held",
+          "measurement_valid": false,
+          "held_frames": 4,
+          "reference_frame_id": 0,
+          "reason": "no_valid_candidate",
+          "baseline_center": null,
+          "attempts": [
+            {
+              "source": "ecc_fixed",
+              "ok": false,
+              "seed": [
+                65.0,
+                64.0
+              ],
+              "reason": "degenerate_patch"
+            },
+            {
+              "source": "ecc_ncc",
+              "ok": false,
+              "reason": "degenerate_ncc"
+            },
+            {
+              "source": "ecc_short",
+              "ok": false,
+              "seed": [
+                65.0,
+                64.0
+              ],
+              "reason": "degenerate_patch"
+            }
+          ],
+          "cam_id": "synthetic_cam",
+          "t": 0.16666666666666666,
+          "dx_mm": 2.0,
+          "dy_mm": 0.0
+        },
+        {
+          "frame_id": 5,
+          "ts": 0.16666666666666666,
+          "pid": "M2",
+          "raw_track_id": 2,
+          "conf": 0.95,
+          "cx": 176.9999999900578,
+          "cy": 95.99999999113706,
+          "dx_px": 0.9999999900578018,
+          "dy_px": -8.862940603648894e-09,
+          "detected": true,
+          "baseline_cx": null,
+          "baseline_cy": null,
+          "baseline_continuous": false,
+          "baseline_lambda_min": null,
+          "cum_dx_px": 0.9999999900578018,
+          "cum_dy_px": -8.862940603648894e-09,
+          "continuous": false,
+          "lambda_min": null,
+          "cum_dx_mm": 1.9999999801156036,
+          "cum_dy_mm": -1.772588120729779e-08,
+          "mm_per_px": 2.0,
+          "box": [
+            153.0,
+            72.0,
+            201.0,
+            120.0
+          ],
+          "source": "hold",
+          "quality": "held",
+          "measurement_valid": false,
+          "held_frames": 4,
+          "reference_frame_id": 0,
+          "reason": "no_valid_candidate",
+          "baseline_center": null,
+          "attempts": [
+            {
+              "source": "ecc_fixed",
+              "ok": false,
+              "seed": [
+                177.0,
+                96.0
+              ],
+              "reason": "degenerate_patch"
+            },
+            {
+              "source": "ecc_ncc",
+              "ok": false,
+              "reason": "degenerate_ncc"
+            },
+            {
+              "source": "ecc_short",
+              "ok": false,
+              "seed": [
+                176.9999999900578,
+                95.99999999113706
+              ],
+              "reason": "degenerate_patch"
+            }
+          ],
+          "cam_id": "synthetic_cam",
+          "t": 0.16666666666666666,
+          "dx_mm": 1.9999999801156036,
+          "dy_mm": -1.772588120729779e-08
+        },
+        {
+          "frame_id": 6,
+          "ts": 0.2,
+          "pid": "M1",
+          "raw_track_id": 1,
+          "conf": 0.95,
+          "cx": 67.0,
+          "cy": 64.0,
+          "dx_px": 3.0,
+          "dy_px": 0.0,
+          "detected": true,
+          "baseline_cx": null,
+          "baseline_cy": null,
+          "baseline_continuous": false,
+          "baseline_lambda_min": null,
+          "cum_dx_px": 3.0,
+          "cum_dy_px": 0.0,
+          "continuous": true,
+          "lambda_min": null,
+          "cum_dx_mm": 6.0,
+          "cum_dy_mm": 0.0,
+          "mm_per_px": 2.0,
+          "box": [
+            43.0,
+            40.0,
+            91.0,
+            88.0
+          ],
+          "source": "ecc_fixed",
+          "quality": "reliable",
+          "measurement_valid": true,
+          "held_frames": 0,
+          "reference_frame_id": 0,
+          "reason": "pass",
+          "baseline_center": null,
+          "attempts": [
+            {
+              "source": "ecc_fixed",
+              "ok": true,
+              "seed": [
+                67.0,
+                64.0
+              ],
+              "ecc_cc": 0.9999999541202158,
+              "translation": [
+                0.0,
+                0.0
+              ],
+              "translation_norm": 0.0,
+              "template_rmse": 2.0721909552751855e-06,
+              "template_correlation": 0.999999999999998,
+              "gradient_condition": 1.5174434117680653,
+              "gain": 0.9999999515335023,
+              "bias": 2.520130998892321e-06,
+              "failed_gates": [],
+              "reason": "pass"
+            }
+          ],
+          "ecc_cc": 0.9999999541202158,
+          "template_correlation": 0.999999999999998,
+          "template_rmse": 2.0721909552751855e-06,
+          "gradient_condition": 1.5174434117680653,
+          "cam_id": "synthetic_cam",
+          "t": 0.2,
+          "dx_mm": 6.0,
+          "dy_mm": 0.0
+        },
+        {
+          "frame_id": 6,
+          "ts": 0.2,
+          "pid": "M2",
+          "raw_track_id": 2,
+          "conf": 0.95,
+          "cx": 178.9999999900578,
+          "cy": 95.99999999113706,
+          "dx_px": 2.999999990057802,
+          "dy_px": -8.862940603648894e-09,
+          "detected": true,
+          "baseline_cx": null,
+          "baseline_cy": null,
+          "baseline_continuous": false,
+          "baseline_lambda_min": null,
+          "cum_dx_px": 2.999999990057802,
+          "cum_dy_px": -8.862940603648894e-09,
+          "continuous": true,
+          "lambda_min": null,
+          "cum_dx_mm": 5.999999980115604,
+          "cum_dy_mm": -1.772588120729779e-08,
+          "mm_per_px": 2.0,
+          "box": [
+            155.0,
+            72.0,
+            203.0,
+            120.0
+          ],
+          "source": "ecc_fixed",
+          "quality": "reliable",
+          "measurement_valid": true,
+          "held_frames": 0,
+          "reference_frame_id": 0,
+          "reason": "pass",
+          "baseline_center": null,
+          "attempts": [
+            {
+              "source": "ecc_fixed",
+              "ok": true,
+              "seed": [
+                179.0,
+                96.0
+              ],
+              "ecc_cc": 1.0000000763080994,
+              "translation": [
+                -9.942204393098564e-09,
+                -8.862933498221537e-09
+              ],
+              "translation_norm": 1.3319122282945143e-08,
+              "template_rmse": 2.2901943310079545e-06,
+              "template_correlation": 0.9999999999999967,
+              "gradient_condition": 1.661562076505804,
+              "gain": 0.9999999538419695,
+              "bias": 2.234707248413866e-06,
+              "failed_gates": [],
+              "reason": "pass"
+            }
+          ],
+          "ecc_cc": 1.0000000763080994,
+          "template_correlation": 0.9999999999999967,
+          "template_rmse": 2.2901943310079545e-06,
+          "gradient_condition": 1.661562076505804,
+          "cam_id": "synthetic_cam",
+          "t": 0.2,
+          "dx_mm": 5.999999980115604,
+          "dy_mm": -1.772588120729779e-08
+        },
+        {
+          "frame_id": 7,
+          "ts": 0.23333333333333334,
+          "pid": "M1",
+          "raw_track_id": 1,
+          "conf": 0.95,
+          "cx": 67.0,
+          "cy": 64.0,
+          "dx_px": 3.0,
+          "dy_px": 0.0,
+          "detected": true,
+          "baseline_cx": 67.0,
+          "baseline_cy": 64.0,
+          "baseline_continuous": true,
+          "baseline_lambda_min": 12.0,
+          "cum_dx_px": 3.0,
+          "cum_dy_px": 0.0,
+          "continuous": true,
+          "lambda_min": 12.0,
+          "cum_dx_mm": 6.0,
+          "cum_dy_mm": 0.0,
+          "mm_per_px": 2.0,
+          "box": [
+            43.0,
+            40.0,
+            91.0,
+            88.0
+          ],
+          "source": "ecc_fixed",
+          "quality": "reliable",
+          "measurement_valid": true,
+          "held_frames": 0,
+          "reference_frame_id": 0,
+          "reason": "pass",
+          "baseline_center": [
+            67.0,
+            64.0
+          ],
+          "attempts": [
+            {
+              "source": "ecc_fixed",
+              "ok": true,
+              "seed": [
+                67.0,
+                64.0
+              ],
+              "ecc_cc": 0.9999999541202158,
+              "translation": [
+                0.0,
+                0.0
+              ],
+              "translation_norm": 0.0,
+              "template_rmse": 2.0721909552751855e-06,
+              "template_correlation": 0.999999999999998,
+              "gradient_condition": 1.5174434117680653,
+              "gain": 0.9999999515335023,
+              "bias": 2.520130998892321e-06,
+              "failed_gates": [],
+              "reason": "pass"
+            }
+          ],
+          "ecc_cc": 0.9999999541202158,
+          "template_correlation": 0.999999999999998,
+          "template_rmse": 2.0721909552751855e-06,
+          "gradient_condition": 1.5174434117680653,
+          "cam_id": "synthetic_cam",
+          "t": 0.23333333333333334,
+          "dx_mm": 6.0,
+          "dy_mm": 0.0
+        },
+        {
+          "frame_id": 7,
+          "ts": 0.23333333333333334,
+          "pid": "M2",
+          "raw_track_id": 2,
+          "conf": 0.95,
+          "cx": 178.9999999900578,
+          "cy": 95.99999999113706,
+          "dx_px": 2.999999990057802,
+          "dy_px": -8.862940603648894e-09,
+          "detected": true,
+          "baseline_cx": 179.0,
+          "baseline_cy": 96.0,
+          "baseline_continuous": true,
+          "baseline_lambda_min": 12.0,
+          "cum_dx_px": 2.999999990057802,
+          "cum_dy_px": -8.862940603648894e-09,
+          "continuous": true,
+          "lambda_min": 12.0,
+          "cum_dx_mm": 5.999999980115604,
+          "cum_dy_mm": -1.772588120729779e-08,
+          "mm_per_px": 2.0,
+          "box": [
+            155.0,
+            72.0,
+            203.0,
+            120.0
+          ],
+          "source": "ecc_fixed",
+          "quality": "reliable",
+          "measurement_valid": true,
+          "held_frames": 0,
+          "reference_frame_id": 0,
+          "reason": "pass",
+          "baseline_center": [
+            179.0,
+            96.0
+          ],
+          "attempts": [
+            {
+              "source": "ecc_fixed",
+              "ok": true,
+              "seed": [
+                179.0,
+                96.0
+              ],
+              "ecc_cc": 1.0000000763080994,
+              "translation": [
+                -9.942204393098564e-09,
+                -8.862933498221537e-09
+              ],
+              "translation_norm": 1.3319122282945143e-08,
+              "template_rmse": 2.2901943310079545e-06,
+              "template_correlation": 0.9999999999999967,
+              "gradient_condition": 1.661562076505804,
+              "gain": 0.9999999538419695,
+              "bias": 2.234707248413866e-06,
+              "failed_gates": [],
+              "reason": "pass"
+            }
+          ],
+          "ecc_cc": 1.0000000763080994,
+          "template_correlation": 0.9999999999999967,
+          "template_rmse": 2.2901943310079545e-06,
+          "gradient_condition": 1.661562076505804,
+          "cam_id": "synthetic_cam",
+          "t": 0.23333333333333334,
+          "dx_mm": 5.999999980115604,
+          "dy_mm": -1.772588120729779e-08
+        },
+        {
+          "branch": "marker",
+          "kind": "camera_done",
+          "cam_id": "synthetic_cam",
+          "ts": 1796351920.182936
+        },
+        null
+      ]
+    },
+    {
+      "name": "结果不足与整批异常",
+      "passed": true,
+      "predict_batches": [
+        [
+          0,
+          1
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          6,
+          7
+        ]
+      ],
+      "baseline_record_calls": [
+        {
+          "pid": "M1",
+          "fid": 0,
+          "center": [
+            64.0,
+            64.0
+          ]
+        },
+        {
+          "pid": "M2",
+          "fid": 0,
+          "center": [
+            176.0,
+            96.0
+          ]
+        },
+        {
+          "pid": "M1",
+          "fid": 1,
+          "center": [
+            67.0,
+            65.0
+          ]
+        },
+        {
+          "pid": "M2",
+          "fid": 1,
+          "center": [
+            179.0,
+            97.0
+          ]
+        },
+        {
+          "pid": "M1",
+          "fid": 7,
+          "center": [
+            67.0,
+            64.0
+          ]
+        },
+        {
+          "pid": "M2",
+          "fid": 7,
+          "center": [
+            179.0,
+            96.0
+          ]
+        }
+      ],
+      "baseline_localize_calls": [
+        {
+          "fid": 0,
+          "pid": "M1",
+          "previous": null,
+          "recapture": false
+        },
+        {
+          "fid": 0,
+          "pid": "M2",
+          "previous": null,
+          "recapture": false
+        },
+        {
+          "fid": 1,
+          "pid": "M1",
+          "previous": [
+            64.0,
+            64.0
+          ],
+          "recapture": false
+        },
+        {
+          "fid": 1,
+          "pid": "M2",
+          "previous": [
+            176.0,
+            96.0
+          ],
+          "recapture": false
+        },
+        {
+          "fid": 6,
+          "pid": "M1",
+          "previous": [
+            67.0,
+            65.0
+          ],
+          "recapture": true
+        },
+        {
+          "fid": 6,
+          "pid": "M2",
+          "previous": [
+            179.0,
+            97.0
+          ],
+          "recapture": true
+        },
+        {
+          "fid": 7,
+          "pid": "M1",
+          "previous": [
+            67.0,
+            65.0
+          ],
+          "recapture": true
+        },
+        {
+          "fid": 7,
+          "pid": "M2",
+          "previous": [
+            179.0,
+            97.0
+          ],
+          "recapture": true
+        }
+      ],
+      "result_messages": [
+        {
+          "branch": "marker",
+          "kind": "event",
+          "cam_id": "synthetic_cam",
+          "event": "init_created",
+          "ts": 1796351920.1906736,
+          "detail": "首帧锁定靶标 2 个"
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.0,
+          "data": {
+            "frame_id": 0,
+            "ts": 0.0,
+            "pid": "M1",
+            "raw_track_id": 1,
+            "conf": 0.95,
+            "cx": 64.0,
+            "cy": 64.0,
+            "dx_px": null,
+            "dy_px": null,
+            "detected": true,
+            "baseline_cx": 64.0,
+            "baseline_cy": 64.0,
+            "baseline_continuous": true,
+            "baseline_lambda_min": 12.0,
+            "cum_dx_px": 0.0,
+            "cum_dy_px": 0.0,
+            "continuous": true,
+            "lambda_min": 12.0,
+            "cum_dx_mm": 0.0,
+            "cum_dy_mm": 0.0,
+            "mm_per_px": 2.0,
+            "box": [
+              40.0,
+              40.0,
+              88.0,
+              88.0
+            ],
+            "source": "baseline_initial",
+            "quality": "reliable",
+            "measurement_valid": true,
+            "held_frames": 0,
+            "reference_frame_id": 0,
+            "reason": "initial_baseline_anchor_zero",
+            "baseline_center": [
+              64.0,
+              64.0
+            ],
+            "attempts": []
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.0,
+          "data": {
+            "frame_id": 0,
+            "ts": 0.0,
+            "pid": "M2",
+            "raw_track_id": 2,
+            "conf": 0.95,
+            "cx": 176.0,
+            "cy": 96.0,
+            "dx_px": null,
+            "dy_px": null,
+            "detected": true,
+            "baseline_cx": 176.0,
+            "baseline_cy": 96.0,
+            "baseline_continuous": true,
+            "baseline_lambda_min": 12.0,
+            "cum_dx_px": 0.0,
+            "cum_dy_px": 0.0,
+            "continuous": true,
+            "lambda_min": 12.0,
+            "cum_dx_mm": 0.0,
+            "cum_dy_mm": 0.0,
+            "mm_per_px": 2.0,
+            "box": [
+              152.0,
+              72.0,
+              200.0,
+              120.0
+            ],
+            "source": "baseline_initial",
+            "quality": "reliable",
+            "measurement_valid": true,
+            "held_frames": 0,
+            "reference_frame_id": 0,
+            "reason": "initial_baseline_anchor_zero",
+            "baseline_center": [
+              176.0,
+              96.0
+            ],
+            "attempts": []
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "frame_snapshot",
+          "cam_id": "synthetic_cam",
+          "ts": 0.0,
+          "data": {
+            "frame_id": 0,
+            "pids": [
+              "M1",
+              "M2"
+            ]
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.03333333333333333,
+          "data": {
+            "frame_id": 1,
+            "ts": 0.03333333333333333,
+            "pid": "M1",
+            "raw_track_id": 1,
+            "conf": 0.95,
+            "cx": 65.0,
+            "cy": 64.0,
+            "dx_px": 1.0,
+            "dy_px": 0.0,
+            "detected": true,
+            "baseline_cx": 67.0,
+            "baseline_cy": 65.0,
+            "baseline_continuous": true,
+            "baseline_lambda_min": 12.0,
+            "cum_dx_px": 1.0,
+            "cum_dy_px": 0.0,
+            "continuous": true,
+            "lambda_min": 12.0,
+            "cum_dx_mm": 2.0,
+            "cum_dy_mm": 0.0,
+            "mm_per_px": 2.0,
+            "box": [
+              41.0,
+              40.0,
+              89.0,
+              88.0
+            ],
+            "source": "ecc_fixed",
+            "quality": "reliable",
+            "measurement_valid": true,
+            "held_frames": 0,
+            "reference_frame_id": 0,
+            "reason": "pass",
+            "baseline_center": [
+              67.0,
+              65.0
+            ],
+            "attempts": [
+              {
+                "source": "ecc_fixed",
+                "ok": true,
+                "seed": [
+                  65.0,
+                  64.0
+                ],
+                "ecc_cc": 0.9999999541202158,
+                "translation": [
+                  0.0,
+                  0.0
+                ],
+                "translation_norm": 0.0,
+                "template_rmse": 2.0721909552751855e-06,
+                "template_correlation": 0.999999999999998,
+                "gradient_condition": 1.5174434117680653,
+                "gain": 0.9999999515335023,
+                "bias": 2.520130998892321e-06,
+                "failed_gates": [],
+                "reason": "pass"
+              }
+            ],
+            "ecc_cc": 0.9999999541202158,
+            "template_correlation": 0.999999999999998,
+            "template_rmse": 2.0721909552751855e-06,
+            "gradient_condition": 1.5174434117680653
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.03333333333333333,
+          "data": {
+            "frame_id": 1,
+            "ts": 0.03333333333333333,
+            "pid": "M2",
+            "raw_track_id": 2,
+            "conf": 0.95,
+            "cx": 176.9999999900578,
+            "cy": 95.99999999113706,
+            "dx_px": 0.9999999900578018,
+            "dy_px": -8.862940603648894e-09,
+            "detected": true,
+            "baseline_cx": 179.0,
+            "baseline_cy": 97.0,
+            "baseline_continuous": true,
+            "baseline_lambda_min": 12.0,
+            "cum_dx_px": 0.9999999900578018,
+            "cum_dy_px": -8.862940603648894e-09,
+            "continuous": true,
+            "lambda_min": 12.0,
+            "cum_dx_mm": 1.9999999801156036,
+            "cum_dy_mm": -1.772588120729779e-08,
+            "mm_per_px": 2.0,
+            "box": [
+              153.0,
+              72.0,
+              201.0,
+              120.0
+            ],
+            "source": "ecc_fixed",
+            "quality": "reliable",
+            "measurement_valid": true,
+            "held_frames": 0,
+            "reference_frame_id": 0,
+            "reason": "pass",
+            "baseline_center": [
+              179.0,
+              97.0
+            ],
+            "attempts": [
+              {
+                "source": "ecc_fixed",
+                "ok": true,
+                "seed": [
+                  177.0,
+                  96.0
+                ],
+                "ecc_cc": 1.0000000763080994,
+                "translation": [
+                  -9.942204393098564e-09,
+                  -8.862933498221537e-09
+                ],
+                "translation_norm": 1.3319122282945143e-08,
+                "template_rmse": 2.2901943310079545e-06,
+                "template_correlation": 0.9999999999999967,
+                "gradient_condition": 1.661562076505804,
+                "gain": 0.9999999538419695,
+                "bias": 2.234707248413866e-06,
+                "failed_gates": [],
+                "reason": "pass"
+              }
+            ],
+            "ecc_cc": 1.0000000763080994,
+            "template_correlation": 0.9999999999999967,
+            "template_rmse": 2.2901943310079545e-06,
+            "gradient_condition": 1.661562076505804
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "frame_snapshot",
+          "cam_id": "synthetic_cam",
+          "ts": 0.03333333333333333,
+          "data": {
+            "frame_id": 1,
+            "pids": [
+              "M1",
+              "M2"
+            ]
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.06666666666666667,
+          "data": {
+            "frame_id": 2,
+            "ts": 0.06666666666666667,
+            "pid": "M1",
+            "raw_track_id": 1,
+            "conf": 0.0,
+            "cx": 65.0,
+            "cy": 64.0,
+            "dx_px": null,
+            "dy_px": null,
+            "detected": false,
+            "baseline_cx": null,
+            "baseline_cy": null,
+            "baseline_continuous": false,
+            "baseline_lambda_min": null,
+            "cum_dx_px": 1.0,
+            "cum_dy_px": 0.0,
+            "continuous": false,
+            "lambda_min": null,
+            "cum_dx_mm": 2.0,
+            "cum_dy_mm": 0.0,
+            "mm_per_px": 2.0,
+            "box": [
+              41.0,
+              40.0,
+              89.0,
+              88.0
+            ],
+            "source": "hold",
+            "quality": "held",
+            "measurement_valid": false,
+            "held_frames": 1,
+            "reference_frame_id": 0,
+            "reason": "missing_detection",
+            "baseline_center": null,
+            "attempts": [],
+            "ecc_cc": 0.9999999541202158,
+            "template_correlation": 0.999999999999998,
+            "template_rmse": 2.0721909552751855e-06,
+            "gradient_condition": 1.5174434117680653
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.06666666666666667,
+          "data": {
+            "frame_id": 2,
+            "ts": 0.06666666666666667,
+            "pid": "M2",
+            "raw_track_id": 2,
+            "conf": 0.0,
+            "cx": 176.9999999900578,
+            "cy": 95.99999999113706,
+            "dx_px": null,
+            "dy_px": null,
+            "detected": false,
+            "baseline_cx": null,
+            "baseline_cy": null,
+            "baseline_continuous": false,
+            "baseline_lambda_min": null,
+            "cum_dx_px": 0.9999999900578018,
+            "cum_dy_px": -8.862940603648894e-09,
+            "continuous": false,
+            "lambda_min": null,
+            "cum_dx_mm": 1.9999999801156036,
+            "cum_dy_mm": -1.772588120729779e-08,
+            "mm_per_px": 2.0,
+            "box": [
+              153.0,
+              72.0,
+              201.0,
+              120.0
+            ],
+            "source": "hold",
+            "quality": "held",
+            "measurement_valid": false,
+            "held_frames": 1,
+            "reference_frame_id": 0,
+            "reason": "missing_detection",
+            "baseline_center": null,
+            "attempts": [],
+            "ecc_cc": 1.0000000763080994,
+            "template_correlation": 0.9999999999999967,
+            "template_rmse": 2.2901943310079545e-06,
+            "gradient_condition": 1.661562076505804
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "frame_snapshot",
+          "cam_id": "synthetic_cam",
+          "ts": 0.06666666666666667,
+          "data": {
+            "frame_id": 2,
+            "pids": [
+              "M1",
+              "M2"
+            ]
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.1,
+          "data": {
+            "frame_id": 3,
+            "ts": 0.1,
+            "pid": "M1",
+            "raw_track_id": 1,
+            "conf": 0.0,
+            "cx": 65.0,
+            "cy": 64.0,
+            "dx_px": null,
+            "dy_px": null,
+            "detected": false,
+            "baseline_cx": null,
+            "baseline_cy": null,
+            "baseline_continuous": false,
+            "baseline_lambda_min": null,
+            "cum_dx_px": 1.0,
+            "cum_dy_px": 0.0,
+            "continuous": false,
+            "lambda_min": null,
+            "cum_dx_mm": 2.0,
+            "cum_dy_mm": 0.0,
+            "mm_per_px": 2.0,
+            "box": [
+              41.0,
+              40.0,
+              89.0,
+              88.0
+            ],
+            "source": "hold",
+            "quality": "held",
+            "measurement_valid": false,
+            "held_frames": 2,
+            "reference_frame_id": 0,
+            "reason": "missing_detection",
+            "baseline_center": null,
+            "attempts": [],
+            "ecc_cc": 0.9999999541202158,
+            "template_correlation": 0.999999999999998,
+            "template_rmse": 2.0721909552751855e-06,
+            "gradient_condition": 1.5174434117680653
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.1,
+          "data": {
+            "frame_id": 3,
+            "ts": 0.1,
+            "pid": "M2",
+            "raw_track_id": 2,
+            "conf": 0.0,
+            "cx": 176.9999999900578,
+            "cy": 95.99999999113706,
+            "dx_px": null,
+            "dy_px": null,
+            "detected": false,
+            "baseline_cx": null,
+            "baseline_cy": null,
+            "baseline_continuous": false,
+            "baseline_lambda_min": null,
+            "cum_dx_px": 0.9999999900578018,
+            "cum_dy_px": -8.862940603648894e-09,
+            "continuous": false,
+            "lambda_min": null,
+            "cum_dx_mm": 1.9999999801156036,
+            "cum_dy_mm": -1.772588120729779e-08,
+            "mm_per_px": 2.0,
+            "box": [
+              153.0,
+              72.0,
+              201.0,
+              120.0
+            ],
+            "source": "hold",
+            "quality": "held",
+            "measurement_valid": false,
+            "held_frames": 2,
+            "reference_frame_id": 0,
+            "reason": "missing_detection",
+            "baseline_center": null,
+            "attempts": [],
+            "ecc_cc": 1.0000000763080994,
+            "template_correlation": 0.9999999999999967,
+            "template_rmse": 2.2901943310079545e-06,
+            "gradient_condition": 1.661562076505804
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "frame_snapshot",
+          "cam_id": "synthetic_cam",
+          "ts": 0.1,
+          "data": {
+            "frame_id": 3,
+            "pids": [
+              "M1",
+              "M2"
+            ]
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.13333333333333333,
+          "data": {
+            "frame_id": 4,
+            "ts": 0.13333333333333333,
+            "pid": "M1",
+            "raw_track_id": 1,
+            "conf": 0.0,
+            "cx": 65.0,
+            "cy": 64.0,
+            "dx_px": null,
+            "dy_px": null,
+            "detected": false,
+            "baseline_cx": null,
+            "baseline_cy": null,
+            "baseline_continuous": false,
+            "baseline_lambda_min": null,
+            "cum_dx_px": 1.0,
+            "cum_dy_px": 0.0,
+            "continuous": false,
+            "lambda_min": null,
+            "cum_dx_mm": 2.0,
+            "cum_dy_mm": 0.0,
+            "mm_per_px": 2.0,
+            "box": [
+              41.0,
+              40.0,
+              89.0,
+              88.0
+            ],
+            "source": "hold",
+            "quality": "held",
+            "measurement_valid": false,
+            "held_frames": 3,
+            "reference_frame_id": 0,
+            "reason": "missing_detection",
+            "baseline_center": null,
+            "attempts": [],
+            "ecc_cc": 0.9999999541202158,
+            "template_correlation": 0.999999999999998,
+            "template_rmse": 2.0721909552751855e-06,
+            "gradient_condition": 1.5174434117680653
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.13333333333333333,
+          "data": {
+            "frame_id": 4,
+            "ts": 0.13333333333333333,
+            "pid": "M2",
+            "raw_track_id": 2,
+            "conf": 0.0,
+            "cx": 176.9999999900578,
+            "cy": 95.99999999113706,
+            "dx_px": null,
+            "dy_px": null,
+            "detected": false,
+            "baseline_cx": null,
+            "baseline_cy": null,
+            "baseline_continuous": false,
+            "baseline_lambda_min": null,
+            "cum_dx_px": 0.9999999900578018,
+            "cum_dy_px": -8.862940603648894e-09,
+            "continuous": false,
+            "lambda_min": null,
+            "cum_dx_mm": 1.9999999801156036,
+            "cum_dy_mm": -1.772588120729779e-08,
+            "mm_per_px": 2.0,
+            "box": [
+              153.0,
+              72.0,
+              201.0,
+              120.0
+            ],
+            "source": "hold",
+            "quality": "held",
+            "measurement_valid": false,
+            "held_frames": 3,
+            "reference_frame_id": 0,
+            "reason": "missing_detection",
+            "baseline_center": null,
+            "attempts": [],
+            "ecc_cc": 1.0000000763080994,
+            "template_correlation": 0.9999999999999967,
+            "template_rmse": 2.2901943310079545e-06,
+            "gradient_condition": 1.661562076505804
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "frame_snapshot",
+          "cam_id": "synthetic_cam",
+          "ts": 0.13333333333333333,
+          "data": {
+            "frame_id": 4,
+            "pids": [
+              "M1",
+              "M2"
+            ]
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.16666666666666666,
+          "data": {
+            "frame_id": 5,
+            "ts": 0.16666666666666666,
+            "pid": "M1",
+            "raw_track_id": 1,
+            "conf": 0.0,
+            "cx": 65.0,
+            "cy": 64.0,
+            "dx_px": null,
+            "dy_px": null,
+            "detected": false,
+            "baseline_cx": null,
+            "baseline_cy": null,
+            "baseline_continuous": false,
+            "baseline_lambda_min": null,
+            "cum_dx_px": 1.0,
+            "cum_dy_px": 0.0,
+            "continuous": false,
+            "lambda_min": null,
+            "cum_dx_mm": 2.0,
+            "cum_dy_mm": 0.0,
+            "mm_per_px": 2.0,
+            "box": [
+              41.0,
+              40.0,
+              89.0,
+              88.0
+            ],
+            "source": "hold",
+            "quality": "held",
+            "measurement_valid": false,
+            "held_frames": 4,
+            "reference_frame_id": 0,
+            "reason": "missing_detection",
+            "baseline_center": null,
+            "attempts": [],
+            "ecc_cc": 0.9999999541202158,
+            "template_correlation": 0.999999999999998,
+            "template_rmse": 2.0721909552751855e-06,
+            "gradient_condition": 1.5174434117680653
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.16666666666666666,
+          "data": {
+            "frame_id": 5,
+            "ts": 0.16666666666666666,
+            "pid": "M2",
+            "raw_track_id": 2,
+            "conf": 0.0,
+            "cx": 176.9999999900578,
+            "cy": 95.99999999113706,
+            "dx_px": null,
+            "dy_px": null,
+            "detected": false,
+            "baseline_cx": null,
+            "baseline_cy": null,
+            "baseline_continuous": false,
+            "baseline_lambda_min": null,
+            "cum_dx_px": 0.9999999900578018,
+            "cum_dy_px": -8.862940603648894e-09,
+            "continuous": false,
+            "lambda_min": null,
+            "cum_dx_mm": 1.9999999801156036,
+            "cum_dy_mm": -1.772588120729779e-08,
+            "mm_per_px": 2.0,
+            "box": [
+              153.0,
+              72.0,
+              201.0,
+              120.0
+            ],
+            "source": "hold",
+            "quality": "held",
+            "measurement_valid": false,
+            "held_frames": 4,
+            "reference_frame_id": 0,
+            "reason": "missing_detection",
+            "baseline_center": null,
+            "attempts": [],
+            "ecc_cc": 1.0000000763080994,
+            "template_correlation": 0.9999999999999967,
+            "template_rmse": 2.2901943310079545e-06,
+            "gradient_condition": 1.661562076505804
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "frame_snapshot",
+          "cam_id": "synthetic_cam",
+          "ts": 0.16666666666666666,
+          "data": {
+            "frame_id": 5,
+            "pids": [
+              "M1",
+              "M2"
+            ]
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.2,
+          "data": {
+            "frame_id": 6,
+            "ts": 0.2,
+            "pid": "M1",
+            "raw_track_id": 1,
+            "conf": 0.95,
+            "cx": 67.0,
+            "cy": 64.0,
+            "dx_px": null,
+            "dy_px": null,
+            "detected": true,
+            "baseline_cx": null,
+            "baseline_cy": null,
+            "baseline_continuous": false,
+            "baseline_lambda_min": null,
+            "cum_dx_px": 3.0,
+            "cum_dy_px": 0.0,
+            "continuous": true,
+            "lambda_min": null,
+            "cum_dx_mm": 6.0,
+            "cum_dy_mm": 0.0,
+            "mm_per_px": 2.0,
+            "box": [
+              43.0,
+              40.0,
+              91.0,
+              88.0
+            ],
+            "source": "ecc_fixed",
+            "quality": "reliable",
+            "measurement_valid": true,
+            "held_frames": 0,
+            "reference_frame_id": 0,
+            "reason": "pass",
+            "baseline_center": null,
+            "attempts": [
+              {
+                "source": "ecc_fixed",
+                "ok": true,
+                "seed": [
+                  67.0,
+                  64.0
+                ],
+                "ecc_cc": 0.9999999541202158,
+                "translation": [
+                  0.0,
+                  0.0
+                ],
+                "translation_norm": 0.0,
+                "template_rmse": 2.0721909552751855e-06,
+                "template_correlation": 0.999999999999998,
+                "gradient_condition": 1.5174434117680653,
+                "gain": 0.9999999515335023,
+                "bias": 2.520130998892321e-06,
+                "failed_gates": [],
+                "reason": "pass"
+              }
+            ],
+            "ecc_cc": 0.9999999541202158,
+            "template_correlation": 0.999999999999998,
+            "template_rmse": 2.0721909552751855e-06,
+            "gradient_condition": 1.5174434117680653
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.2,
+          "data": {
+            "frame_id": 6,
+            "ts": 0.2,
+            "pid": "M2",
+            "raw_track_id": 2,
+            "conf": 0.95,
+            "cx": 178.9999999900578,
+            "cy": 95.99999999113706,
+            "dx_px": null,
+            "dy_px": null,
+            "detected": true,
+            "baseline_cx": null,
+            "baseline_cy": null,
+            "baseline_continuous": false,
+            "baseline_lambda_min": null,
+            "cum_dx_px": 2.999999990057802,
+            "cum_dy_px": -8.862940603648894e-09,
+            "continuous": true,
+            "lambda_min": null,
+            "cum_dx_mm": 5.999999980115604,
+            "cum_dy_mm": -1.772588120729779e-08,
+            "mm_per_px": 2.0,
+            "box": [
+              155.0,
+              72.0,
+              203.0,
+              120.0
+            ],
+            "source": "ecc_fixed",
+            "quality": "reliable",
+            "measurement_valid": true,
+            "held_frames": 0,
+            "reference_frame_id": 0,
+            "reason": "pass",
+            "baseline_center": null,
+            "attempts": [
+              {
+                "source": "ecc_fixed",
+                "ok": true,
+                "seed": [
+                  179.0,
+                  96.0
+                ],
+                "ecc_cc": 1.0000000763080994,
+                "translation": [
+                  -9.942204393098564e-09,
+                  -8.862933498221537e-09
+                ],
+                "translation_norm": 1.3319122282945143e-08,
+                "template_rmse": 2.2901943310079545e-06,
+                "template_correlation": 0.9999999999999967,
+                "gradient_condition": 1.661562076505804,
+                "gain": 0.9999999538419695,
+                "bias": 2.234707248413866e-06,
+                "failed_gates": [],
+                "reason": "pass"
+              }
+            ],
+            "ecc_cc": 1.0000000763080994,
+            "template_correlation": 0.9999999999999967,
+            "template_rmse": 2.2901943310079545e-06,
+            "gradient_condition": 1.661562076505804
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "frame_snapshot",
+          "cam_id": "synthetic_cam",
+          "ts": 0.2,
+          "data": {
+            "frame_id": 6,
+            "pids": [
+              "M1",
+              "M2"
+            ]
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.23333333333333334,
+          "data": {
+            "frame_id": 7,
+            "ts": 0.23333333333333334,
+            "pid": "M1",
+            "raw_track_id": 1,
+            "conf": 0.95,
+            "cx": 67.0,
+            "cy": 64.0,
+            "dx_px": 0.0,
+            "dy_px": 0.0,
+            "detected": true,
+            "baseline_cx": 67.0,
+            "baseline_cy": 64.0,
+            "baseline_continuous": true,
+            "baseline_lambda_min": 12.0,
+            "cum_dx_px": 3.0,
+            "cum_dy_px": 0.0,
+            "continuous": true,
+            "lambda_min": 12.0,
+            "cum_dx_mm": 6.0,
+            "cum_dy_mm": 0.0,
+            "mm_per_px": 2.0,
+            "box": [
+              43.0,
+              40.0,
+              91.0,
+              88.0
+            ],
+            "source": "ecc_fixed",
+            "quality": "reliable",
+            "measurement_valid": true,
+            "held_frames": 0,
+            "reference_frame_id": 0,
+            "reason": "pass",
+            "baseline_center": [
+              67.0,
+              64.0
+            ],
+            "attempts": [
+              {
+                "source": "ecc_fixed",
+                "ok": true,
+                "seed": [
+                  67.0,
+                  64.0
+                ],
+                "ecc_cc": 0.9999999541202158,
+                "translation": [
+                  0.0,
+                  0.0
+                ],
+                "translation_norm": 0.0,
+                "template_rmse": 2.0721909552751855e-06,
+                "template_correlation": 0.999999999999998,
+                "gradient_condition": 1.5174434117680653,
+                "gain": 0.9999999515335023,
+                "bias": 2.520130998892321e-06,
+                "failed_gates": [],
+                "reason": "pass"
+              }
+            ],
+            "ecc_cc": 0.9999999541202158,
+            "template_correlation": 0.999999999999998,
+            "template_rmse": 2.0721909552751855e-06,
+            "gradient_condition": 1.5174434117680653
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "displacement",
+          "cam_id": "synthetic_cam",
+          "ts": 0.23333333333333334,
+          "data": {
+            "frame_id": 7,
+            "ts": 0.23333333333333334,
+            "pid": "M2",
+            "raw_track_id": 2,
+            "conf": 0.95,
+            "cx": 178.9999999900578,
+            "cy": 95.99999999113706,
+            "dx_px": 0.0,
+            "dy_px": 0.0,
+            "detected": true,
+            "baseline_cx": 179.0,
+            "baseline_cy": 96.0,
+            "baseline_continuous": true,
+            "baseline_lambda_min": 12.0,
+            "cum_dx_px": 2.999999990057802,
+            "cum_dy_px": -8.862940603648894e-09,
+            "continuous": true,
+            "lambda_min": 12.0,
+            "cum_dx_mm": 5.999999980115604,
+            "cum_dy_mm": -1.772588120729779e-08,
+            "mm_per_px": 2.0,
+            "box": [
+              155.0,
+              72.0,
+              203.0,
+              120.0
+            ],
+            "source": "ecc_fixed",
+            "quality": "reliable",
+            "measurement_valid": true,
+            "held_frames": 0,
+            "reference_frame_id": 0,
+            "reason": "pass",
+            "baseline_center": [
+              179.0,
+              96.0
+            ],
+            "attempts": [
+              {
+                "source": "ecc_fixed",
+                "ok": true,
+                "seed": [
+                  179.0,
+                  96.0
+                ],
+                "ecc_cc": 1.0000000763080994,
+                "translation": [
+                  -9.942204393098564e-09,
+                  -8.862933498221537e-09
+                ],
+                "translation_norm": 1.3319122282945143e-08,
+                "template_rmse": 2.2901943310079545e-06,
+                "template_correlation": 0.9999999999999967,
+                "gradient_condition": 1.661562076505804,
+                "gain": 0.9999999538419695,
+                "bias": 2.234707248413866e-06,
+                "failed_gates": [],
+                "reason": "pass"
+              }
+            ],
+            "ecc_cc": 1.0000000763080994,
+            "template_correlation": 0.9999999999999967,
+            "template_rmse": 2.2901943310079545e-06,
+            "gradient_condition": 1.661562076505804
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "frame_snapshot",
+          "cam_id": "synthetic_cam",
+          "ts": 0.23333333333333334,
+          "data": {
+            "frame_id": 7,
+            "pids": [
+              "M1",
+              "M2"
+            ]
+          }
+        },
+        {
+          "branch": "marker",
+          "kind": "camera_inference_done",
+          "cam_id": "synthetic_cam",
+          "ts": 1796351920.245368
+        }
+      ],
+      "spectrum_messages": [
+        {
+          "frame_id": 0,
+          "ts": 0.0,
+          "pid": "M1",
+          "raw_track_id": 1,
+          "conf": 0.95,
+          "cx": 64.0,
+          "cy": 64.0,
+          "dx_px": 0.0,
+          "dy_px": 0.0,
+          "detected": true,
+          "baseline_cx": 64.0,
+          "baseline_cy": 64.0,
+          "baseline_continuous": true,
+          "baseline_lambda_min": 12.0,
+          "cum_dx_px": 0.0,
+          "cum_dy_px": 0.0,
+          "continuous": true,
+          "lambda_min": 12.0,
+          "cum_dx_mm": 0.0,
+          "cum_dy_mm": 0.0,
+          "mm_per_px": 2.0,
+          "box": [
+            40.0,
+            40.0,
+            88.0,
+            88.0
+          ],
+          "source": "baseline_initial",
+          "quality": "reliable",
+          "measurement_valid": true,
+          "held_frames": 0,
+          "reference_frame_id": 0,
+          "reason": "initial_baseline_anchor_zero",
+          "baseline_center": [
+            64.0,
+            64.0
+          ],
+          "attempts": [],
+          "cam_id": "synthetic_cam",
+          "t": 0.0,
+          "dx_mm": 0.0,
+          "dy_mm": 0.0
+        },
+        {
+          "frame_id": 0,
+          "ts": 0.0,
+          "pid": "M2",
+          "raw_track_id": 2,
+          "conf": 0.95,
+          "cx": 176.0,
+          "cy": 96.0,
+          "dx_px": 0.0,
+          "dy_px": 0.0,
+          "detected": true,
+          "baseline_cx": 176.0,
+          "baseline_cy": 96.0,
+          "baseline_continuous": true,
+          "baseline_lambda_min": 12.0,
+          "cum_dx_px": 0.0,
+          "cum_dy_px": 0.0,
+          "continuous": true,
+          "lambda_min": 12.0,
+          "cum_dx_mm": 0.0,
+          "cum_dy_mm": 0.0,
+          "mm_per_px": 2.0,
+          "box": [
+            152.0,
+            72.0,
+            200.0,
+            120.0
+          ],
+          "source": "baseline_initial",
+          "quality": "reliable",
+          "measurement_valid": true,
+          "held_frames": 0,
+          "reference_frame_id": 0,
+          "reason": "initial_baseline_anchor_zero",
+          "baseline_center": [
+            176.0,
+            96.0
+          ],
+          "attempts": [],
+          "cam_id": "synthetic_cam",
+          "t": 0.0,
+          "dx_mm": 0.0,
+          "dy_mm": 0.0
+        },
+        {
+          "frame_id": 1,
+          "ts": 0.03333333333333333,
+          "pid": "M1",
+          "raw_track_id": 1,
+          "conf": 0.95,
+          "cx": 65.0,
+          "cy": 64.0,
+          "dx_px": 1.0,
+          "dy_px": 0.0,
+          "detected": true,
+          "baseline_cx": 67.0,
+          "baseline_cy": 65.0,
+          "baseline_continuous": true,
+          "baseline_lambda_min": 12.0,
+          "cum_dx_px": 1.0,
+          "cum_dy_px": 0.0,
+          "continuous": true,
+          "lambda_min": 12.0,
+          "cum_dx_mm": 2.0,
+          "cum_dy_mm": 0.0,
+          "mm_per_px": 2.0,
+          "box": [
+            41.0,
+            40.0,
+            89.0,
+            88.0
+          ],
+          "source": "ecc_fixed",
+          "quality": "reliable",
+          "measurement_valid": true,
+          "held_frames": 0,
+          "reference_frame_id": 0,
+          "reason": "pass",
+          "baseline_center": [
+            67.0,
+            65.0
+          ],
+          "attempts": [
+            {
+              "source": "ecc_fixed",
+              "ok": true,
+              "seed": [
+                65.0,
+                64.0
+              ],
+              "ecc_cc": 0.9999999541202158,
+              "translation": [
+                0.0,
+                0.0
+              ],
+              "translation_norm": 0.0,
+              "template_rmse": 2.0721909552751855e-06,
+              "template_correlation": 0.999999999999998,
+              "gradient_condition": 1.5174434117680653,
+              "gain": 0.9999999515335023,
+              "bias": 2.520130998892321e-06,
+              "failed_gates": [],
+              "reason": "pass"
+            }
+          ],
+          "ecc_cc": 0.9999999541202158,
+          "template_correlation": 0.999999999999998,
+          "template_rmse": 2.0721909552751855e-06,
+          "gradient_condition": 1.5174434117680653,
+          "cam_id": "synthetic_cam",
+          "t": 0.03333333333333333,
+          "dx_mm": 2.0,
+          "dy_mm": 0.0
+        },
+        {
+          "frame_id": 1,
+          "ts": 0.03333333333333333,
+          "pid": "M2",
+          "raw_track_id": 2,
+          "conf": 0.95,
+          "cx": 176.9999999900578,
+          "cy": 95.99999999113706,
+          "dx_px": 0.9999999900578018,
+          "dy_px": -8.862940603648894e-09,
+          "detected": true,
+          "baseline_cx": 179.0,
+          "baseline_cy": 97.0,
+          "baseline_continuous": true,
+          "baseline_lambda_min": 12.0,
+          "cum_dx_px": 0.9999999900578018,
+          "cum_dy_px": -8.862940603648894e-09,
+          "continuous": true,
+          "lambda_min": 12.0,
+          "cum_dx_mm": 1.9999999801156036,
+          "cum_dy_mm": -1.772588120729779e-08,
+          "mm_per_px": 2.0,
+          "box": [
+            153.0,
+            72.0,
+            201.0,
+            120.0
+          ],
+          "source": "ecc_fixed",
+          "quality": "reliable",
+          "measurement_valid": true,
+          "held_frames": 0,
+          "reference_frame_id": 0,
+          "reason": "pass",
+          "baseline_center": [
+            179.0,
+            97.0
+          ],
+          "attempts": [
+            {
+              "source": "ecc_fixed",
+              "ok": true,
+              "seed": [
+                177.0,
+                96.0
+              ],
+              "ecc_cc": 1.0000000763080994,
+              "translation": [
+                -9.942204393098564e-09,
+                -8.862933498221537e-09
+              ],
+              "translation_norm": 1.3319122282945143e-08,
+              "template_rmse": 2.2901943310079545e-06,
+              "template_correlation": 0.9999999999999967,
+              "gradient_condition": 1.661562076505804,
+              "gain": 0.9999999538419695,
+              "bias": 2.234707248413866e-06,
+              "failed_gates": [],
+              "reason": "pass"
+            }
+          ],
+          "ecc_cc": 1.0000000763080994,
+          "template_correlation": 0.9999999999999967,
+          "template_rmse": 2.2901943310079545e-06,
+          "gradient_condition": 1.661562076505804,
+          "cam_id": "synthetic_cam",
+          "t": 0.03333333333333333,
+          "dx_mm": 1.9999999801156036,
+          "dy_mm": -1.772588120729779e-08
+        },
+        {
+          "frame_id": 2,
+          "ts": 0.06666666666666667,
+          "pid": "M1",
+          "raw_track_id": 1,
+          "conf": 0.0,
+          "cx": 65.0,
+          "cy": 64.0,
+          "dx_px": 1.0,
+          "dy_px": 0.0,
+          "detected": false,
+          "baseline_cx": null,
+          "baseline_cy": null,
+          "baseline_continuous": false,
+          "baseline_lambda_min": null,
+          "cum_dx_px": 1.0,
+          "cum_dy_px": 0.0,
+          "continuous": false,
+          "lambda_min": null,
+          "cum_dx_mm": 2.0,
+          "cum_dy_mm": 0.0,
+          "mm_per_px": 2.0,
+          "box": [
+            41.0,
+            40.0,
+            89.0,
+            88.0
+          ],
+          "source": "hold",
+          "quality": "held",
+          "measurement_valid": false,
+          "held_frames": 1,
+          "reference_frame_id": 0,
+          "reason": "missing_detection",
+          "baseline_center": null,
+          "attempts": [],
+          "ecc_cc": 0.9999999541202158,
+          "template_correlation": 0.999999999999998,
+          "template_rmse": 2.0721909552751855e-06,
+          "gradient_condition": 1.5174434117680653,
+          "cam_id": "synthetic_cam",
+          "t": 0.06666666666666667,
+          "dx_mm": 2.0,
+          "dy_mm": 0.0
+        },
+        {
+          "frame_id": 2,
+          "ts": 0.06666666666666667,
+          "pid": "M2",
+          "raw_track_id": 2,
+          "conf": 0.0,
+          "cx": 176.9999999900578,
+          "cy": 95.99999999113706,
+          "dx_px": 0.9999999900578018,
+          "dy_px": -8.862940603648894e-09,
+          "detected": false,
+          "baseline_cx": null,
+          "baseline_cy": null,
+          "baseline_continuous": false,
+          "baseline_lambda_min": null,
+          "cum_dx_px": 0.9999999900578018,
+          "cum_dy_px": -8.862940603648894e-09,
+          "continuous": false,
+          "lambda_min": null,
+          "cum_dx_mm": 1.9999999801156036,
+          "cum_dy_mm": -1.772588120729779e-08,
+          "mm_per_px": 2.0,
+          "box": [
+            153.0,
+            72.0,
+            201.0,
+            120.0
+          ],
+          "source": "hold",
+          "quality": "held",
+          "measurement_valid": false,
+          "held_frames": 1,
+          "reference_frame_id": 0,
+          "reason": "missing_detection",
+          "baseline_center": null,
+          "attempts": [],
+          "ecc_cc": 1.0000000763080994,
+          "template_correlation": 0.9999999999999967,
+          "template_rmse": 2.2901943310079545e-06,
+          "gradient_condition": 1.661562076505804,
+          "cam_id": "synthetic_cam",
+          "t": 0.06666666666666667,
+          "dx_mm": 1.9999999801156036,
+          "dy_mm": -1.772588120729779e-08
+        },
+        {
+          "frame_id": 3,
+          "ts": 0.1,
+          "pid": "M1",
+          "raw_track_id": 1,
+          "conf": 0.0,
+          "cx": 65.0,
+          "cy": 64.0,
+          "dx_px": 1.0,
+          "dy_px": 0.0,
+          "detected": false,
+          "baseline_cx": null,
+          "baseline_cy": null,
+          "baseline_continuous": false,
+          "baseline_lambda_min": null,
+          "cum_dx_px": 1.0,
+          "cum_dy_px": 0.0,
+          "continuous": false,
+          "lambda_min": null,
+          "cum_dx_mm": 2.0,
+          "cum_dy_mm": 0.0,
+          "mm_per_px": 2.0,
+          "box": [
+            41.0,
+            40.0,
+            89.0,
+            88.0
+          ],
+          "source": "hold",
+          "quality": "held",
+          "measurement_valid": false,
+          "held_frames": 2,
+          "reference_frame_id": 0,
+          "reason": "missing_detection",
+          "baseline_center": null,
+          "attempts": [],
+          "ecc_cc": 0.9999999541202158,
+          "template_correlation": 0.999999999999998,
+          "template_rmse": 2.0721909552751855e-06,
+          "gradient_condition": 1.5174434117680653,
+          "cam_id": "synthetic_cam",
+          "t": 0.1,
+          "dx_mm": 2.0,
+          "dy_mm": 0.0
+        },
+        {
+          "frame_id": 3,
+          "ts": 0.1,
+          "pid": "M2",
+          "raw_track_id": 2,
+          "conf": 0.0,
+          "cx": 176.9999999900578,
+          "cy": 95.99999999113706,
+          "dx_px": 0.9999999900578018,
+          "dy_px": -8.862940603648894e-09,
+          "detected": false,
+          "baseline_cx": null,
+          "baseline_cy": null,
+          "baseline_continuous": false,
+          "baseline_lambda_min": null,
+          "cum_dx_px": 0.9999999900578018,
+          "cum_dy_px": -8.862940603648894e-09,
+          "continuous": false,
+          "lambda_min": null,
+          "cum_dx_mm": 1.9999999801156036,
+          "cum_dy_mm": -1.772588120729779e-08,
+          "mm_per_px": 2.0,
+          "box": [
+            153.0,
+            72.0,
+            201.0,
+            120.0
+          ],
+          "source": "hold",
+          "quality": "held",
+          "measurement_valid": false,
+          "held_frames": 2,
+          "reference_frame_id": 0,
+          "reason": "missing_detection",
+          "baseline_center": null,
+          "attempts": [],
+          "ecc_cc": 1.0000000763080994,
+          "template_correlation": 0.9999999999999967,
+          "template_rmse": 2.2901943310079545e-06,
+          "gradient_condition": 1.661562076505804,
+          "cam_id": "synthetic_cam",
+          "t": 0.1,
+          "dx_mm": 1.9999999801156036,
+          "dy_mm": -1.772588120729779e-08
+        },
+        {
+          "frame_id": 4,
+          "ts": 0.13333333333333333,
+          "pid": "M1",
+          "raw_track_id": 1,
+          "conf": 0.0,
+          "cx": 65.0,
+          "cy": 64.0,
+          "dx_px": 1.0,
+          "dy_px": 0.0,
+          "detected": false,
+          "baseline_cx": null,
+          "baseline_cy": null,
+          "baseline_continuous": false,
+          "baseline_lambda_min": null,
+          "cum_dx_px": 1.0,
+          "cum_dy_px": 0.0,
+          "continuous": false,
+          "lambda_min": null,
+          "cum_dx_mm": 2.0,
+          "cum_dy_mm": 0.0,
+          "mm_per_px": 2.0,
+          "box": [
+            41.0,
+            40.0,
+            89.0,
+            88.0
+          ],
+          "source": "hold",
+          "quality": "held",
+          "measurement_valid": false,
+          "held_frames": 3,
+          "reference_frame_id": 0,
+          "reason": "missing_detection",
+          "baseline_center": null,
+          "attempts": [],
+          "ecc_cc": 0.9999999541202158,
+          "template_correlation": 0.999999999999998,
+          "template_rmse": 2.0721909552751855e-06,
+          "gradient_condition": 1.5174434117680653,
+          "cam_id": "synthetic_cam",
+          "t": 0.13333333333333333,
+          "dx_mm": 2.0,
+          "dy_mm": 0.0
+        },
+        {
+          "frame_id": 4,
+          "ts": 0.13333333333333333,
+          "pid": "M2",
+          "raw_track_id": 2,
+          "conf": 0.0,
+          "cx": 176.9999999900578,
+          "cy": 95.99999999113706,
+          "dx_px": 0.9999999900578018,
+          "dy_px": -8.862940603648894e-09,
+          "detected": false,
+          "baseline_cx": null,
+          "baseline_cy": null,
+          "baseline_continuous": false,
+          "baseline_lambda_min": null,
+          "cum_dx_px": 0.9999999900578018,
+          "cum_dy_px": -8.862940603648894e-09,
+          "continuous": false,
+          "lambda_min": null,
+          "cum_dx_mm": 1.9999999801156036,
+          "cum_dy_mm": -1.772588120729779e-08,
+          "mm_per_px": 2.0,
+          "box": [
+            153.0,
+            72.0,
+            201.0,
+            120.0
+          ],
+          "source": "hold",
+          "quality": "held",
+          "measurement_valid": false,
+          "held_frames": 3,
+          "reference_frame_id": 0,
+          "reason": "missing_detection",
+          "baseline_center": null,
+          "attempts": [],
+          "ecc_cc": 1.0000000763080994,
+          "template_correlation": 0.9999999999999967,
+          "template_rmse": 2.2901943310079545e-06,
+          "gradient_condition": 1.661562076505804,
+          "cam_id": "synthetic_cam",
+          "t": 0.13333333333333333,
+          "dx_mm": 1.9999999801156036,
+          "dy_mm": -1.772588120729779e-08
+        },
+        {
+          "frame_id": 5,
+          "ts": 0.16666666666666666,
+          "pid": "M1",
+          "raw_track_id": 1,
+          "conf": 0.0,
+          "cx": 65.0,
+          "cy": 64.0,
+          "dx_px": 1.0,
+          "dy_px": 0.0,
+          "detected": false,
+          "baseline_cx": null,
+          "baseline_cy": null,
+          "baseline_continuous": false,
+          "baseline_lambda_min": null,
+          "cum_dx_px": 1.0,
+          "cum_dy_px": 0.0,
+          "continuous": false,
+          "lambda_min": null,
+          "cum_dx_mm": 2.0,
+          "cum_dy_mm": 0.0,
+          "mm_per_px": 2.0,
+          "box": [
+            41.0,
+            40.0,
+            89.0,
+            88.0
+          ],
+          "source": "hold",
+          "quality": "held",
+          "measurement_valid": false,
+          "held_frames": 4,
+          "reference_frame_id": 0,
+          "reason": "missing_detection",
+          "baseline_center": null,
+          "attempts": [],
+          "ecc_cc": 0.9999999541202158,
+          "template_correlation": 0.999999999999998,
+          "template_rmse": 2.0721909552751855e-06,
+          "gradient_condition": 1.5174434117680653,
+          "cam_id": "synthetic_cam",
+          "t": 0.16666666666666666,
+          "dx_mm": 2.0,
+          "dy_mm": 0.0
+        },
+        {
+          "frame_id": 5,
+          "ts": 0.16666666666666666,
+          "pid": "M2",
+          "raw_track_id": 2,
+          "conf": 0.0,
+          "cx": 176.9999999900578,
+          "cy": 95.99999999113706,
+          "dx_px": 0.9999999900578018,
+          "dy_px": -8.862940603648894e-09,
+          "detected": false,
+          "baseline_cx": null,
+          "baseline_cy": null,
+          "baseline_continuous": false,
+          "baseline_lambda_min": null,
+          "cum_dx_px": 0.9999999900578018,
+          "cum_dy_px": -8.862940603648894e-09,
+          "continuous": false,
+          "lambda_min": null,
+          "cum_dx_mm": 1.9999999801156036,
+          "cum_dy_mm": -1.772588120729779e-08,
+          "mm_per_px": 2.0,
+          "box": [
+            153.0,
+            72.0,
+            201.0,
+            120.0
+          ],
+          "source": "hold",
+          "quality": "held",
+          "measurement_valid": false,
+          "held_frames": 4,
+          "reference_frame_id": 0,
+          "reason": "missing_detection",
+          "baseline_center": null,
+          "attempts": [],
+          "ecc_cc": 1.0000000763080994,
+          "template_correlation": 0.9999999999999967,
+          "template_rmse": 2.2901943310079545e-06,
+          "gradient_condition": 1.661562076505804,
+          "cam_id": "synthetic_cam",
+          "t": 0.16666666666666666,
+          "dx_mm": 1.9999999801156036,
+          "dy_mm": -1.772588120729779e-08
+        },
+        {
+          "frame_id": 6,
+          "ts": 0.2,
+          "pid": "M1",
+          "raw_track_id": 1,
+          "conf": 0.95,
+          "cx": 67.0,
+          "cy": 64.0,
+          "dx_px": 3.0,
+          "dy_px": 0.0,
+          "detected": true,
+          "baseline_cx": null,
+          "baseline_cy": null,
+          "baseline_continuous": false,
+          "baseline_lambda_min": null,
+          "cum_dx_px": 3.0,
+          "cum_dy_px": 0.0,
+          "continuous": true,
+          "lambda_min": null,
+          "cum_dx_mm": 6.0,
+          "cum_dy_mm": 0.0,
+          "mm_per_px": 2.0,
+          "box": [
+            43.0,
+            40.0,
+            91.0,
+            88.0
+          ],
+          "source": "ecc_fixed",
+          "quality": "reliable",
+          "measurement_valid": true,
+          "held_frames": 0,
+          "reference_frame_id": 0,
+          "reason": "pass",
+          "baseline_center": null,
+          "attempts": [
+            {
+              "source": "ecc_fixed",
+              "ok": true,
+              "seed": [
+                67.0,
+                64.0
+              ],
+              "ecc_cc": 0.9999999541202158,
+              "translation": [
+                0.0,
+                0.0
+              ],
+              "translation_norm": 0.0,
+              "template_rmse": 2.0721909552751855e-06,
+              "template_correlation": 0.999999999999998,
+              "gradient_condition": 1.5174434117680653,
+              "gain": 0.9999999515335023,
+              "bias": 2.520130998892321e-06,
+              "failed_gates": [],
+              "reason": "pass"
+            }
+          ],
+          "ecc_cc": 0.9999999541202158,
+          "template_correlation": 0.999999999999998,
+          "template_rmse": 2.0721909552751855e-06,
+          "gradient_condition": 1.5174434117680653,
+          "cam_id": "synthetic_cam",
+          "t": 0.2,
+          "dx_mm": 6.0,
+          "dy_mm": 0.0
+        },
+        {
+          "frame_id": 6,
+          "ts": 0.2,
+          "pid": "M2",
+          "raw_track_id": 2,
+          "conf": 0.95,
+          "cx": 178.9999999900578,
+          "cy": 95.99999999113706,
+          "dx_px": 2.999999990057802,
+          "dy_px": -8.862940603648894e-09,
+          "detected": true,
+          "baseline_cx": null,
+          "baseline_cy": null,
+          "baseline_continuous": false,
+          "baseline_lambda_min": null,
+          "cum_dx_px": 2.999999990057802,
+          "cum_dy_px": -8.862940603648894e-09,
+          "continuous": true,
+          "lambda_min": null,
+          "cum_dx_mm": 5.999999980115604,
+          "cum_dy_mm": -1.772588120729779e-08,
+          "mm_per_px": 2.0,
+          "box": [
+            155.0,
+            72.0,
+            203.0,
+            120.0
+          ],
+          "source": "ecc_fixed",
+          "quality": "reliable",
+          "measurement_valid": true,
+          "held_frames": 0,
+          "reference_frame_id": 0,
+          "reason": "pass",
+          "baseline_center": null,
+          "attempts": [
+            {
+              "source": "ecc_fixed",
+              "ok": true,
+              "seed": [
+                179.0,
+                96.0
+              ],
+              "ecc_cc": 1.0000000763080994,
+              "translation": [
+                -9.942204393098564e-09,
+                -8.862933498221537e-09
+              ],
+              "translation_norm": 1.3319122282945143e-08,
+              "template_rmse": 2.2901943310079545e-06,
+              "template_correlation": 0.9999999999999967,
+              "gradient_condition": 1.661562076505804,
+              "gain": 0.9999999538419695,
+              "bias": 2.234707248413866e-06,
+              "failed_gates": [],
+              "reason": "pass"
+            }
+          ],
+          "ecc_cc": 1.0000000763080994,
+          "template_correlation": 0.9999999999999967,
+          "template_rmse": 2.2901943310079545e-06,
+          "gradient_condition": 1.661562076505804,
+          "cam_id": "synthetic_cam",
+          "t": 0.2,
+          "dx_mm": 5.999999980115604,
+          "dy_mm": -1.772588120729779e-08
+        },
+        {
+          "frame_id": 7,
+          "ts": 0.23333333333333334,
+          "pid": "M1",
+          "raw_track_id": 1,
+          "conf": 0.95,
+          "cx": 67.0,
+          "cy": 64.0,
+          "dx_px": 3.0,
+          "dy_px": 0.0,
+          "detected": true,
+          "baseline_cx": 67.0,
+          "baseline_cy": 64.0,
+          "baseline_continuous": true,
+          "baseline_lambda_min": 12.0,
+          "cum_dx_px": 3.0,
+          "cum_dy_px": 0.0,
+          "continuous": true,
+          "lambda_min": 12.0,
+          "cum_dx_mm": 6.0,
+          "cum_dy_mm": 0.0,
+          "mm_per_px": 2.0,
+          "box": [
+            43.0,
+            40.0,
+            91.0,
+            88.0
+          ],
+          "source": "ecc_fixed",
+          "quality": "reliable",
+          "measurement_valid": true,
+          "held_frames": 0,
+          "reference_frame_id": 0,
+          "reason": "pass",
+          "baseline_center": [
+            67.0,
+            64.0
+          ],
+          "attempts": [
+            {
+              "source": "ecc_fixed",
+              "ok": true,
+              "seed": [
+                67.0,
+                64.0
+              ],
+              "ecc_cc": 0.9999999541202158,
+              "translation": [
+                0.0,
+                0.0
+              ],
+              "translation_norm": 0.0,
+              "template_rmse": 2.0721909552751855e-06,
+              "template_correlation": 0.999999999999998,
+              "gradient_condition": 1.5174434117680653,
+              "gain": 0.9999999515335023,
+              "bias": 2.520130998892321e-06,
+              "failed_gates": [],
+              "reason": "pass"
+            }
+          ],
+          "ecc_cc": 0.9999999541202158,
+          "template_correlation": 0.999999999999998,
+          "template_rmse": 2.0721909552751855e-06,
+          "gradient_condition": 1.5174434117680653,
+          "cam_id": "synthetic_cam",
+          "t": 0.23333333333333334,
+          "dx_mm": 6.0,
+          "dy_mm": 0.0
+        },
+        {
+          "frame_id": 7,
+          "ts": 0.23333333333333334,
+          "pid": "M2",
+          "raw_track_id": 2,
+          "conf": 0.95,
+          "cx": 178.9999999900578,
+          "cy": 95.99999999113706,
+          "dx_px": 2.999999990057802,
+          "dy_px": -8.862940603648894e-09,
+          "detected": true,
+          "baseline_cx": 179.0,
+          "baseline_cy": 96.0,
+          "baseline_continuous": true,
+          "baseline_lambda_min": 12.0,
+          "cum_dx_px": 2.999999990057802,
+          "cum_dy_px": -8.862940603648894e-09,
+          "continuous": true,
+          "lambda_min": 12.0,
+          "cum_dx_mm": 5.999999980115604,
+          "cum_dy_mm": -1.772588120729779e-08,
+          "mm_per_px": 2.0,
+          "box": [
+            155.0,
+            72.0,
+            203.0,
+            120.0
+          ],
+          "source": "ecc_fixed",
+          "quality": "reliable",
+          "measurement_valid": true,
+          "held_frames": 0,
+          "reference_frame_id": 0,
+          "reason": "pass",
+          "baseline_center": [
+            179.0,
+            96.0
+          ],
+          "attempts": [
+            {
+              "source": "ecc_fixed",
+              "ok": true,
+              "seed": [
+                179.0,
+                96.0
+              ],
+              "ecc_cc": 1.0000000763080994,
+              "translation": [
+                -9.942204393098564e-09,
+                -8.862933498221537e-09
+              ],
+              "translation_norm": 1.3319122282945143e-08,
+              "template_rmse": 2.2901943310079545e-06,
+              "template_correlation": 0.9999999999999967,
+              "gradient_condition": 1.661562076505804,
+              "gain": 0.9999999538419695,
+              "bias": 2.234707248413866e-06,
+              "failed_gates": [],
+              "reason": "pass"
+            }
+          ],
+          "ecc_cc": 1.0000000763080994,
+          "template_correlation": 0.9999999999999967,
+          "template_rmse": 2.2901943310079545e-06,
+          "gradient_condition": 1.661562076505804,
+          "cam_id": "synthetic_cam",
+          "t": 0.23333333333333334,
+          "dx_mm": 5.999999980115604,
+          "dy_mm": -1.772588120729779e-08
+        },
+        {
+          "branch": "marker",
+          "kind": "camera_done",
+          "cam_id": "synthetic_cam",
+          "ts": 1796351920.2453692
+        },
+        null
+      ]
+    }
+  ]
+}

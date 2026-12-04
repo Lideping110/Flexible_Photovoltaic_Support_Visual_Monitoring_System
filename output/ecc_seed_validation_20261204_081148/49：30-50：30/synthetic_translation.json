@@ -1,0 +1,4475 @@
+[
+  {
+    "pid": "M1",
+    "dx": -2,
+    "dy": -2,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      -0.021990299224853516,
+      -0.028218507766723633
+    ],
+    "norm_error_px": 0.03577509525604698,
+    "result": {
+      "xy": [
+        48.025622243086445,
+        47.784471050621164
+      ],
+      "ok": true,
+      "ecc": 0.9919667515130455,
+      "translation": [
+        -2.0219902992248535,
+        -2.0282185077667236
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.1742906314808979,
+      "template_correlation": 0.9996707790410089,
+      "gain": 0.9887546221196083,
+      "bias": 0.5820137557119439,
+      "gradient_condition": 2.3711563682099026,
+      "gradient_min_eigenvalue": 45134.43856678622,
+      "elapsed_ms": 0.356700002157595,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M1",
+    "dx": -2,
+    "dy": -2,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.030373096466064453,
+      -0.0353398323059082
+    ],
+    "norm_error_px": 0.04659859157041734,
+    "result": {
+      "xy": [
+        48.017239445845235,
+        47.77734972608198
+      ],
+      "ok": true,
+      "ecc": 0.9880462421554711,
+      "translation": [
+        -3.5303730964660645,
+        -2.035339832305908
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.4868751716824353,
+      "template_correlation": 0.9994694356174794,
+      "gain": 0.9860445053598536,
+      "bias": 0.7565881261682652,
+      "gradient_condition": 2.3755279160037155,
+      "gradient_min_eigenvalue": 45214.03875121499,
+      "elapsed_ms": 0.35320000461069867,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M1",
+    "dx": -2,
+    "dy": -2,
+    "seed_perturb_x": 3,
+    "ok": false,
+    "relative_error_px": [
+      4.952387457688701,
+      2.1873104416121123
+    ],
+    "norm_error_px": 5.413914341680862,
+    "result": {
+      "xy": [
+        53.0,
+        50.0
+      ],
+      "ok": false,
+      "ecc": null,
+      "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+      "registration_ok": false,
+      "template_rmse": 45.557762220757475,
+      "template_correlation": -0.09138242078527269,
+      "gain": -0.09034932631877736,
+      "bias": 68.19370898854348,
+      "gradient_condition": 1.8828903854964851,
+      "gradient_min_eigenvalue": 79960.46299911637,
+      "elapsed_ms": 0.29709999944316223,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": [
+        "registration",
+        "template_rmse",
+        "template_correlation"
+      ]
+    }
+  },
+  {
+    "pid": "M1",
+    "dx": -2,
+    "dy": 0,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      -0.0195162296295166,
+      0.0005714862491004169
+    ],
+    "norm_error_px": 0.019524595142663845,
+    "result": {
+      "xy": [
+        48.02809631268178,
+        49.81326104463699
+      ],
+      "ok": true,
+      "ecc": 0.9960861926552714,
+      "translation": [
+        -2.0195162296295166,
+        0.0005714862491004169
+      ],
+      "registration_ok": true,
+      "template_rmse": 0.6224448898102196,
+      "template_correlation": 0.9999087112930232,
+      "gain": 0.9954663060684625,
+      "bias": 0.23767369544368286,
+      "gradient_condition": 2.361677635294456,
+      "gradient_min_eigenvalue": 45549.13249038758,
+      "elapsed_ms": 0.2882999979192391,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M1",
+    "dx": -2,
+    "dy": 0,
+    "seed_perturb_x": 1.5,
+    "ok": false,
+    "relative_error_px": [
+      3.452387457688701,
+      0.1873104416121123
+    ],
+    "norm_error_px": 3.457465019279758,
+    "result": {
+      "xy": [
+        51.5,
+        50.0
+      ],
+      "ok": false,
+      "ecc": null,
+      "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:582: error: (-7:Iterations do not converge) NaN encountered. in function 'cv::findTransformECCWithMask'",
+      "registration_ok": false,
+      "template_rmse": 41.13658871265015,
+      "template_correlation": -0.05676294116909707,
+      "gain": -0.050544379661831285,
+      "bias": 57.82158407016885,
+      "gradient_condition": 1.6299517286914764,
+      "gradient_min_eigenvalue": 56862.16532742428,
+      "elapsed_ms": 0.2426000064588152,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": [
+        "registration",
+        "template_rmse",
+        "template_correlation"
+      ]
+    }
+  },
+  {
+    "pid": "M1",
+    "dx": -2,
+    "dy": 0,
+    "seed_perturb_x": 3,
+    "ok": false,
+    "relative_error_px": [
+      4.952387457688701,
+      0.1873104416121123
+    ],
+    "norm_error_px": 4.955928443047708,
+    "result": {
+      "xy": [
+        53.0,
+        50.0
+      ],
+      "ok": false,
+      "ecc": null,
+      "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+      "registration_ok": false,
+      "template_rmse": 44.20058564404829,
+      "template_correlation": -0.14598399911334883,
+      "gain": -0.14095806213671846,
+      "bias": 65.40438162567128,
+      "gradient_condition": 1.8304567512109777,
+      "gradient_min_eigenvalue": 74175.30754009061,
+      "elapsed_ms": 0.20230000518495217,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": [
+        "registration",
+        "template_rmse",
+        "template_correlation"
+      ]
+    }
+  },
+  {
+    "pid": "M1",
+    "dx": -1.5,
+    "dy": 1.5,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      -0.017911911010742188,
+      0.03323507308959961
+    ],
+    "norm_error_px": 0.03775455786163805,
+    "result": {
+      "xy": [
+        48.52970063130056,
+        51.34592463147749
+      ],
+      "ok": true,
+      "ecc": 0.98596402244976,
+      "translation": [
+        -1.5179119110107422,
+        1.5332350730895996
+      ],
+      "registration_ok": true,
+      "template_rmse": 8.432451708168847,
+      "template_correlation": 0.9739580899691499,
+      "gain": 0.7828303812785528,
+      "bias": 11.81691918583471,
+      "gradient_condition": 2.2866729460730677,
+      "gradient_min_eigenvalue": 27759.531141974385,
+      "elapsed_ms": 0.29630000062752515,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M1",
+    "dx": -1.5,
+    "dy": 1.5,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.04129767417907715,
+      0.036350250244140625
+    ],
+    "norm_error_px": 0.055016711873873934,
+    "result": {
+      "xy": [
+        48.50631486813222,
+        51.34903980863203
+      ],
+      "ok": true,
+      "ecc": 0.9804300208123213,
+      "translation": [
+        -3.041297674179077,
+        1.5363502502441406
+      ],
+      "registration_ok": true,
+      "template_rmse": 8.475736934684456,
+      "template_correlation": 0.9737057672116083,
+      "gain": 0.7829115053903424,
+      "bias": 11.79245257961912,
+      "gradient_condition": 2.2872625534999256,
+      "gradient_min_eigenvalue": 27769.990535987796,
+      "elapsed_ms": 0.298099999781698,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M1",
+    "dx": -1.5,
+    "dy": 1.5,
+    "seed_perturb_x": 3,
+    "ok": false,
+    "relative_error_px": [
+      -12.133230209350586,
+      -11.262924194335938
+    ],
+    "norm_error_px": 16.55502149562046,
+    "result": {
+      "xy": [
+        36.41438233296071,
+        40.04976536405195
+      ],
+      "ok": false,
+      "ecc": 0.623860492382137,
+      "translation": [
+        -16.633230209350586,
+        -9.762924194335938
+      ],
+      "registration_ok": false,
+      "template_rmse": 21.73992519794305,
+      "template_correlation": 0.2750000794677758,
+      "gain": 0.13438342336537742,
+      "bias": 102.36947561401793,
+      "gradient_condition": 18.615077591989312,
+      "gradient_min_eigenvalue": 1519.8002587649535,
+      "elapsed_ms": 0.4276999970898032,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": [
+        "registration",
+        "template_correlation"
+      ]
+    }
+  },
+  {
+    "pid": "M1",
+    "dx": -0.5,
+    "dy": -0.5,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      -0.004323720932006836,
+      -0.010954022407531738
+    ],
+    "norm_error_px": 0.011776466770750109,
+    "result": {
+      "xy": [
+        49.54328882137929,
+        49.301735535980356
+      ],
+      "ok": true,
+      "ecc": 0.9895664902712086,
+      "translation": [
+        -0.5043237209320068,
+        -0.5109540224075317
+      ],
+      "registration_ok": true,
+      "template_rmse": 8.356834604071281,
+      "template_correlation": 0.9743729840999444,
+      "gain": 0.7823162345218446,
+      "bias": 11.807764269279962,
+      "gradient_condition": 2.294682457338299,
+      "gradient_min_eigenvalue": 27994.503626462676,
+      "elapsed_ms": 0.24259999918285757,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M1",
+    "dx": -0.5,
+    "dy": -0.5,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.023179054260253906,
+      -0.011039793491363525
+    ],
+    "norm_error_px": 0.02567383097108313,
+    "result": {
+      "xy": [
+        49.524433488051045,
+        49.301649764896524
+      ],
+      "ok": true,
+      "ecc": 0.9842414151292627,
+      "translation": [
+        -2.023179054260254,
+        -0.5110397934913635
+      ],
+      "registration_ok": true,
+      "template_rmse": 8.420154203952476,
+      "template_correlation": 0.9740107130516821,
+      "gain": 0.782511565333413,
+      "bias": 11.807895190210928,
+      "gradient_condition": 2.303150228545096,
+      "gradient_min_eigenvalue": 27827.450657757774,
+      "elapsed_ms": 0.2826999989338219,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M1",
+    "dx": -0.5,
+    "dy": -0.5,
+    "seed_perturb_x": 3,
+    "ok": false,
+    "relative_error_px": [
+      3.452387457688701,
+      0.6873104416121123
+    ],
+    "norm_error_px": 3.520138463349885,
+    "result": {
+      "xy": [
+        53.0,
+        50.0
+      ],
+      "ok": false,
+      "ecc": null,
+      "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+      "registration_ok": false,
+      "template_rmse": 38.78292215021288,
+      "template_correlation": -0.12120918262828413,
+      "gain": -0.10234553344043189,
+      "bias": 61.27617431501012,
+      "gradient_condition": 1.7409362090840483,
+      "gradient_min_eigenvalue": 47413.54416395868,
+      "elapsed_ms": 0.2106000029016286,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": [
+        "registration",
+        "template_rmse",
+        "template_correlation"
+      ]
+    }
+  },
+  {
+    "pid": "M1",
+    "dx": 0,
+    "dy": 0,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      0.0,
+      0.0
+    ],
+    "norm_error_px": 0.0,
+    "result": {
+      "xy": [
+        50.0476125423113,
+        49.81268955838789
+      ],
+      "ok": true,
+      "ecc": 0.9999999638314535,
+      "translation": [
+        0.0,
+        0.0
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.4930669631431681e-06,
+      "template_correlation": 1.0,
+      "gain": 0.9999999634577765,
+      "bias": 2.095499557600099e-07,
+      "gradient_condition": 2.3607425255820953,
+      "gradient_min_eigenvalue": 44966.92288970424,
+      "elapsed_ms": 0.1923000017995946,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M1",
+    "dx": 0,
+    "dy": 0,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.019053339958190918,
+      -0.0053900424391031265
+    ],
+    "norm_error_px": 0.019801068684738393,
+    "result": {
+      "xy": [
+        50.02855920235311,
+        49.807299515948785
+      ],
+      "ok": true,
+      "ecc": 0.9925775304543787,
+      "translation": [
+        -1.519053339958191,
+        -0.0053900424391031265
+      ],
+      "registration_ok": true,
+      "template_rmse": 0.7012754237112907,
+      "template_correlation": 0.9998838944817716,
+      "gain": 0.9944622257145571,
+      "bias": 0.31456831710010164,
+      "gradient_condition": 2.3649180579387994,
+      "gradient_min_eigenvalue": 45449.397984353986,
+      "elapsed_ms": 0.26160000561503693,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M1",
+    "dx": 0,
+    "dy": 0,
+    "seed_perturb_x": 3,
+    "ok": false,
+    "relative_error_px": [
+      2.952387457688701,
+      0.1873104416121123
+    ],
+    "norm_error_px": 2.958323326118103,
+    "result": {
+      "xy": [
+        53.0,
+        50.0
+      ],
+      "ok": false,
+      "ecc": null,
+      "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+      "registration_ok": false,
+      "template_rmse": 44.01114784553517,
+      "template_correlation": 0.013289779196656132,
+      "gain": 0.012641474629817455,
+      "bias": 53.79813508512382,
+      "gradient_condition": 1.8037509086076702,
+      "gradient_min_eigenvalue": 62367.344924673045,
+      "elapsed_ms": 0.2158999996026978,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": [
+        "registration",
+        "template_rmse",
+        "template_correlation"
+      ]
+    }
+  },
+  {
+    "pid": "M1",
+    "dx": 0.5,
+    "dy": 0.5,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      0.0023550987243652344,
+      0.016847431659698486
+    ],
+    "norm_error_px": 0.017011244620242155,
+    "result": {
+      "xy": [
+        50.549967641035664,
+        50.329536990047586
+      ],
+      "ok": true,
+      "ecc": 0.9891059061627901,
+      "translation": [
+        0.5023550987243652,
+        0.5168474316596985
+      ],
+      "registration_ok": true,
+      "template_rmse": 8.412167212518586,
+      "template_correlation": 0.9740076618375734,
+      "gain": 0.7817215773578161,
+      "bias": 11.868729752284613,
+      "gradient_condition": 2.2958174695769147,
+      "gradient_min_eigenvalue": 27748.123445604477,
+      "elapsed_ms": 0.2555999963078648,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M1",
+    "dx": 0.5,
+    "dy": 0.5,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.02047908306121826,
+      0.009141147136688232
+    ],
+    "norm_error_px": 0.022426622884483972,
+    "result": {
+      "xy": [
+        50.52713345925008,
+        50.321830705524576
+      ],
+      "ok": true,
+      "ecc": 0.9874520628786105,
+      "translation": [
+        -1.0204790830612183,
+        0.5091411471366882
+      ],
+      "registration_ok": true,
+      "template_rmse": 8.42178327956436,
+      "template_correlation": 0.9740269360108966,
+      "gain": 0.7829171736003884,
+      "bias": 11.80231405880291,
+      "gradient_condition": 2.2845035861412923,
+      "gradient_min_eigenvalue": 27909.77315013245,
+      "elapsed_ms": 0.2564000023994595,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M1",
+    "dx": 0.5,
+    "dy": 0.5,
+    "seed_perturb_x": 3,
+    "ok": true,
+    "relative_error_px": [
+      -0.025045394897460938,
+      0.014665007591247559
+    ],
+    "norm_error_px": 0.029022995248959245,
+    "result": {
+      "xy": [
+        50.52256714741384,
+        50.327354565979135
+      ],
+      "ok": true,
+      "ecc": 0.9867797808626871,
+      "translation": [
+        -2.525045394897461,
+        0.5146650075912476
+      ],
+      "registration_ok": true,
+      "template_rmse": 8.425997437274889,
+      "template_correlation": 0.97398567873486,
+      "gain": 0.7826625732554737,
+      "bias": 11.805223935805822,
+      "gradient_condition": 2.2968682955554334,
+      "gradient_min_eigenvalue": 27715.089536085376,
+      "elapsed_ms": 0.3045999983442016,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M1",
+    "dx": 1.5,
+    "dy": -1.5,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      0.016400456428527832,
+      -0.020067334175109863
+    ],
+    "norm_error_px": 0.025916652406504436,
+    "result": {
+      "xy": [
+        51.56401299873983,
+        48.29262222421278
+      ],
+      "ok": true,
+      "ecc": 0.9860441797899782,
+      "translation": [
+        1.5164004564285278,
+        -1.5200673341751099
+      ],
+      "registration_ok": true,
+      "template_rmse": 8.402564268185646,
+      "template_correlation": 0.9741215317350675,
+      "gain": 0.7826141226441561,
+      "bias": 11.848318810650907,
+      "gradient_condition": 2.307780779421472,
+      "gradient_min_eigenvalue": 27909.573262635153,
+      "elapsed_ms": 0.26449999859323725,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M1",
+    "dx": 1.5,
+    "dy": -1.5,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.01049184612929821,
+      -0.026940226554870605
+    ],
+    "norm_error_px": 0.028911150825047163,
+    "result": {
+      "xy": [
+        51.537120696182,
+        48.28574933183302
+      ],
+      "ok": true,
+      "ecc": 0.9885815434055942,
+      "translation": [
+        -0.01049184612929821,
+        -1.5269402265548706
+      ],
+      "registration_ok": true,
+      "template_rmse": 8.391733815827346,
+      "template_correlation": 0.9741773416773831,
+      "gain": 0.7824833205199929,
+      "bias": 11.824572704619573,
+      "gradient_condition": 2.2985715167399188,
+      "gradient_min_eigenvalue": 28016.748926316108,
+      "elapsed_ms": 0.25740000273799524,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M1",
+    "dx": 1.5,
+    "dy": -1.5,
+    "seed_perturb_x": 3,
+    "ok": true,
+    "relative_error_px": [
+      -0.01671886444091797,
+      -0.020961403846740723
+    ],
+    "norm_error_px": 0.026812327004942113,
+    "result": {
+      "xy": [
+        51.53089367787038,
+        48.29172815454115
+      ],
+      "ok": true,
+      "ecc": 0.9864698316853181,
+      "translation": [
+        -1.516718864440918,
+        -1.5209614038467407
+      ],
+      "registration_ok": true,
+      "template_rmse": 8.434652616271254,
+      "template_correlation": 0.9739326695469036,
+      "gain": 0.7826374213366465,
+      "bias": 11.81666662845475,
+      "gradient_condition": 2.2952245095673813,
+      "gradient_min_eigenvalue": 27926.245915208197,
+      "elapsed_ms": 0.26980000257026404,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M1",
+    "dx": 2,
+    "dy": 0,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      0.023058176040649414,
+      -0.0016678055981174111
+    ],
+    "norm_error_px": 0.02311841382609738,
+    "result": {
+      "xy": [
+        52.07067071835195,
+        49.81102175278977
+      ],
+      "ok": true,
+      "ecc": 0.9963635483624304,
+      "translation": [
+        2.0230581760406494,
+        -0.0016678055981174111
+      ],
+      "registration_ok": true,
+      "template_rmse": 0.7513823098390965,
+      "template_correlation": 0.9998665235068583,
+      "gain": 0.9937542884903805,
+      "bias": 0.36104101637416086,
+      "gradient_condition": 2.3610252639966043,
+      "gradient_min_eigenvalue": 44179.22756802879,
+      "elapsed_ms": 0.24479999410687014,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M1",
+    "dx": 2,
+    "dy": 0,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.0011392533779144287,
+      -0.003242700593546033
+    ],
+    "norm_error_px": 0.0034370052950894957,
+    "result": {
+      "xy": [
+        52.046473288933385,
+        49.80944685779434
+      ],
+      "ok": true,
+      "ecc": 0.9613431323368481,
+      "translation": [
+        0.49886074662208557,
+        -0.003242700593546033
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.4930669631431681e-06,
+      "template_correlation": 1.0,
+      "gain": 0.9999999634577765,
+      "bias": 2.095499557600099e-07,
+      "gradient_condition": 2.3624144124200237,
+      "gradient_min_eigenvalue": 45004.863005891995,
+      "elapsed_ms": 0.3015999973285943,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M1",
+    "dx": 2,
+    "dy": 0,
+    "seed_perturb_x": 3,
+    "ok": true,
+    "relative_error_px": [
+      -0.012524127960205078,
+      -0.0018724112305790186
+    ],
+    "norm_error_px": 0.012663321246023455,
+    "result": {
+      "xy": [
+        52.035088414351094,
+        49.81081714715731
+      ],
+      "ok": true,
+      "ecc": 0.9982951361773316,
+      "translation": [
+        -1.012524127960205,
+        -0.0018724112305790186
+      ],
+      "registration_ok": true,
+      "template_rmse": 0.5184242558504905,
+      "template_correlation": 0.9999368069910933,
+      "gain": 0.9965386216423977,
+      "bias": 0.17758286367953902,
+      "gradient_condition": 2.359449594585907,
+      "gradient_min_eigenvalue": 45335.849135957425,
+      "elapsed_ms": 0.23919999512145296,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M1",
+    "dx": 0,
+    "dy": 2,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      -0.005960606504231691,
+      0.03727889060974121
+    ],
+    "norm_error_px": 0.037752410717613,
+    "result": {
+      "xy": [
+        50.04165193580707,
+        51.84996844899763
+      ],
+      "ok": true,
+      "ecc": 0.9962323788403706,
+      "translation": [
+        -0.005960606504231691,
+        2.037278890609741
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.0517667490684892,
+      "template_correlation": 0.9997375984230945,
+      "gain": 0.9920068175999095,
+      "bias": 0.4354658329388848,
+      "gradient_condition": 2.3428419646572207,
+      "gradient_min_eigenvalue": 45998.73449768881,
+      "elapsed_ms": 0.23150000197347254,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M1",
+    "dx": 0,
+    "dy": 2,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.026178956031799316,
+      0.03417778015136719
+    ],
+    "norm_error_px": 0.04305181058898767,
+    "result": {
+      "xy": [
+        50.0214335862795,
+        51.846867338539255
+      ],
+      "ok": true,
+      "ecc": 0.9882341166985011,
+      "translation": [
+        -1.5261789560317993,
+        2.034177780151367
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.1201087301608283,
+      "template_correlation": 0.9996995215753076,
+      "gain": 0.9872327845408924,
+      "bias": 0.6753194049876851,
+      "gradient_condition": 2.34881097490275,
+      "gradient_min_eigenvalue": 46594.82161561279,
+      "elapsed_ms": 0.2555999963078648,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M1",
+    "dx": 0,
+    "dy": 2,
+    "seed_perturb_x": 3,
+    "ok": true,
+    "relative_error_px": [
+      -0.029416322708129883,
+      0.040155649185180664
+    ],
+    "norm_error_px": 0.049777466821365454,
+    "result": {
+      "xy": [
+        50.01819621960317,
+        51.85284520757307
+      ],
+      "ok": true,
+      "ecc": 0.9864974014778234,
+      "translation": [
+        -3.02941632270813,
+        2.0401556491851807
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.3079339925526337,
+      "template_correlation": 0.999588649251684,
+      "gain": 0.9851663892361799,
+      "bias": 0.7914872122090623,
+      "gradient_condition": 2.3499954244485624,
+      "gradient_min_eigenvalue": 46792.45197052861,
+      "elapsed_ms": 0.2565000031609088,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M1",
+    "dx": 2,
+    "dy": 2,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      0.018885374069213867,
+      0.037067413330078125
+    ],
+    "norm_error_px": 0.04160108754247885,
+    "result": {
+      "xy": [
+        52.06649791638051,
+        51.849756971717966
+      ],
+      "ok": true,
+      "ecc": 0.9921157721470775,
+      "translation": [
+        2.018885374069214,
+        2.037067413330078
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.2783081837904318,
+      "template_correlation": 0.9996095094830468,
+      "gain": 0.9882504637852659,
+      "bias": 0.6687930879484163,
+      "gradient_condition": 2.3477604092841746,
+      "gradient_min_eigenvalue": 45233.44907838827,
+      "elapsed_ms": 0.2362000013818033,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M1",
+    "dx": 2,
+    "dy": 2,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.007616668939590454,
+      0.042542457580566406
+    ],
+    "norm_error_px": 0.04321891186424774,
+    "result": {
+      "xy": [
+        52.03999587337171,
+        51.855232015968454
+      ],
+      "ok": true,
+      "ecc": 0.958332801345425,
+      "translation": [
+        0.49238333106040955,
+        2.0425424575805664
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.1517560584243454,
+      "template_correlation": 0.9996847724957478,
+      "gain": 0.9910822125873825,
+      "bias": 0.48290229570503196,
+      "gradient_condition": 2.3461604961819806,
+      "gradient_min_eigenvalue": 46190.17831821127,
+      "elapsed_ms": 0.28469999961089343,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M1",
+    "dx": 2,
+    "dy": 2,
+    "seed_perturb_x": 3,
+    "ok": true,
+    "relative_error_px": [
+      -0.019734978675842285,
+      0.03552675247192383
+    ],
+    "norm_error_px": 0.04064012210288369,
+    "result": {
+      "xy": [
+        52.02787756363546,
+        51.84821631085981
+      ],
+      "ok": true,
+      "ecc": 0.9944245713626779,
+      "translation": [
+        -1.0197349786758423,
+        2.035526752471924
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.074411153482446,
+      "template_correlation": 0.9997242012310263,
+      "gain": 0.9884356977256358,
+      "bias": 0.6237567453287001,
+      "gradient_condition": 2.3583952015636664,
+      "gradient_min_eigenvalue": 46313.191469420155,
+      "elapsed_ms": 0.22850000095786527,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M2",
+    "dx": -2,
+    "dy": -2,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      -0.003963947296142578,
+      -0.04485201835632324
+    ],
+    "norm_error_px": 0.04502684120391473,
+    "result": {
+      "xy": [
+        48.11409753021121,
+        48.093225147124826
+      ],
+      "ok": true,
+      "ecc": 0.987364056230581,
+      "translation": [
+        -2.0039639472961426,
+        -2.0448520183563232
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.642631223246387,
+      "template_correlation": 0.9995801313626449,
+      "gain": 0.988986743228817,
+      "bias": 0.713008782689787,
+      "gradient_condition": 2.2123534908584226,
+      "gradient_min_eigenvalue": 77204.53265986178,
+      "elapsed_ms": 0.2601000014692545,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M2",
+    "dx": -2,
+    "dy": -2,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.010586738586425781,
+      -0.061675310134887695
+    ],
+    "norm_error_px": 0.0625773354668597,
+    "result": {
+      "xy": [
+        48.10747473892093,
+        48.07640185534626
+      ],
+      "ok": true,
+      "ecc": 0.9870569090214564,
+      "translation": [
+        -3.510586738586426,
+        -2.0616753101348877
+      ],
+      "registration_ok": true,
+      "template_rmse": 2.2783956879062277,
+      "template_correlation": 0.9991834238135635,
+      "gain": 0.9833510817526347,
+      "bias": 1.098172378845604,
+      "gradient_condition": 2.202880340470005,
+      "gradient_min_eigenvalue": 78258.6214142543,
+      "elapsed_ms": 0.31229999876813963,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M2",
+    "dx": -2,
+    "dy": -2,
+    "seed_perturb_x": 3,
+    "ok": false,
+    "relative_error_px": [
+      4.881938522492646,
+      1.8619228345188503
+    ],
+    "norm_error_px": 5.224947882907579,
+    "result": {
+      "xy": [
+        53.0,
+        50.0
+      ],
+      "ok": false,
+      "ecc": null,
+      "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+      "registration_ok": false,
+      "template_rmse": 56.368435897505584,
+      "template_correlation": -0.104526906415764,
+      "gain": -0.10339714963116108,
+      "bias": 79.00876793218102,
+      "gradient_condition": 2.6666906244200024,
+      "gradient_min_eigenvalue": 137453.92006715128,
+      "elapsed_ms": 0.20990000484744087,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": [
+        "registration",
+        "template_rmse",
+        "template_correlation"
+      ]
+    }
+  },
+  {
+    "pid": "M2",
+    "dx": -2,
+    "dy": 0,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      -0.008527040481567383,
+      0.003475517500191927
+    ],
+    "norm_error_px": 0.00920812908621666,
+    "result": {
+      "xy": [
+        48.109534437025786,
+        50.14155268298134
+      ],
+      "ok": true,
+      "ecc": 0.992879632094144,
+      "translation": [
+        -2.0085270404815674,
+        0.003475517500191927
+      ],
+      "registration_ok": true,
+      "template_rmse": 0.40623799621850915,
+      "template_correlation": 0.9999747366351619,
+      "gain": 0.9974028923543302,
+      "bias": 0.1935185852435314,
+      "gradient_condition": 2.20074759171102,
+      "gradient_min_eigenvalue": 75833.45548039526,
+      "elapsed_ms": 0.2443000048515387,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M2",
+    "dx": -2,
+    "dy": 0,
+    "seed_perturb_x": 1.5,
+    "ok": false,
+    "relative_error_px": [
+      3.3819385224926464,
+      -0.13807716548114968
+    ],
+    "norm_error_px": 3.384756043431646,
+    "result": {
+      "xy": [
+        51.5,
+        50.0
+      ],
+      "ok": false,
+      "ecc": null,
+      "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+      "registration_ok": false,
+      "template_rmse": 52.695456803722,
+      "template_correlation": 0.06591186437897396,
+      "gain": 0.060749275023454424,
+      "bias": 64.45281078708835,
+      "gradient_condition": 1.5217274266801912,
+      "gradient_min_eigenvalue": 92341.16563761808,
+      "elapsed_ms": 0.21359999664127827,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": [
+        "registration",
+        "template_rmse",
+        "template_correlation"
+      ]
+    }
+  },
+  {
+    "pid": "M2",
+    "dx": -2,
+    "dy": 0,
+    "seed_perturb_x": 3,
+    "ok": false,
+    "relative_error_px": [
+      4.881938522492646,
+      -0.13807716548114968
+    ],
+    "norm_error_px": 4.883890768744219,
+    "result": {
+      "xy": [
+        53.0,
+        50.0
+      ],
+      "ok": false,
+      "ecc": null,
+      "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+      "registration_ok": false,
+      "template_rmse": 56.237869792916555,
+      "template_correlation": -0.08159496024429821,
+      "gain": -0.08035291677407143,
+      "bias": 74.38487882590171,
+      "gradient_condition": 2.3173249674111056,
+      "gradient_min_eigenvalue": 135262.44923486654,
+      "elapsed_ms": 0.18260000069858506,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": [
+        "registration",
+        "template_rmse",
+        "template_correlation"
+      ]
+    }
+  },
+  {
+    "pid": "M2",
+    "dx": -1.5,
+    "dy": 1.5,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      -0.011751770973205566,
+      0.030919194221496582
+    ],
+    "norm_error_px": 0.03307719293279441,
+    "result": {
+      "xy": [
+        48.60630970653415,
+        51.668996359702646
+      ],
+      "ok": true,
+      "ecc": 0.985809320805871,
+      "translation": [
+        -1.5117517709732056,
+        1.5309191942214966
+      ],
+      "registration_ok": true,
+      "template_rmse": 12.00438275972607,
+      "template_correlation": 0.9633898286629803,
+      "gain": 0.7528295329012807,
+      "bias": 16.925948596383417,
+      "gradient_condition": 2.1265950247264795,
+      "gradient_min_eigenvalue": 46019.55125691,
+      "elapsed_ms": 0.284100002318155,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M2",
+    "dx": -1.5,
+    "dy": 1.5,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.03867626190185547,
+      0.033878445625305176
+    ],
+    "norm_error_px": 0.05141597332237985,
+    "result": {
+      "xy": [
+        48.5793852156055,
+        51.671955611106455
+      ],
+      "ok": true,
+      "ecc": 0.9831810085748277,
+      "translation": [
+        -3.0386762619018555,
+        1.5338784456253052
+      ],
+      "registration_ok": true,
+      "template_rmse": 12.0908503096222,
+      "template_correlation": 0.9628101217705294,
+      "gain": 0.7519775493538267,
+      "bias": 16.960802395687328,
+      "gradient_condition": 2.141382240963193,
+      "gradient_min_eigenvalue": 45692.22685743253,
+      "elapsed_ms": 0.2944999941973947,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M2",
+    "dx": -1.5,
+    "dy": 1.5,
+    "seed_perturb_x": 3,
+    "ok": false,
+    "relative_error_px": [
+      4.381938522492646,
+      -1.6380771654811497
+    ],
+    "norm_error_px": 4.678106669901382,
+    "result": {
+      "xy": [
+        53.0,
+        50.0
+      ],
+      "ok": false,
+      "ecc": null,
+      "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:582: error: (-7:Iterations do not converge) NaN encountered. in function 'cv::findTransformECCWithMask'",
+      "registration_ok": false,
+      "template_rmse": 49.57011986624635,
+      "template_correlation": 0.015025447048480958,
+      "gain": 0.01300035784093458,
+      "bias": 68.28016970324722,
+      "gradient_condition": 1.829943391708585,
+      "gradient_min_eigenvalue": 88711.66848621258,
+      "elapsed_ms": 0.20309999672463164,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": [
+        "registration",
+        "template_rmse",
+        "template_correlation"
+      ]
+    }
+  },
+  {
+    "pid": "M2",
+    "dx": -0.5,
+    "dy": -0.5,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      0.002235233783721924,
+      -0.015462696552276611
+    ],
+    "norm_error_px": 0.015623420071664168,
+    "result": {
+      "xy": [
+        49.620296711291076,
+        49.62261446892887
+      ],
+      "ok": true,
+      "ecc": 0.9552587224290614,
+      "translation": [
+        -0.4977647662162781,
+        -0.5154626965522766
+      ],
+      "registration_ok": true,
+      "template_rmse": 12.007090938689371,
+      "template_correlation": 0.9632771827930181,
+      "gain": 0.7517772406295188,
+      "bias": 16.943313753758602,
+      "gradient_condition": 2.120189106309455,
+      "gradient_min_eigenvalue": 45850.98695162588,
+      "elapsed_ms": 0.2944999941973947,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M2",
+    "dx": -0.5,
+    "dy": -0.5,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.003306150436401367,
+      -0.01664745807647705
+    ],
+    "norm_error_px": 0.016972580567379197,
+    "result": {
+      "xy": [
+        49.61475532707095,
+        49.62142970740467
+      ],
+      "ok": true,
+      "ecc": 0.9831516498314008,
+      "translation": [
+        -2.0033061504364014,
+        -0.516647458076477
+      ],
+      "registration_ok": true,
+      "template_rmse": 12.017461570474833,
+      "template_correlation": 0.9632600997994817,
+      "gain": 0.7522415408134704,
+      "bias": 16.93863515117551,
+      "gradient_condition": 2.1168646207866058,
+      "gradient_min_eigenvalue": 45819.44273343455,
+      "elapsed_ms": 0.2486000012140721,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M2",
+    "dx": -0.5,
+    "dy": -0.5,
+    "seed_perturb_x": 3,
+    "ok": false,
+    "relative_error_px": [
+      -12.314070701599121,
+      1.770720362663269
+    ],
+    "norm_error_px": 12.440731001301016,
+    "result": {
+      "xy": [
+        37.30399077590823,
+        51.40879752814442
+      ],
+      "ok": false,
+      "ecc": 0.3879991265061979,
+      "translation": [
+        -15.814070701599121,
+        1.270720362663269
+      ],
+      "registration_ok": false,
+      "template_rmse": 43.789462345992355,
+      "template_correlation": 0.11112436969027409,
+      "gain": 0.08545470768558465,
+      "bias": 101.67061232600805,
+      "gradient_condition": 1.6651952930734584,
+      "gradient_min_eigenvalue": 52584.514299657065,
+      "elapsed_ms": 0.44239999988349155,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": [
+        "registration",
+        "template_rmse",
+        "template_correlation"
+      ]
+    }
+  },
+  {
+    "pid": "M2",
+    "dx": 0,
+    "dy": 0,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      0.0,
+      0.0
+    ],
+    "norm_error_px": 0.0,
+    "result": {
+      "xy": [
+        50.118061477507354,
+        50.13807716548115
+      ],
+      "ok": true,
+      "ecc": 0.9999999794918384,
+      "translation": [
+        0.0,
+        0.0
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.0635614608098575e-06,
+      "template_correlation": 1.0,
+      "gain": 0.9999999689875109,
+      "bias": 2.2844180971134502e-07,
+      "gradient_condition": 2.210363015647217,
+      "gradient_min_eigenvalue": 75317.10551781743,
+      "elapsed_ms": 0.19380000594537705,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M2",
+    "dx": 0,
+    "dy": 0,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.009297490119934082,
+      -0.007743853144347668
+    ],
+    "norm_error_px": 0.012100024134335235,
+    "result": {
+      "xy": [
+        50.10876398738742,
+        50.1303333123368
+      ],
+      "ok": true,
+      "ecc": 0.9924298476740758,
+      "translation": [
+        -1.509297490119934,
+        -0.007743853144347668
+      ],
+      "registration_ok": true,
+      "template_rmse": 0.5296088478543696,
+      "template_correlation": 0.999956904246555,
+      "gain": 0.9955609725982628,
+      "bias": 0.2873858198350728,
+      "gradient_condition": 2.1955106658943575,
+      "gradient_min_eigenvalue": 76388.88600976742,
+      "elapsed_ms": 0.26190000062342733,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M2",
+    "dx": 0,
+    "dy": 0,
+    "seed_perturb_x": 3,
+    "ok": false,
+    "relative_error_px": [
+      2.8819385224926464,
+      -0.13807716548114968
+    ],
+    "norm_error_px": 2.8852443485872055,
+    "result": {
+      "xy": [
+        53.0,
+        50.0
+      ],
+      "ok": false,
+      "ecc": null,
+      "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+      "registration_ok": false,
+      "template_rmse": 55.19769813948231,
+      "template_correlation": 0.1333173357137578,
+      "gain": 0.12958677380742603,
+      "bias": 59.6408641697259,
+      "gradient_condition": 1.737954995367851,
+      "gradient_min_eigenvalue": 102729.7747683434,
+      "elapsed_ms": 0.20619999850168824,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": [
+        "registration",
+        "template_rmse",
+        "template_correlation"
+      ]
+    }
+  },
+  {
+    "pid": "M2",
+    "dx": 0.5,
+    "dy": 0.5,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      -0.007571488618850708,
+      0.013753294944763184
+    ],
+    "norm_error_px": 0.015699699415690556,
+    "result": {
+      "xy": [
+        50.6104899888885,
+        50.65183046042591
+      ],
+      "ok": true,
+      "ecc": 0.9543186539306127,
+      "translation": [
+        0.4924285113811493,
+        0.5137532949447632
+      ],
+      "registration_ok": true,
+      "template_rmse": 11.99647257522423,
+      "template_correlation": 0.9634228332633141,
+      "gain": 0.7526922709271008,
+      "bias": 16.919606663727606,
+      "gradient_condition": 2.139289372504579,
+      "gradient_min_eigenvalue": 45849.94657092258,
+      "elapsed_ms": 0.28279999969527125,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M2",
+    "dx": 0.5,
+    "dy": 0.5,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      6.16312026977539e-05,
+      0.0055686235427856445
+    ],
+    "norm_error_px": 0.00556896458656477,
+    "result": {
+      "xy": [
+        50.61812310871005,
+        50.643645789023935
+      ],
+      "ok": true,
+      "ecc": 0.9864253900248369,
+      "translation": [
+        -0.9999383687973022,
+        0.5055686235427856
+      ],
+      "registration_ok": true,
+      "template_rmse": 11.99009543735094,
+      "template_correlation": 0.9633788601118551,
+      "gain": 0.7518144580747027,
+      "bias": 16.981513391784386,
+      "gradient_condition": 2.1375660389933824,
+      "gradient_min_eigenvalue": 45744.61484356432,
+      "elapsed_ms": 0.2544999952078797,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M2",
+    "dx": 0.5,
+    "dy": 0.5,
+    "seed_perturb_x": 3,
+    "ok": true,
+    "relative_error_px": [
+      -0.020082473754882812,
+      0.014777302742004395
+    ],
+    "norm_error_px": 0.024933399857308018,
+    "result": {
+      "xy": [
+        50.59797900375247,
+        50.652854468223154
+      ],
+      "ok": true,
+      "ecc": 0.9878605490292328,
+      "translation": [
+        -2.520082473754883,
+        0.5147773027420044
+      ],
+      "registration_ok": true,
+      "template_rmse": 12.03727375034732,
+      "template_correlation": 0.9631311211493917,
+      "gain": 0.75208658042997,
+      "bias": 16.963895886127197,
+      "gradient_condition": 2.1356017254542263,
+      "gradient_min_eigenvalue": 45778.85285453657,
+      "elapsed_ms": 0.2801999944495037,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M2",
+    "dx": 1.5,
+    "dy": -1.5,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      0.01037752628326416,
+      -0.04424643516540527
+    ],
+    "norm_error_px": 0.045447112962280135,
+    "result": {
+      "xy": [
+        51.62843900379062,
+        48.593830730315744
+      ],
+      "ok": true,
+      "ecc": 0.98530424847966,
+      "translation": [
+        1.5103775262832642,
+        -1.5442464351654053
+      ],
+      "registration_ok": true,
+      "template_rmse": 12.046613249522158,
+      "template_correlation": 0.9631435920586279,
+      "gain": 0.7528047946441789,
+      "bias": 16.927550178818688,
+      "gradient_condition": 2.133653007977657,
+      "gradient_min_eigenvalue": 45587.8489533831,
+      "elapsed_ms": 0.2782000010483898,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M2",
+    "dx": 1.5,
+    "dy": -1.5,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.0035984006244689226,
+      -0.04260218143463135
+    ],
+    "norm_error_px": 0.04275388111088192,
+    "result": {
+      "xy": [
+        51.614463076882885,
+        48.59547498404652
+      ],
+      "ok": true,
+      "ecc": 0.9875670902950765,
+      "translation": [
+        -0.0035984006244689226,
+        -1.5426021814346313
+      ],
+      "registration_ok": true,
+      "template_rmse": 12.041981032627138,
+      "template_correlation": 0.9631365006087135,
+      "gain": 0.7524387573814495,
+      "bias": 16.956323982763642,
+      "gradient_condition": 2.1322227867312185,
+      "gradient_min_eigenvalue": 45554.62995941874,
+      "elapsed_ms": 0.2572999947005883,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M2",
+    "dx": 1.5,
+    "dy": -1.5,
+    "seed_perturb_x": 3,
+    "ok": true,
+    "relative_error_px": [
+      -0.0027632713317871094,
+      -0.03798413276672363
+    ],
+    "norm_error_px": 0.03808451142516029,
+    "result": {
+      "xy": [
+        51.61529820617557,
+        48.600093032714426
+      ],
+      "ok": true,
+      "ecc": 0.9854635309641383,
+      "translation": [
+        -1.502763271331787,
+        -1.5379841327667236
+      ],
+      "registration_ok": true,
+      "template_rmse": 12.038908628487732,
+      "template_correlation": 0.9631077022104619,
+      "gain": 0.7519361487779099,
+      "bias": 16.94825428888408,
+      "gradient_condition": 2.130786586027284,
+      "gradient_min_eigenvalue": 45553.807671372575,
+      "elapsed_ms": 0.29119999817339703,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M2",
+    "dx": 2,
+    "dy": 0,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      0.010959148406982422,
+      -0.0011113715590909123
+    ],
+    "norm_error_px": 0.011015356578369197,
+    "result": {
+      "xy": [
+        52.129020625914336,
+        50.13696579392206
+      ],
+      "ok": true,
+      "ecc": 0.9924101136720364,
+      "translation": [
+        2.0109591484069824,
+        -0.0011113715590909123
+      ],
+      "registration_ok": true,
+      "template_rmse": 0.5086411428644315,
+      "template_correlation": 0.9999603460179999,
+      "gain": 0.9967794486076761,
+      "bias": 0.24910945713877433,
+      "gradient_condition": 2.204435972431465,
+      "gradient_min_eigenvalue": 74913.57357901904,
+      "elapsed_ms": 0.2477000016369857,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M2",
+    "dx": 2,
+    "dy": 0,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.004745185375213623,
+      -0.0059800115413963795
+    ],
+    "norm_error_px": 0.007633958493493081,
+    "result": {
+      "xy": [
+        52.11331629213214,
+        50.13209715393975
+      ],
+      "ok": true,
+      "ecc": 0.9612821494609253,
+      "translation": [
+        0.4952548146247864,
+        -0.0059800115413963795
+      ],
+      "registration_ok": true,
+      "template_rmse": 0.40601178792716874,
+      "template_correlation": 0.9999747369972088,
+      "gain": 0.9968546448679576,
+      "bias": 0.17825131942310357,
+      "gradient_condition": 2.2093083823245396,
+      "gradient_min_eigenvalue": 75735.39873533438,
+      "elapsed_ms": 0.28670000028796494,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M2",
+    "dx": 2,
+    "dy": 0,
+    "seed_perturb_x": 3,
+    "ok": true,
+    "relative_error_px": [
+      -0.004578232765197754,
+      -0.0014184194151312113
+    ],
+    "norm_error_px": 0.004792924878354703,
+    "result": {
+      "xy": [
+        52.113483244742156,
+        50.13665874606602
+      ],
+      "ok": true,
+      "ecc": 0.9982862368558156,
+      "translation": [
+        -1.0045782327651978,
+        -0.0014184194151312113
+      ],
+      "registration_ok": true,
+      "template_rmse": 0.2446810736489732,
+      "template_correlation": 0.9999908574582581,
+      "gain": 0.998637410645833,
+      "bias": 0.08313763741326564,
+      "gradient_condition": 2.2126901824136174,
+      "gradient_min_eigenvalue": 75533.58282985471,
+      "elapsed_ms": 0.22639999951934442,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M2",
+    "dx": 0,
+    "dy": 2,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      -0.004195177461951971,
+      0.03964114189147949
+    ],
+    "norm_error_px": 0.039862509258671616,
+    "result": {
+      "xy": [
+        50.1138663000454,
+        52.17771830737263
+      ],
+      "ok": true,
+      "ecc": 0.9952441509354892,
+      "translation": [
+        -0.004195177461951971,
+        2.0396411418914795
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.390738556709453,
+      "template_correlation": 0.9996994928701352,
+      "gain": 0.9898379810151873,
+      "bias": 0.6883555490565191,
+      "gradient_condition": 2.2093613879746345,
+      "gradient_min_eigenvalue": 74070.03177975508,
+      "elapsed_ms": 0.23820000205887482,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M2",
+    "dx": 0,
+    "dy": 2,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.013950467109680176,
+      0.03815770149230957
+    ],
+    "norm_error_px": 0.04062789332163892,
+    "result": {
+      "xy": [
+        50.10411101039767,
+        52.17623486697346
+      ],
+      "ok": true,
+      "ecc": 0.9873286544024316,
+      "translation": [
+        -1.5139504671096802,
+        2.0381577014923096
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.3732183264455533,
+      "template_correlation": 0.999705534824422,
+      "gain": 0.9873487895396276,
+      "bias": 0.8901177264769553,
+      "gradient_condition": 2.21756109920681,
+      "gradient_min_eigenvalue": 74748.15320812073,
+      "elapsed_ms": 0.26989999605575576,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M2",
+    "dx": 0,
+    "dy": 2,
+    "seed_perturb_x": 3,
+    "ok": true,
+    "relative_error_px": [
+      -0.010396957397460938,
+      0.03674602508544922
+    ],
+    "norm_error_px": 0.03818857267174411,
+    "result": {
+      "xy": [
+        50.10766452010989,
+        52.1748231905666
+      ],
+      "ok": true,
+      "ecc": 0.9888596512545719,
+      "translation": [
+        -3.010396957397461,
+        2.036746025085449
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.2944318094152836,
+      "template_correlation": 0.9997392641136184,
+      "gain": 0.9890943928046873,
+      "bias": 0.7771054185863018,
+      "gradient_condition": 2.2142028946818773,
+      "gradient_min_eigenvalue": 74716.8918294964,
+      "elapsed_ms": 0.26190000062342733,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M2",
+    "dx": 2,
+    "dy": 2,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      0.008027791976928711,
+      0.047612667083740234
+    ],
+    "norm_error_px": 0.048284692303585425,
+    "result": {
+      "xy": [
+        52.12608926948428,
+        52.18568983256489
+      ],
+      "ok": true,
+      "ecc": 0.9864217977976447,
+      "translation": [
+        2.0080277919769287,
+        2.0476126670837402
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.8069716077097306,
+      "template_correlation": 0.9994904625029305,
+      "gain": 0.9875091888580494,
+      "bias": 0.8746571530587887,
+      "gradient_condition": 2.2157661556262607,
+      "gradient_min_eigenvalue": 73274.6066089843,
+      "elapsed_ms": 0.2854999984265305,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M2",
+    "dx": 2,
+    "dy": 2,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.009356796741485596,
+      0.050391435623168945
+    ],
+    "norm_error_px": 0.05125276996831933,
+    "result": {
+      "xy": [
+        52.10870468076587,
+        52.18846860110432
+      ],
+      "ok": true,
+      "ecc": 0.9557467821003062,
+      "translation": [
+        0.4906432032585144,
+        2.050391435623169
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.7435501158766462,
+      "template_correlation": 0.9995247395688681,
+      "gain": 0.9866376155069769,
+      "bias": 0.9564644973486026,
+      "gradient_condition": 2.2116148497086225,
+      "gradient_min_eigenvalue": 74132.79958572885,
+      "elapsed_ms": 0.2947999964817427,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M2",
+    "dx": 2,
+    "dy": 2,
+    "seed_perturb_x": 3,
+    "ok": true,
+    "relative_error_px": [
+      -0.006799817085266113,
+      0.03945517539978027
+    ],
+    "norm_error_px": 0.04003683776499467,
+    "result": {
+      "xy": [
+        52.11126166042209,
+        52.17753234088093
+      ],
+      "ok": true,
+      "ecc": 0.9937294220805262,
+      "translation": [
+        -1.0067998170852661,
+        2.0394551753997803
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.3637877673313987,
+      "template_correlation": 0.9997110487992885,
+      "gain": 0.9898840201828745,
+      "bias": 0.7006033482401696,
+      "gradient_condition": 2.2059273616766886,
+      "gradient_min_eigenvalue": 74379.41447160202,
+      "elapsed_ms": 0.24459999985992908,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M3",
+    "dx": -2,
+    "dy": -2,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      -0.011970281600952148,
+      -0.04988861083984375
+    ],
+    "norm_error_px": 0.0513045917353941,
+    "result": {
+      "xy": [
+        47.79009026288213,
+        47.79841868167193
+      ],
+      "ok": true,
+      "ecc": 0.985360157234035,
+      "translation": [
+        -2.011970281600952,
+        -2.0498886108398438
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.3755151258055778,
+      "template_correlation": 0.9994149783299873,
+      "gain": 0.9860993244134502,
+      "bias": 0.7407650406231385,
+      "gradient_condition": 2.203847973059676,
+      "gradient_min_eigenvalue": 36716.941936435906,
+      "elapsed_ms": 0.24139999732142314,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M3",
+    "dx": -2,
+    "dy": -2,
+    "seed_perturb_x": 1.5,
+    "ok": false,
+    "relative_error_px": [
+      3.6979394555169165,
+      2.1516927074882233
+    ],
+    "norm_error_px": 4.278380268761386,
+    "result": {
+      "xy": [
+        51.5,
+        50.0
+      ],
+      "ok": false,
+      "ecc": null,
+      "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+      "registration_ok": false,
+      "template_rmse": 37.08206212119777,
+      "template_correlation": -0.18097502760272519,
+      "gain": -0.16740193885424348,
+      "bias": 67.54056588954894,
+      "gradient_condition": 1.6058556300884383,
+      "gradient_min_eigenvalue": 49275.08205649987,
+      "elapsed_ms": 0.21379999816417694,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": [
+        "registration",
+        "template_rmse",
+        "template_correlation"
+      ]
+    }
+  },
+  {
+    "pid": "M3",
+    "dx": -2,
+    "dy": -2,
+    "seed_perturb_x": 3,
+    "ok": false,
+    "relative_error_px": [
+      5.1979394555169165,
+      2.1516927074882233
+    ],
+    "norm_error_px": 5.625687166087134,
+    "result": {
+      "xy": [
+        53.0,
+        50.0
+      ],
+      "ok": false,
+      "ecc": null,
+      "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:582: error: (-7:Iterations do not converge) NaN encountered. in function 'cv::findTransformECCWithMask'",
+      "registration_ok": false,
+      "template_rmse": 38.59418904609991,
+      "template_correlation": -0.06367934701697171,
+      "gain": -0.060415690072682895,
+      "bias": 64.57839487664661,
+      "gradient_condition": 2.1101221278050675,
+      "gradient_min_eigenvalue": 72365.3254603339,
+      "elapsed_ms": 0.1967999996850267,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": [
+        "registration",
+        "template_rmse",
+        "template_correlation"
+      ]
+    }
+  },
+  {
+    "pid": "M3",
+    "dx": -2,
+    "dy": 0,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      -0.011907339096069336,
+      -0.002332614967599511
+    ],
+    "norm_error_px": 0.012133664612797346,
+    "result": {
+      "xy": [
+        47.790153205387014,
+        49.84597467754418
+      ],
+      "ok": true,
+      "ecc": 0.9915052925810708,
+      "translation": [
+        -2.0119073390960693,
+        -0.002332614967599511
+      ],
+      "registration_ok": true,
+      "template_rmse": 0.41639794422566384,
+      "template_correlation": 0.9999474251246987,
+      "gain": 0.9961717281107776,
+      "bias": 0.2220314214751663,
+      "gradient_condition": 2.19628519640936,
+      "gradient_min_eigenvalue": 37439.24357389348,
+      "elapsed_ms": 0.26619999698596075,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M3",
+    "dx": -2,
+    "dy": 0,
+    "seed_perturb_x": 1.5,
+    "ok": false,
+    "relative_error_px": [
+      3.6979394555169165,
+      0.15169270748822328
+    ],
+    "norm_error_px": 3.701049431468574,
+    "result": {
+      "xy": [
+        51.5,
+        50.0
+      ],
+      "ok": false,
+      "ecc": null,
+      "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+      "registration_ok": false,
+      "template_rmse": 36.95655055528212,
+      "template_correlation": -0.1009414278138956,
+      "gain": -0.09198810148521436,
+      "bias": 61.60374315638188,
+      "gradient_condition": 1.7082963532918831,
+      "gradient_min_eigenvalue": 48071.08713998586,
+      "elapsed_ms": 0.192599996807985,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": [
+        "registration",
+        "template_rmse",
+        "template_correlation"
+      ]
+    }
+  },
+  {
+    "pid": "M3",
+    "dx": -2,
+    "dy": 0,
+    "seed_perturb_x": 3,
+    "ok": false,
+    "relative_error_px": [
+      5.1979394555169165,
+      0.15169270748822328
+    ],
+    "norm_error_px": 5.200152426681799,
+    "result": {
+      "xy": [
+        53.0,
+        50.0
+      ],
+      "ok": false,
+      "ecc": null,
+      "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+      "registration_ok": false,
+      "template_rmse": 37.80200930962124,
+      "template_correlation": -0.1481357727002386,
+      "gain": -0.1389120438188362,
+      "bias": 65.17412187453426,
+      "gradient_condition": 2.024431427131852,
+      "gradient_min_eigenvalue": 64275.38685654754,
+      "elapsed_ms": 0.18229999841423705,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": [
+        "registration",
+        "template_rmse",
+        "template_correlation"
+      ]
+    }
+  },
+  {
+    "pid": "M3",
+    "dx": -1.5,
+    "dy": 1.5,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      -0.017023801803588867,
+      0.04606592655181885
+    ],
+    "norm_error_px": 0.04911088898528965,
+    "result": {
+      "xy": [
+        48.285036742679495,
+        51.394373219063596
+      ],
+      "ok": true,
+      "ecc": 0.9846039148959426,
+      "translation": [
+        -1.5170238018035889,
+        1.5460659265518188
+      ],
+      "registration_ok": true,
+      "template_rmse": 8.280928191111528,
+      "template_correlation": 0.9651563424287132,
+      "gain": 0.7493127966262719,
+      "bias": 14.019355371217047,
+      "gradient_condition": 2.169410753240979,
+      "gradient_min_eigenvalue": 24523.328167710795,
+      "elapsed_ms": 0.295000005280599,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M3",
+    "dx": -1.5,
+    "dy": 1.5,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.04865550994873047,
+      0.04369533061981201
+    ],
+    "norm_error_px": 0.06539602867411515,
+    "result": {
+      "xy": [
+        48.25340503453435,
+        51.39200262313159
+      ],
+      "ok": true,
+      "ecc": 0.9812042426602601,
+      "translation": [
+        -3.0486555099487305,
+        1.543695330619812
+      ],
+      "registration_ok": true,
+      "template_rmse": 8.335214864553514,
+      "template_correlation": 0.9647935547582787,
+      "gain": 0.750116167766948,
+      "bias": 13.98610930063627,
+      "gradient_condition": 2.153787374796218,
+      "gradient_min_eigenvalue": 24971.087343860225,
+      "elapsed_ms": 0.3187000038451515,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M3",
+    "dx": -1.5,
+    "dy": 1.5,
+    "seed_perturb_x": 3,
+    "ok": false,
+    "relative_error_px": [
+      4.6979394555169165,
+      -1.3483072925117767
+    ],
+    "norm_error_px": 4.887593240311945,
+    "result": {
+      "xy": [
+        53.0,
+        50.0
+      ],
+      "ok": false,
+      "ecc": null,
+      "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+      "registration_ok": false,
+      "template_rmse": 34.47591147375098,
+      "template_correlation": -0.018718453532207198,
+      "gain": -0.01583465859301938,
+      "bias": 58.855393102478914,
+      "gradient_condition": 2.085998403403338,
+      "gradient_min_eigenvalue": 40776.67372129007,
+      "elapsed_ms": 0.18899999849963933,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": [
+        "registration",
+        "template_rmse",
+        "template_correlation"
+      ]
+    }
+  },
+  {
+    "pid": "M3",
+    "dx": -0.5,
+    "dy": -0.5,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      0.005323588848114014,
+      -0.010113358497619629
+    ],
+    "norm_error_px": 0.01142893776013935,
+    "result": {
+      "xy": [
+        49.3073841333312,
+        49.33819393401416
+      ],
+      "ok": true,
+      "ecc": 0.9418785489103629,
+      "translation": [
+        -0.494676411151886,
+        -0.5101133584976196
+      ],
+      "registration_ok": true,
+      "template_rmse": 8.203691830518114,
+      "template_correlation": 0.9657298349259005,
+      "gain": 0.7488448677692783,
+      "bias": 14.085242168310309,
+      "gradient_condition": 2.1588937725034856,
+      "gradient_min_eigenvalue": 24694.483454623318,
+      "elapsed_ms": 0.3117000014754012,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M3",
+    "dx": -0.5,
+    "dy": -0.5,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.009009838104248047,
+      -0.011262357234954834
+    ],
+    "norm_error_px": 0.014422824728620241,
+    "result": {
+      "xy": [
+        49.293050706378835,
+        49.33704493527682
+      ],
+      "ok": true,
+      "ecc": 0.982070154518855,
+      "translation": [
+        -2.009009838104248,
+        -0.5112623572349548
+      ],
+      "registration_ok": true,
+      "template_rmse": 8.22009691034856,
+      "template_correlation": 0.9656246498359764,
+      "gain": 0.7491319245243078,
+      "bias": 14.079887558830423,
+      "gradient_condition": 2.166294975098312,
+      "gradient_min_eigenvalue": 24738.85112285467,
+      "elapsed_ms": 0.25549999554641545,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M3",
+    "dx": -0.5,
+    "dy": -0.5,
+    "seed_perturb_x": 3,
+    "ok": false,
+    "relative_error_px": [
+      3.6979394555169165,
+      0.6516927074882233
+    ],
+    "norm_error_px": 3.7549247131816212,
+    "result": {
+      "xy": [
+        53.0,
+        50.0
+      ],
+      "ok": false,
+      "ecc": null,
+      "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+      "registration_ok": false,
+      "template_rmse": 33.044903767871475,
+      "template_correlation": -0.17050675549746463,
+      "gain": -0.14028123383501817,
+      "bias": 64.2886950752259,
+      "gradient_condition": 1.8176345604605177,
+      "gradient_min_eigenvalue": 39581.51690962081,
+      "elapsed_ms": 0.19050000264542177,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": [
+        "registration",
+        "template_rmse",
+        "template_correlation"
+      ]
+    }
+  },
+  {
+    "pid": "M3",
+    "dx": 0,
+    "dy": 0,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      0.0,
+      0.0
+    ],
+    "norm_error_px": 0.0,
+    "result": {
+      "xy": [
+        49.80206054448308,
+        49.84830729251178
+      ],
+      "ok": true,
+      "ecc": 0.9999999677040454,
+      "translation": [
+        0.0,
+        0.0
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.44677461803845e-06,
+      "template_correlation": 0.9999999999999997,
+      "gain": 0.9999999732221617,
+      "bias": 2.274863019258973e-08,
+      "gradient_condition": 2.213924104998567,
+      "gradient_min_eigenvalue": 37446.74611725271,
+      "elapsed_ms": 0.18570000247564167,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M3",
+    "dx": 0,
+    "dy": 0,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.013578653335571289,
+      0.0017387036932632327
+    ],
+    "norm_error_px": 0.01368951850652858,
+    "result": {
+      "xy": [
+        49.78848189114751,
+        49.85004599620504
+      ],
+      "ok": true,
+      "ecc": 0.9919815533782727,
+      "translation": [
+        -1.5135786533355713,
+        0.0017387036932632327
+      ],
+      "registration_ok": true,
+      "template_rmse": 0.4049827665915693,
+      "template_correlation": 0.9999502774291821,
+      "gain": 0.9962663126181509,
+      "bias": 0.22707422170868738,
+      "gradient_condition": 2.2024004473128223,
+      "gradient_min_eigenvalue": 37419.898595303384,
+      "elapsed_ms": 0.2813000028254464,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M3",
+    "dx": 0,
+    "dy": 0,
+    "seed_perturb_x": 3,
+    "ok": false,
+    "relative_error_px": [
+      3.1979394555169165,
+      0.15169270748822328
+    ],
+    "norm_error_px": 3.2015351690488956,
+    "result": {
+      "xy": [
+        53.0,
+        50.0
+      ],
+      "ok": false,
+      "ecc": null,
+      "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:582: error: (-7:Iterations do not converge) NaN encountered. in function 'cv::findTransformECCWithMask'",
+      "registration_ok": false,
+      "template_rmse": 37.727644786664186,
+      "template_correlation": -0.05386357016176308,
+      "gain": -0.04992667405903855,
+      "bias": 58.9457851743154,
+      "gradient_condition": 1.674930334852233,
+      "gradient_min_eigenvalue": 54738.15452023296,
+      "elapsed_ms": 0.6690000009257346,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": [
+        "registration",
+        "template_rmse",
+        "template_correlation"
+      ]
+    }
+  },
+  {
+    "pid": "M3",
+    "dx": 0.5,
+    "dy": 0.5,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      -0.004900991916656494,
+      0.021035969257354736
+    ],
+    "norm_error_px": 0.021599345461460306,
+    "result": {
+      "xy": [
+        50.29715955256643,
+        50.36934326176913
+      ],
+      "ok": true,
+      "ecc": 0.9514206490687797,
+      "translation": [
+        0.4950990080833435,
+        0.5210359692573547
+      ],
+      "registration_ok": true,
+      "template_rmse": 8.258156959112457,
+      "template_correlation": 0.9653131495396515,
+      "gain": 0.7490312297875871,
+      "bias": 14.075174835055922,
+      "gradient_condition": 2.1522807509492217,
+      "gradient_min_eigenvalue": 24708.934943864297,
+      "elapsed_ms": 0.3465000045252964,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M3",
+    "dx": 0.5,
+    "dy": 0.5,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.002042055130004883,
+      0.00738757848739624
+    ],
+    "norm_error_px": 0.007664613823371597,
+    "result": {
+      "xy": [
+        50.30001848935308,
+        50.35569487099917
+      ],
+      "ok": true,
+      "ecc": 0.9850082797109094,
+      "translation": [
+        -1.0020420551300049,
+        0.5073875784873962
+      ],
+      "registration_ok": true,
+      "template_rmse": 8.240090117791254,
+      "template_correlation": 0.9654214392806256,
+      "gain": 0.7486252717075442,
+      "bias": 14.066647961968016,
+      "gradient_condition": 2.1606912617069187,
+      "gradient_min_eigenvalue": 24559.10545279883,
+      "elapsed_ms": 0.48940000124275684,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M3",
+    "dx": 0.5,
+    "dy": 0.5,
+    "seed_perturb_x": 3,
+    "ok": true,
+    "relative_error_px": [
+      -0.025127887725830078,
+      0.024001657962799072
+    ],
+    "norm_error_px": 0.0347489615172183,
+    "result": {
+      "xy": [
+        50.27693265675725,
+        50.372308950474576
+      ],
+      "ok": true,
+      "ecc": 0.987368813559821,
+      "translation": [
+        -2.52512788772583,
+        0.5240016579627991
+      ],
+      "registration_ok": true,
+      "template_rmse": 8.222066385863124,
+      "template_correlation": 0.9656632741818584,
+      "gain": 0.7497553540673503,
+      "bias": 14.030981277754668,
+      "gradient_condition": 2.1571047796085563,
+      "gradient_min_eigenvalue": 24879.83626876618,
+      "elapsed_ms": 0.3763000058825128,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M3",
+    "dx": 1.5,
+    "dy": -1.5,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      0.00580906867980957,
+      -0.02616703510284424
+    ],
+    "norm_error_px": 0.026804085602762633,
+    "result": {
+      "xy": [
+        51.30786961316289,
+        48.32214025740893
+      ],
+      "ok": true,
+      "ecc": 0.9860219380467162,
+      "translation": [
+        1.5058090686798096,
+        -1.5261670351028442
+      ],
+      "registration_ok": true,
+      "template_rmse": 8.199474170042926,
+      "template_correlation": 0.9658014556029493,
+      "gain": 0.7492851145606741,
+      "bias": 14.036079191267067,
+      "gradient_condition": 2.172285193164714,
+      "gradient_min_eigenvalue": 24665.89390153144,
+      "elapsed_ms": 0.5843000035383739,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M3",
+    "dx": 1.5,
+    "dy": -1.5,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.0017345775850117207,
+      -0.03628218173980713
+    ],
+    "norm_error_px": 0.03632362139433263,
+    "result": {
+      "xy": [
+        51.30032596689807,
+        48.31202511077197
+      ],
+      "ok": true,
+      "ecc": 0.9876103828031219,
+      "translation": [
+        -0.0017345775850117207,
+        -1.5362821817398071
+      ],
+      "registration_ok": true,
+      "template_rmse": 8.25693029534089,
+      "template_correlation": 0.965312204275128,
+      "gain": 0.7489092113531673,
+      "bias": 14.066537881824042,
+      "gradient_condition": 2.1735500638846514,
+      "gradient_min_eigenvalue": 24764.77396540501,
+      "elapsed_ms": 0.4656999954022467,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M3",
+    "dx": 1.5,
+    "dy": -1.5,
+    "seed_perturb_x": 3,
+    "ok": true,
+    "relative_error_px": [
+      -0.008475065231323242,
+      -0.024173617362976074
+    ],
+    "norm_error_px": 0.025616215705813426,
+    "result": {
+      "xy": [
+        51.29358547925176,
+        48.3241336751488
+      ],
+      "ok": true,
+      "ecc": 0.9849891783750124,
+      "translation": [
+        -1.5084750652313232,
+        -1.524173617362976
+      ],
+      "registration_ok": true,
+      "template_rmse": 8.242276044329238,
+      "template_correlation": 0.9654484101644951,
+      "gain": 0.7491318625469884,
+      "bias": 14.084967048996155,
+      "gradient_condition": 2.1616694818833078,
+      "gradient_min_eigenvalue": 24792.43970603411,
+      "elapsed_ms": 0.3864999962388538,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M3",
+    "dx": 2,
+    "dy": 0,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      0.008448362350463867,
+      0.004719153046607971
+    ],
+    "norm_error_px": 0.009677046650814734,
+    "result": {
+      "xy": [
+        51.81050890683355,
+        49.853026445558385
+      ],
+      "ok": true,
+      "ecc": 0.9959294167758546,
+      "translation": [
+        2.008448362350464,
+        0.004719153046607971
+      ],
+      "registration_ok": true,
+      "template_rmse": 0.3957797200737919,
+      "template_correlation": 0.9999525806697203,
+      "gain": 0.99699336792735,
+      "bias": 0.19287461356439414,
+      "gradient_condition": 2.197517899384531,
+      "gradient_min_eigenvalue": 38055.76820177369,
+      "elapsed_ms": 0.37089999386807904,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M3",
+    "dx": 2,
+    "dy": 0,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.003488898277282715,
+      0.00027955067344009876
+    ],
+    "norm_error_px": 0.003500079965978936,
+    "result": {
+      "xy": [
+        51.7985716462058,
+        49.84858684318522
+      ],
+      "ok": true,
+      "ecc": 0.9584103982959148,
+      "translation": [
+        0.4965111017227173,
+        0.00027955067344009876
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.44677461803845e-06,
+      "template_correlation": 0.9999999999999997,
+      "gain": 0.9999999732221617,
+      "bias": 2.274863019258973e-08,
+      "gradient_condition": 2.2039285115273506,
+      "gradient_min_eigenvalue": 37552.10191710701,
+      "elapsed_ms": 0.38839999615447596,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M3",
+    "dx": 2,
+    "dy": 0,
+    "seed_perturb_x": 3,
+    "ok": true,
+    "relative_error_px": [
+      -0.006187319755554199,
+      -0.003951380029320717
+    ],
+    "norm_error_px": 0.0073414119822814644,
+    "result": {
+      "xy": [
+        51.79587322472753,
+        49.844355912482456
+      ],
+      "ok": true,
+      "ecc": 0.9969738939849815,
+      "translation": [
+        -1.0061873197555542,
+        -0.003951380029320717
+      ],
+      "registration_ok": true,
+      "template_rmse": 0.21161186329985698,
+      "template_correlation": 0.9999864776791461,
+      "gain": 0.9982558748105919,
+      "bias": 0.06375989983047935,
+      "gradient_condition": 2.2052469715173895,
+      "gradient_min_eigenvalue": 37491.18275997037,
+      "elapsed_ms": 0.2851000026566908,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M3",
+    "dx": 0,
+    "dy": 2,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      -0.007647008169442415,
+      0.04355430603027344
+    ],
+    "norm_error_px": 0.04422051908019887,
+    "result": {
+      "xy": [
+        49.79441353631364,
+        51.89186159854205
+      ],
+      "ok": true,
+      "ecc": 0.9957718293299936,
+      "translation": [
+        -0.007647008169442415,
+        2.0435543060302734
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.07918274780736,
+      "template_correlation": 0.9996405087220819,
+      "gain": 0.987110071128144,
+      "bias": 0.7267733308704789,
+      "gradient_condition": 2.2041657362946947,
+      "gradient_min_eigenvalue": 38291.090442119326,
+      "elapsed_ms": 0.28559999918797985,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M3",
+    "dx": 0,
+    "dy": 2,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.025019049644470215,
+      0.04599285125732422
+    ],
+    "norm_error_px": 0.052357379727129345,
+    "result": {
+      "xy": [
+        49.77704149483861,
+        51.8943001437691
+      ],
+      "ok": true,
+      "ecc": 0.9872135809095025,
+      "translation": [
+        -1.5250190496444702,
+        2.045992851257324
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.2454359353561308,
+      "template_correlation": 0.9995176753949606,
+      "gain": 0.9833914379415368,
+      "bias": 0.9733403126720331,
+      "gradient_condition": 2.2004330302900748,
+      "gradient_min_eigenvalue": 38017.58976002447,
+      "elapsed_ms": 0.30130000232020393,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M3",
+    "dx": 0,
+    "dy": 2,
+    "seed_perturb_x": 3,
+    "ok": true,
+    "relative_error_px": [
+      -0.020036697387695312,
+      0.03855252265930176
+    ],
+    "norm_error_px": 0.043448432026967916,
+    "result": {
+      "xy": [
+        49.78202384709539,
+        51.88685981517108
+      ],
+      "ok": true,
+      "ecc": 0.9885480906390597,
+      "translation": [
+        -3.0200366973876953,
+        2.0385525226593018
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.0493214153357524,
+      "template_correlation": 0.9996593068418437,
+      "gain": 0.9859337277658637,
+      "bias": 0.8004720435168544,
+      "gradient_condition": 2.203420656308336,
+      "gradient_min_eigenvalue": 37965.19815794492,
+      "elapsed_ms": 0.34779999987222254,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M3",
+    "dx": 2,
+    "dy": 2,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      0.0024917125701904297,
+      0.052953481674194336
+    ],
+    "norm_error_px": 0.053012072709446856,
+    "result": {
+      "xy": [
+        51.804552257053274,
+        51.90126077418597
+      ],
+      "ok": true,
+      "ecc": 0.9914915607678265,
+      "translation": [
+        2.0024917125701904,
+        2.0529534816741943
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.3610367081887669,
+      "template_correlation": 0.9994284502039948,
+      "gain": 0.9871620700926437,
+      "bias": 0.718888188764949,
+      "gradient_condition": 2.2001656815343695,
+      "gradient_min_eigenvalue": 38651.20194048665,
+      "elapsed_ms": 0.3074999985983595,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M3",
+    "dx": 2,
+    "dy": 2,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.011116057634353638,
+      0.05447220802307129
+    ],
+    "norm_error_px": 0.05559485753411932,
+    "result": {
+      "xy": [
+        51.79094448684873,
+        51.90277950053485
+      ],
+      "ok": true,
+      "ecc": 0.954479806731919,
+      "translation": [
+        0.48888394236564636,
+        2.0544722080230713
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.3633209301191906,
+      "template_correlation": 0.9994237370060567,
+      "gain": 0.9847633086052003,
+      "bias": 0.889079155375075,
+      "gradient_condition": 2.2045298616353888,
+      "gradient_min_eigenvalue": 38328.243237938936,
+      "elapsed_ms": 0.38889999996172264,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M3",
+    "dx": 2,
+    "dy": 2,
+    "seed_perturb_x": 3,
+    "ok": true,
+    "relative_error_px": [
+      -0.01460731029510498,
+      0.0433042049407959
+    ],
+    "norm_error_px": 0.04570150631666239,
+    "result": {
+      "xy": [
+        51.78745323418798,
+        51.89161149745257
+      ],
+      "ok": true,
+      "ecc": 0.9927187414089634,
+      "translation": [
+        -1.014607310295105,
+        2.043304204940796
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.0817612776044903,
+      "template_correlation": 0.9996379119357536,
+      "gain": 0.985912217938857,
+      "bias": 0.8117862952175637,
+      "gradient_condition": 2.204854078083715,
+      "gradient_min_eigenvalue": 38113.7477788183,
+      "elapsed_ms": 0.28590000147232786,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M4",
+    "dx": -2,
+    "dy": -2,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      -0.029577017639283554,
+      -0.03052139340125848
+    ],
+    "norm_error_px": 0.042501240306476645,
+    "result": {
+      "xy": [
+        47.87257493250081,
+        47.69961610118821
+      ],
+      "ok": true,
+      "ecc": 0.9895716693147412,
+      "translation": [
+        -2.0295770168304443,
+        -2.0305213928222656
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.1861332011277372,
+      "template_correlation": 0.9994883795521241,
+      "gain": 0.9844293942972219,
+      "bias": 0.8153703650851533,
+      "gradient_condition": 2.133093859123752,
+      "gradient_min_eigenvalue": 30410.116735745294,
+      "elapsed_ms": 0.31119999766815454,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M4",
+    "dx": -2,
+    "dy": -2,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.0376408108216566,
+      -0.03960037289344598
+    ],
+    "norm_error_px": 0.05463533813029541,
+    "result": {
+      "xy": [
+        47.86451113931844,
+        47.690537121696025
+      ],
+      "ok": true,
+      "ecc": 0.9863968714673758,
+      "translation": [
+        -3.5376408100128174,
+        -2.039600372314453
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.5026686489333643,
+      "template_correlation": 0.99917252912884,
+      "gain": 0.9804127850798288,
+      "bias": 1.0039287920676532,
+      "gradient_condition": 2.148885238655373,
+      "gradient_min_eigenvalue": 30051.031659828743,
+      "elapsed_ms": 0.3609000050346367,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M4",
+    "dx": -2,
+    "dy": -2,
+    "seed_perturb_x": 3,
+    "ok": false,
+    "relative_error_px": [
+      5.0978480498599055,
+      2.2698625054105293
+    ],
+    "norm_error_px": 5.58035218717681,
+    "result": {
+      "xy": [
+        53.0,
+        50.0
+      ],
+      "ok": false,
+      "ecc": null,
+      "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+      "registration_ok": false,
+      "template_rmse": 35.73204443575916,
+      "template_correlation": -0.016468188265022242,
+      "gain": -0.015630372836120354,
+      "bias": 61.381855737769705,
+      "gradient_condition": 1.3780474057794903,
+      "gradient_min_eigenvalue": 77980.15277126708,
+      "elapsed_ms": 0.2893999990192242,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": [
+        "registration",
+        "template_rmse",
+        "template_correlation"
+      ]
+    }
+  },
+  {
+    "pid": "M4",
+    "dx": -2,
+    "dy": 0,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      -0.030283451889161483,
+      0.0039448611236281295
+    ],
+    "norm_error_px": 0.030539308892112652,
+    "result": {
+      "xy": [
+        47.87186849825093,
+        49.7340823557131
+      ],
+      "ok": true,
+      "ecc": 0.9945162153216658,
+      "translation": [
+        -2.0302834510803223,
+        0.003944861702620983
+      ],
+      "registration_ok": true,
+      "template_rmse": 0.8027874492165689,
+      "template_correlation": 0.9997686957812437,
+      "gain": 0.9911176240369561,
+      "bias": 0.4557314925302068,
+      "gradient_condition": 2.163472166717372,
+      "gradient_min_eigenvalue": 30613.672223483885,
+      "elapsed_ms": 0.30479999986710027,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M4",
+    "dx": -2,
+    "dy": 0,
+    "seed_perturb_x": 1.5,
+    "ok": false,
+    "relative_error_px": [
+      3.5978480498599055,
+      0.26986250541052925
+    ],
+    "norm_error_px": 3.6079545952945655,
+    "result": {
+      "xy": [
+        51.5,
+        50.0
+      ],
+      "ok": false,
+      "ecc": null,
+      "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+      "registration_ok": false,
+      "template_rmse": 33.25448207218515,
+      "template_correlation": -0.0691786946142256,
+      "gain": -0.06124505029363004,
+      "bias": 57.27992026774305,
+      "gradient_condition": 1.4445460802740493,
+      "gradient_min_eigenvalue": 49640.50421434316,
+      "elapsed_ms": 0.261799999861978,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": [
+        "registration",
+        "template_rmse",
+        "template_correlation"
+      ]
+    }
+  },
+  {
+    "pid": "M4",
+    "dx": -2,
+    "dy": 0,
+    "seed_perturb_x": 3,
+    "ok": false,
+    "relative_error_px": [
+      5.0978480498599055,
+      0.26986250541052925
+    ],
+    "norm_error_px": 5.104985848294477,
+    "result": {
+      "xy": [
+        53.0,
+        50.0
+      ],
+      "ok": false,
+      "ecc": null,
+      "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+      "registration_ok": false,
+      "template_rmse": 35.440845095597446,
+      "template_correlation": -0.11609965722070675,
+      "gain": -0.11002430108843343,
+      "bias": 62.764938662104434,
+      "gradient_condition": 1.424825555100056,
+      "gradient_min_eigenvalue": 66353.3298969051,
+      "elapsed_ms": 0.35009999555768445,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": [
+        "registration",
+        "template_rmse",
+        "template_correlation"
+      ]
+    }
+  },
+  {
+    "pid": "M4",
+    "dx": -1.5,
+    "dy": 1.5,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      -0.029729605529908554,
+      0.042530655281908025
+    ],
+    "norm_error_px": 0.05189129101951945,
+    "result": {
+      "xy": [
+        48.372422344610186,
+        51.27266814987138
+      ],
+      "ok": true,
+      "ecc": 0.9817201027150203,
+      "translation": [
+        -1.5297296047210693,
+        1.5425306558609009
+      ],
+      "registration_ok": true,
+      "template_rmse": 7.735658989116232,
+      "template_correlation": 0.964675905884673,
+      "gain": 0.752323316864091,
+      "bias": 13.043290674833932,
+      "gradient_condition": 2.1681821001131834,
+      "gradient_min_eigenvalue": 19873.226352030295,
+      "elapsed_ms": 0.35570000181905925,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M4",
+    "dx": -1.5,
+    "dy": 1.5,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.04780006489575328,
+      0.048571347611314764
+    ],
+    "norm_error_px": 0.06814706165945379,
+    "result": {
+      "xy": [
+        48.35435188524434,
+        51.278708842200786
+      ],
+      "ok": true,
+      "ecc": 0.9754319163888774,
+      "translation": [
+        -3.047800064086914,
+        1.5485713481903076
+      ],
+      "registration_ok": true,
+      "template_rmse": 7.782703589473987,
+      "template_correlation": 0.9642572288371085,
+      "gain": 0.7522061044917556,
+      "bias": 13.05431370879494,
+      "gradient_condition": 2.1654776400158027,
+      "gradient_min_eigenvalue": 19920.769366004803,
+      "elapsed_ms": 0.3435000035096891,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M4",
+    "dx": -1.5,
+    "dy": 1.5,
+    "seed_perturb_x": 3,
+    "ok": false,
+    "relative_error_px": [
+      -4.0529346474152845,
+      -9.886613846404188
+    ],
+    "norm_error_px": 10.685102367508245,
+    "result": {
+      "xy": [
+        44.34921730272481,
+        41.34352364818528
+      ],
+      "ok": false,
+      "ecc": 0.3605418060113793,
+      "translation": [
+        -8.552934646606445,
+        -8.386613845825195
+      ],
+      "registration_ok": false,
+      "template_rmse": 29.71982557679458,
+      "template_correlation": 0.2731286840680877,
+      "gain": 0.22410698962033804,
+      "bias": 58.52309940931662,
+      "gradient_condition": 1.7871941569951568,
+      "gradient_min_eigenvalue": 21728.84147593498,
+      "elapsed_ms": 0.36130000080447644,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": [
+        "registration",
+        "template_rmse",
+        "template_correlation"
+      ]
+    }
+  },
+  {
+    "pid": "M4",
+    "dx": -0.5,
+    "dy": -0.5,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      -0.010327518795136825,
+      -0.009667993170850764
+    ],
+    "norm_error_px": 0.01414665106714382,
+    "result": {
+      "xy": [
+        49.39182443134496,
+        49.22046950141862
+      ],
+      "ok": true,
+      "ecc": 0.9866025367898024,
+      "translation": [
+        -0.5103275179862976,
+        -0.5096679925918579
+      ],
+      "registration_ok": true,
+      "template_rmse": 7.679145697691268,
+      "template_correlation": 0.9652120840923166,
+      "gain": 0.7528760634137692,
+      "bias": 13.06093178194075,
+      "gradient_condition": 2.1973221603068045,
+      "gradient_min_eigenvalue": 20017.61061007957,
+      "elapsed_ms": 0.2705000006244518,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M4",
+    "dx": -0.5,
+    "dy": -0.5,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.03376793942273082,
+      -0.008548558337324152
+    ],
+    "norm_error_px": 0.034833196558797935,
+    "result": {
+      "xy": [
+        49.368384010717364,
+        49.22158893625215
+      ],
+      "ok": true,
+      "ecc": 0.9800830932828951,
+      "translation": [
+        -2.0337679386138916,
+        -0.5085485577583313
+      ],
+      "registration_ok": true,
+      "template_rmse": 7.716660156785313,
+      "template_correlation": 0.9648466180037407,
+      "gain": 0.7523960725003768,
+      "bias": 13.064980052485888,
+      "gradient_condition": 2.2002759942698917,
+      "gradient_min_eigenvalue": 20102.17247362029,
+      "elapsed_ms": 0.3041000018129125,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M4",
+    "dx": -0.5,
+    "dy": -0.5,
+    "seed_perturb_x": 3,
+    "ok": false,
+    "relative_error_px": [
+      3.5978480498599055,
+      0.7698625054105293
+    ],
+    "norm_error_px": 3.6792932564716425,
+    "result": {
+      "xy": [
+        53.0,
+        50.0
+      ],
+      "ok": false,
+      "ecc": null,
+      "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:582: error: (-7:Iterations do not converge) NaN encountered. in function 'cv::findTransformECCWithMask'",
+      "registration_ok": false,
+      "template_rmse": 30.521445111876762,
+      "template_correlation": -0.1258976715342477,
+      "gain": -0.1028724165097331,
+      "bias": 59.833552427978525,
+      "gradient_condition": 1.5042331037586445,
+      "gradient_min_eigenvalue": 39127.64744341614,
+      "elapsed_ms": 0.29209999775048345,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": [
+        "registration",
+        "template_rmse",
+        "template_correlation"
+      ]
+    }
+  },
+  {
+    "pid": "M4",
+    "dx": 0,
+    "dy": 0,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      0.0,
+      0.0
+    ],
+    "norm_error_px": 0.0,
+    "result": {
+      "xy": [
+        49.902151950140095,
+        49.73013749458947
+      ],
+      "ok": true,
+      "ecc": 1.0000000439937857,
+      "translation": [
+        8.088356651114736e-10,
+        5.789934087729876e-10
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.3044001430973886e-06,
+      "template_correlation": 0.9999999999999994,
+      "gain": 0.9999999731775314,
+      "bias": 1.1261002484160095e-07,
+      "gradient_condition": 2.147795365664077,
+      "gradient_min_eigenvalue": 31220.183837861194,
+      "elapsed_ms": 0.2305999951204285,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M4",
+    "dx": 0,
+    "dy": 0,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.02998411736309947,
+      0.0023358002103037734
+    ],
+    "norm_error_px": 0.030074960626185004,
+    "result": {
+      "xy": [
+        49.872167832776995,
+        49.732473294799775
+      ],
+      "ok": true,
+      "ecc": 0.9913192609285781,
+      "translation": [
+        -1.5299841165542603,
+        0.002335800789296627
+      ],
+      "registration_ok": true,
+      "template_rmse": 0.8127608536315855,
+      "template_correlation": 0.9997630296245804,
+      "gain": 0.9913575195228127,
+      "bias": 0.443560145118387,
+      "gradient_condition": 2.1614851364713883,
+      "gradient_min_eigenvalue": 30565.77710431837,
+      "elapsed_ms": 0.30189999961294234,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M4",
+    "dx": 0,
+    "dy": 0,
+    "seed_perturb_x": 3,
+    "ok": false,
+    "relative_error_px": [
+      3.0978480498599055,
+      0.26986250541052925
+    ],
+    "norm_error_px": 3.1095800860963956,
+    "result": {
+      "xy": [
+        53.0,
+        50.0
+      ],
+      "ok": false,
+      "ecc": null,
+      "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+      "registration_ok": false,
+      "template_rmse": 34.882136347119136,
+      "template_correlation": -0.008858395162645989,
+      "gain": -0.00820695242444979,
+      "bias": 53.74126137817521,
+      "gradient_condition": 1.559902216370609,
+      "gradient_min_eigenvalue": 52672.812710467595,
+      "elapsed_ms": 0.2294000005349517,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": [
+        "registration",
+        "template_rmse",
+        "template_correlation"
+      ]
+    }
+  },
+  {
+    "pid": "M4",
+    "dx": 0.5,
+    "dy": 0.5,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      0.002454816486235245,
+      0.016205667870409002
+    ],
+    "norm_error_px": 0.016390539805238233,
+    "result": {
+      "xy": [
+        50.40460676662633,
+        50.24634316245988
+      ],
+      "ok": true,
+      "ecc": 0.9863784850246555,
+      "translation": [
+        0.5024548172950745,
+        0.5162056684494019
+      ],
+      "registration_ok": true,
+      "template_rmse": 7.681114770023879,
+      "template_correlation": 0.965207782675839,
+      "gain": 0.7530200297962436,
+      "bias": 13.038399071137533,
+      "gradient_condition": 2.1777962720522814,
+      "gradient_min_eigenvalue": 19931.186450506968,
+      "elapsed_ms": 0.27630000113276765,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M4",
+    "dx": 0.5,
+    "dy": 0.5,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.037313462112550155,
+      0.016662597077257146
+    ],
+    "norm_error_px": 0.04086485771642591,
+    "result": {
+      "xy": [
+        50.364838488027544,
+        50.24680009166673
+      ],
+      "ok": true,
+      "ecc": 0.9836541785058761,
+      "translation": [
+        -1.037313461303711,
+        0.51666259765625
+      ],
+      "registration_ok": true,
+      "template_rmse": 7.703936074111951,
+      "template_correlation": 0.9649739027385449,
+      "gain": 0.7525939467660792,
+      "bias": 13.060016837590684,
+      "gradient_condition": 2.1707120386584804,
+      "gradient_min_eigenvalue": 20076.0899204623,
+      "elapsed_ms": 0.283499997749459,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M4",
+    "dx": 0.5,
+    "dy": 0.5,
+    "seed_perturb_x": 3,
+    "ok": true,
+    "relative_error_px": [
+      -0.03535485348523082,
+      0.018204152005083074
+    ],
+    "norm_error_px": 0.03976627736143161,
+    "result": {
+      "xy": [
+        50.366797096654864,
+        50.248341646594554
+      ],
+      "ok": true,
+      "ecc": 0.983285565426937,
+      "translation": [
+        -2.5353548526763916,
+        0.5182041525840759
+      ],
+      "registration_ok": true,
+      "template_rmse": 7.693516744607422,
+      "template_correlation": 0.9650626494323022,
+      "gain": 0.7525822600650924,
+      "bias": 13.055533632409146,
+      "gradient_condition": 2.1780751723750273,
+      "gradient_min_eigenvalue": 19990.244583334577,
+      "elapsed_ms": 0.34890000097220764,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M4",
+    "dx": 1.5,
+    "dy": -1.5,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      0.015332698013182267,
+      -0.02364897785865594
+    ],
+    "norm_error_px": 0.028184495420756468,
+    "result": {
+      "xy": [
+        51.41748464815328,
+        48.206488516730815
+      ],
+      "ok": true,
+      "ecc": 0.9835763414557191,
+      "translation": [
+        1.5153326988220215,
+        -1.523648977279663
+      ],
+      "registration_ok": true,
+      "template_rmse": 7.697181522869214,
+      "template_correlation": 0.9650153512161944,
+      "gain": 0.7524037788361866,
+      "bias": 13.029056068585811,
+      "gradient_condition": 2.220508986252227,
+      "gradient_min_eigenvalue": 20010.967295885912,
+      "elapsed_ms": 0.3389999983482994,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M4",
+    "dx": 1.5,
+    "dy": -1.5,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.009545860689584629,
+      -0.029019833190076838
+    ],
+    "norm_error_px": 0.030549536407036396,
+    "result": {
+      "xy": [
+        51.39260608945051,
+        48.201117661399394
+      ],
+      "ok": true,
+      "ecc": 0.985767118201862,
+      "translation": [
+        -0.009545859880745411,
+        -1.529019832611084
+      ],
+      "registration_ok": true,
+      "template_rmse": 7.706734753686126,
+      "template_correlation": 0.964901563013871,
+      "gain": 0.7520485611421245,
+      "bias": 13.062306834776168,
+      "gradient_condition": 2.2104975728907945,
+      "gradient_min_eigenvalue": 20123.204747302756,
+      "elapsed_ms": 0.32750000536907464,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M4",
+    "dx": 1.5,
+    "dy": -1.5,
+    "seed_perturb_x": 3,
+    "ok": true,
+    "relative_error_px": [
+      -0.024847150657777206,
+      -0.021507382971876154
+    ],
+    "norm_error_px": 0.032862568647463127,
+    "result": {
+      "xy": [
+        51.37730479948232,
+        48.208630111617595
+      ],
+      "ok": true,
+      "ecc": 0.9828910909050611,
+      "translation": [
+        -1.524847149848938,
+        -1.5215073823928833
+      ],
+      "registration_ok": true,
+      "template_rmse": 7.713558963212162,
+      "template_correlation": 0.9647893983464446,
+      "gain": 0.7514487224464393,
+      "bias": 13.082587991684179,
+      "gradient_condition": 2.1949379283737245,
+      "gradient_min_eigenvalue": 20162.98953037581,
+      "elapsed_ms": 0.32759999885456637,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M4",
+    "dx": 2,
+    "dy": 0,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      0.02584028163134633,
+      -0.005651261305146704
+    ],
+    "norm_error_px": 0.026451028507911426,
+    "result": {
+      "xy": [
+        51.92799223177144,
+        49.724486233284324
+      ],
+      "ok": true,
+      "ecc": 0.9965473807911615,
+      "translation": [
+        2.0258402824401855,
+        -0.0056512607261538506
+      ],
+      "registration_ok": true,
+      "template_rmse": 0.7301307436944612,
+      "template_correlation": 0.9998091886860782,
+      "gain": 0.9924946376334879,
+      "bias": 0.41632412585025197,
+      "gradient_condition": 2.1295182149454246,
+      "gradient_min_eigenvalue": 31875.034158169812,
+      "elapsed_ms": 0.26420000358484685,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M4",
+    "dx": 2,
+    "dy": 0,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.0013345786076826016,
+      -0.005710534864746819
+    ],
+    "norm_error_px": 0.005864410328547364,
+    "result": {
+      "xy": [
+        51.90081737153241,
+        49.724426959724724
+      ],
+      "ok": true,
+      "ecc": 0.9519245508150366,
+      "translation": [
+        0.4986654222011566,
+        -0.005710534285753965
+      ],
+      "registration_ok": true,
+      "template_rmse": 0.13799461545528657,
+      "template_correlation": 0.9999932719509999,
+      "gain": 0.9990957894321177,
+      "bias": 0.0357225327001422,
+      "gradient_condition": 2.1556790418989094,
+      "gradient_min_eigenvalue": 31044.506966414843,
+      "elapsed_ms": 0.33320000511594117,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M4",
+    "dx": 2,
+    "dy": 0,
+    "seed_perturb_x": 3,
+    "ok": true,
+    "relative_error_px": [
+      -0.023197532508973495,
+      0.0034419923353112836
+    ],
+    "norm_error_px": 0.023451499434817037,
+    "result": {
+      "xy": [
+        51.87895441763112,
+        49.73357948692478
+      ],
+      "ok": true,
+      "ecc": 0.9969010801959198,
+      "translation": [
+        -1.0231975317001343,
+        0.0034419929143041372
+      ],
+      "registration_ok": true,
+      "template_rmse": 0.5597468836834842,
+      "template_correlation": 0.9998881660524387,
+      "gain": 0.9939400266177694,
+      "bias": 0.31761009918363464,
+      "gradient_condition": 2.1572303798176535,
+      "gradient_min_eigenvalue": 30768.02713573612,
+      "elapsed_ms": 0.2562000008765608,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M4",
+    "dx": 0,
+    "dy": 2,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      -0.00974028638422908,
+      0.04384565295494269
+    ],
+    "norm_error_px": 0.044914523952637786,
+    "result": {
+      "xy": [
+        49.892411663755865,
+        51.77398314754441
+      ],
+      "ok": true,
+      "ecc": 0.9949821378963583,
+      "translation": [
+        -0.009740285575389862,
+        2.0438456535339355
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.1238215630364183,
+      "template_correlation": 0.9995424200260998,
+      "gain": 0.9862943050506222,
+      "bias": 0.7562851699641854,
+      "gradient_condition": 2.168506206255818,
+      "gradient_min_eigenvalue": 31561.008087205286,
+      "elapsed_ms": 0.2693999995244667,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M4",
+    "dx": 0,
+    "dy": 2,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.03957593521893443,
+      0.04091286601341437
+    ],
+    "norm_error_px": 0.05692202784410348,
+    "result": {
+      "xy": [
+        49.86257601492116,
+        51.771050360602885
+      ],
+      "ok": true,
+      "ecc": 0.9856908272737577,
+      "translation": [
+        -1.5395759344100952,
+        2.0409128665924072
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.2674310213008353,
+      "template_correlation": 0.9994105962893751,
+      "gain": 0.9799808860412483,
+      "bias": 1.0715269189550642,
+      "gradient_condition": 2.182784027736545,
+      "gradient_min_eigenvalue": 30750.986918079863,
+      "elapsed_ms": 0.29630000062752515,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M4",
+    "dx": 0,
+    "dy": 2,
+    "seed_perturb_x": 3,
+    "ok": true,
+    "relative_error_px": [
+      -0.050747156952027694,
+      0.05350446643150519
+    ],
+    "norm_error_px": 0.0737428089160821,
+    "result": {
+      "xy": [
+        49.85140479318807,
+        51.783641961020976
+      ],
+      "ok": true,
+      "ecc": 0.9840521571127779,
+      "translation": [
+        -3.0507471561431885,
+        2.053504467010498
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.6901179275362,
+      "template_correlation": 0.9989383917353685,
+      "gain": 0.9733759537238836,
+      "bias": 1.43201575213401,
+      "gradient_condition": 2.1954276572427167,
+      "gradient_min_eigenvalue": 30701.91552533969,
+      "elapsed_ms": 0.3015000038431026,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M4",
+    "dx": 2,
+    "dy": 2,
+    "seed_perturb_x": 0,
+    "ok": true,
+    "relative_error_px": [
+      0.017402886535521134,
+      0.040089129822618474
+    ],
+    "norm_error_px": 0.043703532920153956,
+    "result": {
+      "xy": [
+        51.919554836675616,
+        51.77022662441209
+      ],
+      "ok": true,
+      "ecc": 0.9911157630653397,
+      "translation": [
+        2.0174028873443604,
+        2.0400891304016113
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.2348636659936778,
+      "template_correlation": 0.999445509825114,
+      "gain": 0.98442621369196,
+      "bias": 0.8561408734626902,
+      "gradient_condition": 2.159290219180777,
+      "gradient_min_eigenvalue": 32144.641028367958,
+      "elapsed_ms": 0.2482999989297241,
+      "seed": [
+        50.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M4",
+    "dx": 2,
+    "dy": 2,
+    "seed_perturb_x": 1.5,
+    "ok": true,
+    "relative_error_px": [
+      -0.010429919574860946,
+      0.045554875748521795
+    ],
+    "norm_error_px": 0.046733605968310714,
+    "result": {
+      "xy": [
+        51.891722030565234,
+        51.77569237033799
+      ],
+      "ok": true,
+      "ecc": 0.9483953885868499,
+      "translation": [
+        0.48957008123397827,
+        2.0455548763275146
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.185269132681944,
+      "template_correlation": 0.9994893302518244,
+      "gain": 0.984628213661996,
+      "bias": 0.8154353417358653,
+      "gradient_condition": 2.168661265793646,
+      "gradient_min_eigenvalue": 31598.596884076193,
+      "elapsed_ms": 0.30559999868273735,
+      "seed": [
+        51.5,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  },
+  {
+    "pid": "M4",
+    "dx": 2,
+    "dy": 2,
+    "seed_perturb_x": 3,
+    "ok": true,
+    "relative_error_px": [
+      -0.03403961739361705,
+      0.047021150009996404
+    ],
+    "norm_error_px": 0.05804898018541257,
+    "result": {
+      "xy": [
+        51.86811233274648,
+        51.77715864459947
+      ],
+      "ok": true,
+      "ecc": 0.9919244856673007,
+      "translation": [
+        -1.0340396165847778,
+        2.0470211505889893
+      ],
+      "registration_ok": true,
+      "template_rmse": 1.3543188219300408,
+      "template_correlation": 0.9993252745562583,
+      "gain": 0.9786541997849028,
+      "bias": 1.1286854441246705,
+      "gradient_condition": 2.1928767815142285,
+      "gradient_min_eigenvalue": 30898.311068932915,
+      "elapsed_ms": 0.246899995545391,
+      "seed": [
+        53.0,
+        50.0
+      ],
+      "failed_gates": []
+    }
+  }
+]
