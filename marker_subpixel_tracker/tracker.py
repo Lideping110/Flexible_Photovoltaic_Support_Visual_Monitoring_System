@@ -137,6 +137,15 @@ class MultiTargetTracker:
             return None
         return st["center"], st["box"]
 
+    def is_fresh(self, track_id, frame_index):
+        """True when the anchor state comes from the immediately preceding
+        frame, i.e. the last frame produced a CONTINUOUS measurement (only
+        continuous measurements update the anchor state -- see worker.py).
+        False means the caller is in re-capture mode and localize_one should
+        widen its residual limit instead of applying the hard max_jump_px."""
+        st = self.states.get(track_id)
+        return st is not None and st["frame"] == int(frame_index) - 1
+
     def delta_ok(self, track_id, continuous, frame_index):
         """True when this frame's dx/dy is valid for ``track_id``.
 

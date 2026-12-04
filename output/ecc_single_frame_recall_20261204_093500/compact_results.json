@@ -1,0 +1,91 @@
+{
+  "anchor": [
+    1252.8071752920387,
+    425.6171579976685
+  ],
+  "offset": [
+    -0.32514892671133566,
+    -0.22741597694084703
+  ],
+  "control": {
+    "fixed": {
+      "pass": 80,
+      "lost_original_pass": 0
+    },
+    "past_short": {
+      "pass": 80,
+      "lost_original_pass": 1
+    },
+    "geometry": {
+      "pass": 77,
+      "lost_original_pass": 3
+    },
+    "selective": {
+      "pass": 80,
+      "lost_original_pass": 0
+    }
+  },
+  "target": {
+    "frame_id": 1704,
+    "geometry_difference_px": 0.3363304239589886,
+    "bidirectional_difference_px": 0.014481002121730492,
+    "online_diagnostic_candidate": false,
+    "offline_double_validation": false
+  },
+  "target_methods": {
+    "fixed": {
+      "xy": [
+        1252.9520051017043,
+        425.25376975733116
+      ],
+      "ok": false,
+      "ecc": 0.9168004272158665,
+      "template_rmse": 16.925198255735307,
+      "template_correlation": 0.8622631233196041,
+      "failed_gates": [
+        "template_correlation"
+      ]
+    },
+    "past_short": {
+      "xy": [
+        1252.9525670058665,
+        425.22962376672103
+      ],
+      "ok": true,
+      "ecc": 0.9372360945033671,
+      "template_rmse": 15.287923293292675,
+      "template_correlation": 0.8891390280122038,
+      "failed_gates": [],
+      "source_fid": 1703
+    },
+    "future_short_offline_only": {
+      "xy": [
+        1252.952698251569,
+        425.2441041740708
+      ],
+      "ok": true,
+      "ecc": 0.990413748340203,
+      "template_rmse": 6.318313461241623,
+      "template_correlation": 0.9820241477909315,
+      "failed_gates": [],
+      "source_fid": 1705
+    },
+    "geometry": {
+      "xy": [
+        1252.6890593326605,
+        425.43862582470604
+      ],
+      "ok": false,
+      "spread": 2.3260363729645883,
+      "valid": 17
+    },
+    "selective": {
+      "ok": false,
+      "xy": [
+        1252.9525670058665,
+        425.22962376672103
+      ]
+    }
+  },
+  "healthy_preserved_max_difference": 0.0
+}

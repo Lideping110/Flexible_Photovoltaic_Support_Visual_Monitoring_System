@@ -1,0 +1,700 @@
+{
+  "success_count": 12,
+  "failure_count": 0,
+  "source_frames": 20400,
+  "target_frame_records": 81600,
+  "paired_valid_points": 81033,
+  "dy_difference_rms_mm": 0.5262834720427991,
+  "ecc_fail_including_missing": 567,
+  "baseline_missing": 0,
+  "baseline_noncontinuous": 327,
+  "baseline_raw_exact_match": true,
+  "baseline_displacement_exact_match": true,
+  "ecc_displacement_exact_match": true,
+  "configuration_parameters_exact_match": true,
+  "protected_hashes_unchanged": true,
+  "protected_file_count": 124,
+  "output_videos_fully_decoded": 84,
+  "output_decoded_frames_including_clips": 76888,
+  "per_video": [
+    {
+      "video": "04：50-06：50.mp4",
+      "frames": 2400,
+      "dy_difference_rms_mm": 0.6551026459037556,
+      "paired_points": 9600,
+      "ecc_fail": 0
+    },
+    {
+      "video": "07：00-09：00.mp4",
+      "frames": 2400,
+      "dy_difference_rms_mm": 0.5776791116050729,
+      "paired_points": 9598,
+      "ecc_fail": 2
+    },
+    {
+      "video": "1：21：00-1：21：30.mp4",
+      "frames": 600,
+      "dy_difference_rms_mm": 0.34815251336418657,
+      "paired_points": 2400,
+      "ecc_fail": 0
+    },
+    {
+      "video": "1：21：50-1：22：50.mp4",
+      "frames": 1200,
+      "dy_difference_rms_mm": 0.4237611704142094,
+      "paired_points": 4800,
+      "ecc_fail": 0
+    },
+    {
+      "video": "42：50-43：50.mp4",
+      "frames": 1200,
+      "dy_difference_rms_mm": 0.5165035462620473,
+      "paired_points": 4237,
+      "ecc_fail": 563
+    },
+    {
+      "video": "44：30-46：30.mp4",
+      "frames": 2400,
+      "dy_difference_rms_mm": 0.641015312485763,
+      "paired_points": 9600,
+      "ecc_fail": 0
+    },
+    {
+      "video": "46：30-47：30.mp4",
+      "frames": 1200,
+      "dy_difference_rms_mm": 0.37851514892426097,
+      "paired_points": 4799,
+      "ecc_fail": 1
+    },
+    {
+      "video": "47：30-49：30.mp4",
+      "frames": 2400,
+      "dy_difference_rms_mm": 0.5033367108417754,
+      "paired_points": 9599,
+      "ecc_fail": 1
+    },
+    {
+      "video": "49：30-50：30.mp4",
+      "frames": 1200,
+      "dy_difference_rms_mm": 0.5420641178968832,
+      "paired_points": 4800,
+      "ecc_fail": 0
+    },
+    {
+      "video": "53：50-54：20.mp4",
+      "frames": 600,
+      "dy_difference_rms_mm": 0.4002244177587125,
+      "paired_points": 2400,
+      "ecc_fail": 0
+    },
+    {
+      "video": "54：30-56：30.mp4",
+      "frames": 2400,
+      "dy_difference_rms_mm": 0.4265426288268033,
+      "paired_points": 9600,
+      "ecc_fail": 0
+    },
+    {
+      "video": "57：00-59：00.mp4",
+      "frames": 2400,
+      "dy_difference_rms_mm": 0.48222747132149263,
+      "paired_points": 9600,
+      "ecc_fail": 0
+    }
+  ],
+  "output_video_validations": [
+    {
+      "path": "04：50-06：50/baseline_vs_candidate_h264.mp4",
+      "decoded_frames": 2400,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "04：50-06：50/main_output/marker/marker_cam_01/marker_cam_01_annotated.mp4",
+      "decoded_frames": 2400,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "04：50-06：50/main_output/vibration/0.0_30.0_original.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "04：50-06：50/main_output/vibration/0.0_30.0_original_h264.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "04：50-06：50/main_output/vibration/30.0_60.0_original.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "04：50-06：50/main_output/vibration/30.0_60.0_original_h264.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "04：50-06：50/main_output/vibration/60.0_90.0_original.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "04：50-06：50/main_output/vibration/60.0_90.0_original_h264.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "04：50-06：50/main_output/vibration/90.0_120.0_original.mp4",
+      "decoded_frames": 600,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "04：50-06：50/main_output/vibration/90.0_120.0_original_h264.mp4",
+      "decoded_frames": 600,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "07：00-09：00/baseline_vs_candidate_h264.mp4",
+      "decoded_frames": 2400,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "07：00-09：00/main_output/marker/marker_cam_01/marker_cam_01_annotated.mp4",
+      "decoded_frames": 2400,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "07：00-09：00/main_output/vibration/0.0_30.0_original.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "07：00-09：00/main_output/vibration/0.0_30.0_original_h264.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "07：00-09：00/main_output/vibration/30.0_60.0_original.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "07：00-09：00/main_output/vibration/30.0_60.0_original_h264.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "07：00-09：00/main_output/vibration/60.0_90.0_original.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "07：00-09：00/main_output/vibration/60.0_90.0_original_h264.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "07：00-09：00/main_output/vibration/90.0_120.0_original.mp4",
+      "decoded_frames": 600,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "07：00-09：00/main_output/vibration/90.0_120.0_original_h264.mp4",
+      "decoded_frames": 600,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "1：21：00-1：21：30/baseline_vs_candidate_h264.mp4",
+      "decoded_frames": 600,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "1：21：00-1：21：30/main_output/marker/marker_cam_01/marker_cam_01_annotated.mp4",
+      "decoded_frames": 600,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "1：21：00-1：21：30/main_output/vibration/0.0_29.9_original.mp4",
+      "decoded_frames": 600,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "1：21：00-1：21：30/main_output/vibration/0.0_29.9_original_h264.mp4",
+      "decoded_frames": 600,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "1：21：50-1：22：50/baseline_vs_candidate_h264.mp4",
+      "decoded_frames": 1200,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "1：21：50-1：22：50/main_output/marker/marker_cam_01/marker_cam_01_annotated.mp4",
+      "decoded_frames": 1200,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "1：21：50-1：22：50/main_output/vibration/0.0_30.0_original.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "1：21：50-1：22：50/main_output/vibration/0.0_30.0_original_h264.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "1：21：50-1：22：50/main_output/vibration/30.0_60.0_original.mp4",
+      "decoded_frames": 600,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "1：21：50-1：22：50/main_output/vibration/30.0_60.0_original_h264.mp4",
+      "decoded_frames": 600,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "42：50-43：50/baseline_vs_candidate_h264.mp4",
+      "decoded_frames": 1200,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "42：50-43：50/main_output/marker/marker_cam_01/marker_cam_01_annotated.mp4",
+      "decoded_frames": 1200,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "42：50-43：50/main_output/vibration/0.0_30.0_original.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "42：50-43：50/main_output/vibration/0.0_30.0_original_h264.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "42：50-43：50/main_output/vibration/30.0_60.0_original.mp4",
+      "decoded_frames": 600,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "42：50-43：50/main_output/vibration/30.0_60.0_original_h264.mp4",
+      "decoded_frames": 600,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "44：30-46：30/baseline_vs_candidate_h264.mp4",
+      "decoded_frames": 2400,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "44：30-46：30/main_output/marker/marker_cam_01/marker_cam_01_annotated.mp4",
+      "decoded_frames": 2400,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "44：30-46：30/main_output/vibration/0.0_30.0_original.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "44：30-46：30/main_output/vibration/0.0_30.0_original_h264.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "44：30-46：30/main_output/vibration/30.0_60.0_original.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "44：30-46：30/main_output/vibration/30.0_60.0_original_h264.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "44：30-46：30/main_output/vibration/60.0_90.0_original.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "44：30-46：30/main_output/vibration/60.0_90.0_original_h264.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "44：30-46：30/main_output/vibration/90.0_120.0_original.mp4",
+      "decoded_frames": 600,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "44：30-46：30/main_output/vibration/90.0_120.0_original_h264.mp4",
+      "decoded_frames": 600,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "46：30-47：30/baseline_vs_candidate_h264.mp4",
+      "decoded_frames": 1200,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "46：30-47：30/main_output/marker/marker_cam_01/marker_cam_01_annotated.mp4",
+      "decoded_frames": 1200,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "46：30-47：30/main_output/vibration/0.0_30.0_original.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "46：30-47：30/main_output/vibration/0.0_30.0_original_h264.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "47：30-49：30/baseline_vs_candidate_h264.mp4",
+      "decoded_frames": 2400,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "47：30-49：30/main_output/marker/marker_cam_01/marker_cam_01_annotated.mp4",
+      "decoded_frames": 2400,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "47：30-49：30/main_output/vibration/0.0_30.0_original.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "47：30-49：30/main_output/vibration/0.0_30.0_original_h264.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "47：30-49：30/main_output/vibration/30.0_60.0_original.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "47：30-49：30/main_output/vibration/30.0_60.0_original_h264.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "47：30-49：30/main_output/vibration/60.0_90.0_original.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "47：30-49：30/main_output/vibration/60.0_90.0_original_h264.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "49：30-50：30/baseline_vs_candidate_h264.mp4",
+      "decoded_frames": 1200,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "49：30-50：30/main_output/marker/marker_cam_01/marker_cam_01_annotated.mp4",
+      "decoded_frames": 1200,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "49：30-50：30/main_output/vibration/0.0_30.0_original.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "49：30-50：30/main_output/vibration/0.0_30.0_original_h264.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "49：30-50：30/main_output/vibration/30.0_60.0_original.mp4",
+      "decoded_frames": 600,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "49：30-50：30/main_output/vibration/30.0_60.0_original_h264.mp4",
+      "decoded_frames": 600,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "53：50-54：20/baseline_vs_candidate_h264.mp4",
+      "decoded_frames": 600,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "53：50-54：20/main_output/marker/marker_cam_01/marker_cam_01_annotated.mp4",
+      "decoded_frames": 600,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "53：50-54：20/main_output/vibration/0.0_29.9_original.mp4",
+      "decoded_frames": 600,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "53：50-54：20/main_output/vibration/0.0_29.9_original_h264.mp4",
+      "decoded_frames": 600,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "54：30-56：30/baseline_vs_candidate_h264.mp4",
+      "decoded_frames": 2400,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "54：30-56：30/main_output/marker/marker_cam_01/marker_cam_01_annotated.mp4",
+      "decoded_frames": 2400,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "54：30-56：30/main_output/vibration/0.0_30.0_original.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "54：30-56：30/main_output/vibration/0.0_30.0_original_h264.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "54：30-56：30/main_output/vibration/30.0_60.0_original.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "54：30-56：30/main_output/vibration/30.0_60.0_original_h264.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "54：30-56：30/main_output/vibration/60.0_90.0_original.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "54：30-56：30/main_output/vibration/60.0_90.0_original_h264.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "57：00-59：00/baseline_vs_candidate_h264.mp4",
+      "decoded_frames": 2400,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "57：00-59：00/main_output/marker/marker_cam_01/marker_cam_01_annotated.mp4",
+      "decoded_frames": 2400,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "57：00-59：00/main_output/vibration/0.0_30.0_original.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "57：00-59：00/main_output/vibration/0.0_30.0_original_h264.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "57：00-59：00/main_output/vibration/30.0_60.0_original.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "57：00-59：00/main_output/vibration/30.0_60.0_original_h264.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "57：00-59：00/main_output/vibration/60.0_90.0_original.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "57：00-59：00/main_output/vibration/60.0_90.0_original_h264.mp4",
+      "decoded_frames": 602,
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080
+    }
+  ],
+  "limitations": [
+    "无真值，RMS仅方法差，不是精度误差",
+    "未修改G2；主链日志保留既有标定采样率告警",
+    "未进行人工视觉验收；模板锚点和成像变化有系统偏差风险"
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "status": "PASS",
+  "conclusion": "本批次01与原有修复后主线的displacement.jsonl字节哈希一致；9600条记录按(frame_id,pid)对齐，全部指定字段完全一致。脚本静态证据确认绿色＋/红色×、ECC失败断线及直接读取真实baseline。",
+  "scope": {
+    "mode": "独立只读核验，仅新增本报告",
+    "main_executed": false,
+    "batch_script_imported_or_executed": false,
+    "production_or_batch_script_modified": false,
+    "other_background_outputs_accessed": false,
+    "script_verification": "静态源码核验，不代表已验证后台视频或曲线实际成品"
+  },
+  "inputs": [
+    {
+      "role": "本批次01",
+      "path": "D:/Flexible_Photovoltaic_Support_Visual_Monitoring_System/output/batch_baseline_ecc_20261203_185123/01/main_output/marker/marker_cam_01/displacement.jsonl",
+      "sha256": "27bab739fa09998419eea6ad6133f3e51d6a3144ad14b873b48a69b4097b8206",
+      "bytes": 3658803,
+      "physical_lines": 9600,
+      "records": 9600,
+      "unique_frame_id_pid_keys": 9600,
+      "duplicate_keys": 0,
+      "stable_during_read": true,
+      "metadata_unchanged_at_end_of_check": true
+    },
+    {
+      "role": "原有修复后主线",
+      "path": "D:/Flexible_Photovoltaic_Support_Visual_Monitoring_System/output/marker/marker_cam_01/displacement.jsonl",
+      "sha256": "27bab739fa09998419eea6ad6133f3e51d6a3144ad14b873b48a69b4097b8206",
+      "bytes": 3658803,
+      "physical_lines": 9600,
+      "records": 9600,
+      "unique_frame_id_pid_keys": 9600,
+      "duplicate_keys": 0,
+      "stable_during_read": true,
+      "metadata_unchanged_at_end_of_check": true
+    }
+  ],
+  "comparison": {
+    "key_fields": ["frame_id", "pid"],
+    "comparison_rule": "按键精确对齐；字段必须存在、JSON解析后的类型相同且值精确相等，无浮点容差",
+    "sha256_equal": true,
+    "key_order_equal": true,
+    "common_keys": 9600,
+    "only_batch_keys": 0,
+    "only_original_keys": 0,
+    "field_equal_counts": {
+      "box": 9600,
+      "cx": 9600,
+      "cy": 9600,
+      "continuous": 9600,
+      "mm_per_px": 9600,
+      "cum_dy_mm": 9600,
+      "raw_track_id": 9600
+    },
+    "total_field_comparisons": 67200,
+    "total_equal_fields": 67200,
+    "all_selected_fields_equal_records": 9600,
+    "mismatched_record_count": 0,
+    "mismatch_examples": []
+  },
+  "observed_baseline_schema": {
+    "identical_in_both_files": true,
+    "keys": ["box", "conf", "continuous", "cum_dx_mm", "cum_dy_mm", "cx", "cy", "dx_px", "dy_px", "frame_id", "lambda_min", "mm_per_px", "pid", "raw_track_id", "ts"],
+    "field_types_each_file": {
+      "frame_id": {"int": 9600},
+      "pid": {"str": 9600},
+      "box": {"list": 9600},
+      "cx": {"float": 9600},
+      "cy": {"float": 9600},
+      "continuous": {"bool": 9600},
+      "mm_per_px": {"float": 9600},
+      "cum_dy_mm": {"float": 9600},
+      "raw_track_id": {"int": 9600}
+    }
+  },
+  "batch_script_static_evidence": {
+    "path": "D:/Flexible_Photovoltaic_Support_Visual_Monitoring_System/.video_split_tmp/batch_baseline_ecc_1203.py",
+    "sha256": "9a8e4ca35723effd6293a13669846e6916e9db17e1b6ee9796f164a23c80bf67",
+    "legend_green_plus_red_cross": {
+      "confirmed": true,
+      "line_references": ["180", "183", "189-190", "197", "230"],
+      "evidence": "baseline使用BGR(0,180,0)及cv2.MARKER_CROSS；ECC使用BGR(0,0,255)及cv2.MARKER_TILTED_CROSS；视频图例明确baseline GREEN + | ECC RED x。"
+    },
+    "ecc_failed_breaks_curve": {
+      "confirmed": true,
+      "line_references": ["168", "175-178", "206-210"],
+      "evidence": "ecc_dy_mm初始化为None，仅passed且mm_per_px有效时赋值；绘图将None转为np.nan，故失败/缺失帧不连线，并用红色竖线标识失败。未见填充或插值。",
+      "qualification": "ECC即使失败，只要xy存在，视频仍画红色×并标FAIL；断开指位移曲线，不表示失败帧一定不画定位标记。"
+    },
+    "real_baseline_direct_read": {
+      "confirmed": true,
+      "line_references": ["143-150", "167-170", "177-178", "263-270"],
+      "evidence": "process直接读取本段out/main_output/marker/marker_cam_01/displacement.jsonl，以(frame_id,pid)构建lookup且拒绝重复键；baseline_raw保留原始记录，baseline_dy_mm仅以原始cum_dy_mm减去该pid首个有效值归零。ECC使用该条真实baseline的mm_per_px。批处理源码在process前调用生产main并检查退出码及.rec_done；本次核验未执行这些逻辑。"
+    },
+    "per_frame_output_schema": {
+      "line_references": ["168-178", "192", "206", "209"],
+      "always_initialized_fields": ["frame_id", "time_s", "pid", "baseline_raw", "baseline_dy_mm", "ecc_dy_mm", "ecc"],
+      "baseline_raw": "原始displacement记录或null",
+      "baseline_dy_mm": "原始cum_dy_mm相对首个有效值归零，缺失或无效时null",
+      "ecc_dy_mm": "仅ECC质量门通过且尺度有效时产生，否则null",
+      "ecc": "初始化含ok和reason，执行配准后包含配准及外观质量字段",
+      "conditional_fields": {"box_seed": "有baseline、固定参考且达到参考首帧时加入"},
+      "metrics_evidence_fields": ["frames", "baseline_missing", "baseline_noncontinuous", "ecc_pass", "ecc_fail_including_missing", "paired_valid", "dy_difference_rms_mm", "dy_difference_abs_max_mm", "mm_per_px_values"]
+    }
+  }
+}

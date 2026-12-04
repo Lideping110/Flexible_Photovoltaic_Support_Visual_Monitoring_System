@@ -1,0 +1,20 @@
+{
+  "output_dir": "d:\\Flexible_Photovoltaic_Support_Visual_Monitoring_System\\output\\main_continuous_smoke_20261204_091530_661342",
+  "video": "d:\\Flexible_Photovoltaic_Support_Visual_Monitoring_System\\babiao\\1202\\1：21：00-1：21：30.mp4",
+  "fps": 20.0,
+  "source_frame_count": 600.0,
+  "source_duration_s": 30.0,
+  "command": [
+    "D:\\Flexible_Photovoltaic_Support_Visual_Monitoring_System\\.venv\\Scripts\\python.exe",
+    "-B",
+    "d:\\Flexible_Photovoltaic_Support_Visual_Monitoring_System\\main.py",
+    "--config",
+    "d:\\Flexible_Photovoltaic_Support_Visual_Monitoring_System\\output\\main_continuous_smoke_20261204_091530_661342\\config.yaml",
+    "--refresh-init",
+    "--no-dashboard"
+  ],
+  "device": "intel:gpu",
+  "start": "2026-12-04T09:15:30.719844",
+  "returncode": 0,
+  "end": "2026-12-04T09:16:21.291188"
+}

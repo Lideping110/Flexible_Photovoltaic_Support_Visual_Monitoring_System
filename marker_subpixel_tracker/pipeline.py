@@ -12,7 +12,8 @@ from .detector import crop_box
 from .features import detect_marker_center, predict_anchor
 
 
-def localize_one(frame, box, cfg, prev_center=None, prev_box=None):
+def localize_one(frame, box, cfg, prev_center=None, prev_box=None,
+                recapture=False):
     """Locate the marker center inside one detection box (full-frame coords).
 
     Replicates the per-frame body of ``main.py`` exactly: crop ROI (no expand)
@@ -20,9 +21,18 @@ def localize_one(frame, box, cfg, prev_center=None, prev_box=None):
     target has a previous measurement, else ROI center) -> detect_marker_center
     (lambda_min peak within the anchor window + cornerSubPix refinement).
 
+    ``recapture`` is True when the caller's anchor state is NOT from the
+    immediately preceding frame (i.e. last frame produced no continuous
+    measurement).  In that state the residual limit is widened by
+    ``recapture_factor`` (default 1.5) so a recovered good candidate is not
+    rejected by the same 3px dead threshold that caused the 2026-12-03
+    32-frame lock: a polluted anchor + hard 3px gate kept refusing the
+    correct candidate until noise happened to drop the residual below 3px.
+
     Returns ``(center, lambda_min, continuous)`` where ``center`` is in FULL
     FRAME coordinates (None when lost), ``lambda_min`` the selected response,
-    and ``continuous`` True only for an anchor-window-selected peak.
+    and ``continuous`` True only for an anchor-window-selected peak with
+    consistent subpixel refinement.
     """
     box = np.asarray(box, dtype=np.float32)
     roi, (ox, oy) = crop_box(frame, box)
@@ -62,6 +72,13 @@ def localize_one(frame, box, cfg, prev_center=None, prev_box=None):
     if predicted_global is not None:
         residual = float(np.hypot(center_global[0] - predicted_global[0],
                                   center_global[1] - predicted_global[1]))
-        if residual > max_jump:
+        limit = max_jump
+        if recapture:
+            # 重捕获滞回：上一帧不是连续测量（锚点状态过期）时放宽门槛。
+            # 进入降级态用原阈值，退出降级态用放宽阈值，避免"锚点被污染 +
+            # 3px 死阈值"把已恢复的正确候选长期拒收（锁偏只能靠噪声碰运
+            # 气跌破阈值才被动恢复）。
+            limit *= float(cfg.get("recapture_factor", 1.5))
+        if residual > limit:
             return predicted_global, lambda_min, False
     return center_global, lambda_min, continuous

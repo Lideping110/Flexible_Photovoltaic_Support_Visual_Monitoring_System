@@ -144,8 +144,11 @@ uv run python dashboard.py --config config.yaml --port 8023
 
 ```bash
 uv run python dashboard.py --config config.yaml --port 8023   # 先起大屏
-node tools/frontend_probe.js                                  # 再跑探针
+node tools/frontend_probe.js                                  # 再跑探针（脚本已移出仓库，见下注）
 ```
+
+> 注：`tools/` 目录已于 2026-11-27 移出仓库。需要跑探针时先恢复：
+> `git checkout c39a2dd -- tools/`（该提交含 frontend_probe.js 与全部回归测试）。
 
 探针从运行中的大屏拉首页 HTML，抽出内嵌的真实脚本，在最小 DOM 沙箱里执行，打印各时刻的窗口范围、曲线点数、**频谱门限与频谱图实际画了什么**、分析表数值。它还会**模拟真实 DOM 事件**（`addEventListener` 挂上的 `timeupdate` / `pause` / `ended` 由 `fire()` 触发，并带上 `duration`），因此能直接复现"末尾被节流吞掉"这类只在事件序列里才暴露的问题。
 

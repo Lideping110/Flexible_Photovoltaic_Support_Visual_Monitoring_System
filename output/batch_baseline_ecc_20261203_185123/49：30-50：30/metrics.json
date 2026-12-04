@@ -1,0 +1,106 @@
+{
+  "video": "49：30-50：30.mp4",
+  "status": "ok",
+  "source": {
+    "fps": 20.0,
+    "width": 1920,
+    "height": 1080,
+    "metadata_frames": 1200,
+    "decoded_frames": 1200
+  },
+  "baseline_rows": 4800,
+  "baseline_sha256": "8cb476fe88712730ecdea0d7f13549f5b4ff3469bf0503b9f35bc37f38263015",
+  "baseline_unique_frames": 1200,
+  "targets": {
+    "M1": {
+      "frames": 1200,
+      "baseline_missing": 0,
+      "baseline_noncontinuous": 8,
+      "ecc_pass": 1200,
+      "ecc_fail_including_missing": 0,
+      "paired_valid": 1200,
+      "dy_difference_rms_mm": 0.5603861754058501,
+      "dy_difference_abs_max_mm": 7.665306197797916,
+      "mm_per_px_values": [
+        2.962085120625104
+      ]
+    },
+    "M2": {
+      "frames": 1200,
+      "baseline_missing": 0,
+      "baseline_noncontinuous": 0,
+      "ecc_pass": 1200,
+      "ecc_fail_including_missing": 0,
+      "paired_valid": 1200,
+      "dy_difference_rms_mm": 0.722408845524506,
+      "dy_difference_abs_max_mm": 1.9784550510380436,
+      "mm_per_px_values": [
+        2.7114966676737824
+      ]
+    },
+    "M3": {
+      "frames": 1200,
+      "baseline_missing": 0,
+      "baseline_noncontinuous": 6,
+      "ecc_pass": 1200,
+      "ecc_fail_including_missing": 0,
+      "paired_valid": 1200,
+      "dy_difference_rms_mm": 0.3358174860637999,
+      "dy_difference_abs_max_mm": 4.787091408201141,
+      "mm_per_px_values": [
+        2.729257687385554
+      ]
+    },
+    "M4": {
+      "frames": 1200,
+      "baseline_missing": 0,
+      "baseline_noncontinuous": 0,
+      "ecc_pass": 1200,
+      "ecc_fail_including_missing": 0,
+      "paired_valid": 1200,
+      "dy_difference_rms_mm": 0.4760813397110291,
+      "dy_difference_abs_max_mm": 1.3450946985159744,
+      "mm_per_px_values": [
+        2.8801842305342773
+      ]
+    }
+  },
+  "ecc_fail_count": 0,
+  "validation": {
+    "fps": 20.0,
+    "width": 1920,
+    "height": 1080,
+    "metadata_frames": 1200,
+    "decoded_frames": 1200,
+    "ffprobe": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1920,
+          "height": 1080,
+          "pix_fmt": "yuv420p",
+          "r_frame_rate": "20/1",
+          "nb_frames": "1200"
+        }
+      ]
+    },
+    "faststart": true,
+    "frame_count_matches": true,
+    "source": {
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080,
+      "metadata_frames": 1200,
+      "decoded_frames": 1200
+    },
+    "main_annotated": {
+      "fps": 20.0,
+      "width": 1920,
+      "height": 1080,
+      "metadata_frames": 1200,
+      "decoded_frames": 1200
+    }
+  }
+}

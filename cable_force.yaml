@@ -1,0 +1,202 @@
+# =============================================================================
+# 柔性光伏支架 · 索力计算参数（独立配置文件）
+# =============================================================================
+# 说明
+#   1) 本文件与 config.yaml 完全分离，当前不被 main.py / dashboard.py 读取，
+#      改这里不会影响任何运行行为；后续接入绝对索力计算时才会被加载。
+#   2) 所有 null 字段表示「待填」。注释里给的是单位与示例值，示例不要当真值用。
+#   3) 填写顺序：
+#        ① structure  —— 先定拓扑与跨距（决定公式里的 L 和 μ 的分摊方式）
+#        ② cable      —— 每根索的规格（自重、截面积、弹模、预张力）
+#        ③ loads      —— 质量清单（组件 / 檩条 / 夹具 / 线缆）
+#        ④ derived    —— μ_eff 与 EI（可手填，也可由 ②③ 算出后回填）
+#        ⑤ calibration—— 有一次实测张力就填这里，反算的 μ_eff 优先于理论值
+#        ⑥ calc/output—— 修正项开关与输出/告警阈值
+#
+#   核心关系：T = 4·μ·L²·f₁²      T∝μ 一次方、L 二次方、f₁ 二次方
+#   误差传递：ΔT/T ≈ Δμ/μ + 2·ΔL/L + 2·Δf/f
+#
+#   注意：f₁ 必须是该索「一阶同向竖向弯曲」频率，不是功率谱峰值；
+#         双排索的反向（相对/扭转）模态频率高但基本不反映索力，禁止代入。
+# =============================================================================
+
+schema_version: "cable_force/v1"
+
+# 总开关：false = 仅存档参数，不参与任何计算与告警
+enabled: false
+
+
+# -----------------------------------------------------------------------------
+# 单位声明（本文件内所有数值都按此解释，不做隐式换算）
+# -----------------------------------------------------------------------------
+units:
+  length: m
+  mass: kg
+  mass_per_length: kg/m
+  force: kN
+  frequency: Hz
+  angle: deg
+  temperature: degC
+  modulus: MPa
+  area: mm2
+
+
+# -----------------------------------------------------------------------------
+# 基本信息（可追溯用）
+# -----------------------------------------------------------------------------
+meta:
+  project: null                 # 例 "新恒源柔性光伏支架（双排索）"
+  drawing_no: null              # 图纸/设计文件编号
+  filled_by: null               # 填写人
+  filled_at: null               # 填写日期 YYYY-MM-DD
+  note: null                    # 其他说明
+
+
+# -----------------------------------------------------------------------------
+# 结构拓扑与跨距
+# -----------------------------------------------------------------------------
+structure:
+  # 拓扑类型：
+  #   double_row_parallel          两排平行承重索，各排独立承担自己那排组件
+  #   double_row_shared_purlin     两排索通过檩条共同托同一片组件（按支承反力分摊）
+  #   bearing_plus_stabilizer      承重索 + 稳定索（上下弦），稳定索只受预张力
+  topology: double_row_parallel
+
+  # μ 的分摊方式（必须与 topology 一致）：
+  #   per_row                    每根索算自己那排的组件+檩条，不要除以索根数
+  #   shared_by_reaction         两索共担，等间距时近似各 50%
+  #   full_on_bearing            组件质量全部记在承重索，稳定索只算自重
+  load_sharing: per_row
+
+  cable_gap_B: null             # 索间距，m。两索共担同一片组件时必填；各排独立可空
+  incline_deg: null             # 索倾角，deg（重力分量影响垂度，水平索填 0）
+  boundary: pinned              # 端部边界：pinned 铰支 | fixed 固结 | mixed 一端铰一端固
+  boundary_note: null           # 锚具形式/花篮螺栓/节点刚度等补充说明
+
+  # 逐跨参数：多跨连续时必须逐跨列出，端跨与中跨边界不同
+  spans:
+    - id: S1
+      type: interior            # interior 中跨 | end 端跨
+      L: null                   # 计算长度，m（锚固点或立柱间距，例 21.9）
+      note: null
+    # - id: S2
+    #   type: end
+    #   L: null
+    #   note: null
+
+
+# -----------------------------------------------------------------------------
+# 索规格（每根索一条，两根都要列）
+# -----------------------------------------------------------------------------
+cable:
+  - id: CA
+    role: load_bearing          # load_bearing 承重索 | stabilizer 稳定索
+    diameter_mm: null           # 公称直径，mm
+    construction: null          # 结构：1x7 | 6x19 | 8x19 | closed 封闭索 | 其他
+    area_mm2: null              # 金属截面积，mm2（规格书值，非外接圆面积）
+    E_MPa: 195000               # 弹性模量，MPa（钢绞线常用 1.95e5）
+    mass_per_m: null            # 索自重线密度，kg/m（规格书值；钢绞线实际为 7850×A×0.75~0.85）
+    pretension_kN: null         # 设计/初始预张力，kN
+    damper: null                # 阻尼器/减振器说明（有则填，会影响频率）
+
+  - id: CB
+    role: load_bearing
+    diameter_mm: null
+    construction: null
+    area_mm2: null
+    E_MPa: 195000
+    mass_per_m: null
+    pretension_kN: null
+    damper: null
+
+
+# -----------------------------------------------------------------------------
+# 质量清单（用于算 μ_eff）
+#   μ_eff = ρ_cable + (m_module + m_purlin + m_clamp + m_tray + m_misc) / L
+#   只统计「与索同步振动」的质量：立柱、基础、独立支架不计
+# -----------------------------------------------------------------------------
+loads:
+  module:
+    model: null                 # 组件型号
+    mass_kg: null               # 单块质量，kg（含边框玻璃，不是电池片）
+    length_m: null              # 单块长边，m
+    width_m: null               # 单块短边，m
+  module_count_per_cable: null  # 该根索承担（托住）的组件块数；共用时按反力比例折半
+
+  purlin_mass_per_m: null       # 檩条线密度，kg/m
+  clamp_count_per_m: null       # 夹具数量密度，个/m
+  clamp_mass_kg: null           # 单个夹具质量，kg
+  cable_clamp_count_per_m: null # 索夹数量密度，个/m
+  cable_clamp_mass_kg: null     # 单个索夹质量，kg
+  cable_tray_mass_per_m: null   # 线缆/桥架线密度，kg/m
+  misc_mass_per_m: null         # 其他附件线密度，kg/m
+
+  # 静载附加（长期监测建议只在同工况下比较；开启后计入 μ）
+  include_snow: false
+  snow_mass_per_m: null         # 积雪折算线密度，kg/m
+  include_dust: false
+  dust_mass_per_m: null         # 积灰折算线密度，kg/m
+
+
+# -----------------------------------------------------------------------------
+# 派生量（可手填，也可由②③算出后回填；标定反算值优先）
+# -----------------------------------------------------------------------------
+derived:
+  mu_eff_kg_per_m: null         # 有效线密度，kg/m —— 索力计算的唯一质量口径
+  mu_eff_source: null           # theory 理论汇总 | calibration 张拉反算 | manual 手填
+
+  EI_Nm2: null                  # 抗弯刚度 N·m²（= E×A，注意单位：MPa·mm² → N）
+  include_bending: false        # 是否启用抗弯修正 √(1+n²π²EI/(TL²))；短跨或看高阶时开
+
+  sag_m: null                   # 跨中垂度，m（现场量）
+  sag_ratio: null               # 垂跨比 d/L；>0.125 时弦公式失效，必须做垂度修正
+  include_sag: false            # 是否启用垂度修正
+
+  temperature_c: null           # 标定或测量时的环境温度，degC
+  temperature_ref_c: null       # 参考温度（索力归算基准）
+
+
+# -----------------------------------------------------------------------------
+# 张拉标定锚点（有实测张力时填这里，反算 μ_eff 最可靠）
+#   μ_eff = T_measured / (4 · L² · f₁²)
+#   反算值会自动吸收质量分摊比例、附件质量、边界柔度、垂度的一阶影响
+# -----------------------------------------------------------------------------
+calibration:
+  measured_T_kN: null           # 实测索力（千斤顶/压力传感器/油压表换算）
+  measured_f1_hz: null          # 同一时刻该索的一阶同向竖弯频率，Hz
+  span_id: null                 # 对应 structure.spans 里的 id（如 S1）
+  cable_id: null                # 对应 cable 里的 id（如 CA）
+  measured_at: null             # 测量日期时间
+  instrument: null              # 测力设备与量程
+  note: null
+
+  mu_eff_backcalc: null         # 由上面三个值反算的 μ_eff，kg/m（填写后回填 derived）
+  pretension_reduction: null    # 实测/设计 预张力折减比，例 0.83
+
+
+# -----------------------------------------------------------------------------
+# 计算与输出控制
+# -----------------------------------------------------------------------------
+calc:
+  formula: string              # string 弦振动（默认） | beam_tension 张力梁 | sagged_cable 垂度索
+  f1_mode: same_phase_bending  # 频率口径：必须是一阶同向竖弯；禁止用谱峰最大值
+  harmonic_check: true         # 用 f₂/f₁≈2 交叉校核是否为弯曲模态
+  harmonic_tolerance: 0.15     # 谐波比容差，|f₂/f₁-2| ≤ 该值才认可
+
+output:
+  report_absolute_force: false # true = 输出 kN（而非相对指数 cable_force_idx）
+  force_unit: kN
+  warn_below_kN: null          # 低于该值告警（索力松弛/失张）
+  warn_above_kN: null          # 高于该值告警（过张/雪载异常）
+  min_valid_mu_eff: 1.0        # μ_eff 低于此值视为未填或口径错误（只算索自重的典型错误）
+  require_calibration: true    # true = 没有张拉标定就不输出绝对索力，只出相对指数
+
+
+# -----------------------------------------------------------------------------
+# 合理性校核（防止量纲/口径错误静默通过）
+# -----------------------------------------------------------------------------
+sanity:
+  expected_force_kN: null       # 设计索力，kN
+  force_tolerance_pct: 25       # 计算值与设计值偏差超过该百分比时标记「口径可疑」
+  max_force_ratio_to_pretension: 2.0   # 计算索力 / 预张力 超过该倍数判为不合理
+  mu_ratio_to_cable_self: [3, 40]      # μ_eff / 索自重大致应落在该区间（典型 10~20 倍）

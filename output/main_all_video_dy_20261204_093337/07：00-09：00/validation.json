@@ -1,0 +1,22 @@
+{
+  "video": "07：00-09：00.mp4",
+  "folder": "07：00-09：00",
+  "source_frames": 2400,
+  "fps": 20.0,
+  "displacement_rows": 9600,
+  "missing_count": 0,
+  "extra_count": 0,
+  "nonfinite_count": 0,
+  "source_counts": {
+    "baseline_initial": 4,
+    "ecc_fixed": 9594,
+    "ecc_ncc": 2
+  },
+  "quality_counts": {
+    "reliable": 9600
+  },
+  "passed": true,
+  "missing": [],
+  "extra": [],
+  "nonfinite": []
+}

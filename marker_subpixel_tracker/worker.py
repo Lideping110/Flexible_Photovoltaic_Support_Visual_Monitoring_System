@@ -15,6 +15,7 @@
 import time
 from pathlib import Path
 
+import cv2
 import numpy as np
 
 from utils.common import (SENTINEL, get_any, log, now_ts, put_blocking,
@@ -24,6 +25,18 @@ from utils.persist import (atomic_write_json, build_init_state, init_paths,
                            load_json, save_anchor_frame)
 
 from .identity import MarkerTrackRegistry
+
+
+def _json_value(value):
+    if isinstance(value, np.ndarray):
+        return _json_value(value.tolist())
+    if isinstance(value, np.generic):
+        return value.item()
+    if isinstance(value, dict):
+        return {key: _json_value(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_value(item) for item in value]
+    return value
 
 
 class MarkerCameraSession:
@@ -44,7 +57,7 @@ class MarkerCameraSession:
         self.refresh_init = refresh_init
         self.persist_flag = bool(runtime["init"]["persist"])
 
-        init_dir, self.state_path, self.frame_path = init_paths(
+        self.init_dir, self.state_path, self.frame_path = init_paths(
             runtime["output_dir"], "marker", self.cam_id)
         self.tracker = make_byte_tracker(
             model_cfg.get("tracker", "bytetrack.yaml"))
@@ -54,6 +67,9 @@ class MarkerCameraSession:
             release_after_s=anchor_cfg["release_after_s"],
             relock_max_px=anchor_cfg.get("relock_max_px", 200.0))
         self.multi = MultiTargetTracker(max_age=30)
+        self.localizer = None
+        self.last_outputs = {}
+        self.output_previous = {}
         # pid -> {"tried", "diams", "mm_per_px", "ready", "ref"}
         self.calib = {}
         self.init_done = False
@@ -189,6 +205,7 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
     """靶标分支推理进程入口。"""
     from .features import measure_outer_diameter_px
     from .pipeline import localize_one
+    from .continuous_localization import ContinuousLocalizer
 
     tag = "marker-inf"
     model_cfg = cfg["models"]["marker_det"]
@@ -226,6 +243,43 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
             cam, model_cfg, anchor_cfg, runtime, refresh_init, result_q, tag)
         for cam in cameras
     }
+
+    for session in sessions.values():
+        session.localizer = ContinuousLocalizer(loc_cfg.get("ecc", {}))
+        session.localizer.attach_init(session.init_dir, session.cam_id)
+        if session.localizer.enabled:
+            # fixed 依赖同一套稳定 pid，ECC 启用时身份初始化必须一起恢复。
+            session.persist_flag = True
+
+    def emit(session, msg, record, frame_pids, frame_records):
+        pid = record["pid"]
+        previous = session.output_previous.get(pid)
+        record["dx_px"] = record["dy_px"] = None
+        if (previous is not None
+                and previous["frame_id"] + 1 == record["frame_id"]
+                and previous.get("measurement_valid")
+                and record.get("measurement_valid")
+                and previous.get("raw_track_id") == record.get("raw_track_id")
+                and previous.get("cx") is not None
+                and record.get("cx") is not None):
+            record["dx_px"] = float(record["cx"] - previous["cx"])
+            record["dy_px"] = float(record["cy"] - previous["cy"])
+        record = _json_value(record)
+        session.output_previous[pid] = record.copy()
+        session.last_outputs[pid] = record.copy()
+        put_blocking(result_q, {
+            "branch": "marker", "kind": "displacement",
+            "cam_id": session.cam_id, "ts": float(msg["ts"]), "data": record,
+        })
+        frame_pids.append(pid)
+        frame_records.append(record)
+        if spectrum_q is not None and record.get("cum_dx_mm") is not None:
+            put_backpressure(spectrum_q, {
+                **record,
+                "cam_id": session.cam_id, "t": float(msg["ts"]),
+                "dx_mm": record["cum_dx_mm"], "dy_mm": record["cum_dy_mm"],
+                "dx_px": record["cum_dx_px"], "dy_px": record["cum_dy_px"],
+            }, stop_event)
 
     online = {c["id"] for c in cameras}
     queues = [(c["id"], frame_queues[c["id"]]) for c in cameras]
@@ -333,12 +387,21 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                 try:
                     results = engine.predict(frames)
                 except Exception as exc:  # noqa: BLE001
-                    log(tag, f"{cam_id} 前向失败，丢弃本批: {exc}")
-                    continue
+                    log(tag, f"{cam_id} 前向失败，本批输出保持值: {exc}")
+                    results = [None] * len(frames)
                 if not isinstance(results, list):
                     results = [results]
+                if len(results) < len(frames):
+                    log(tag, f"{cam_id} 推理结果不足，缺失帧输出保持值")
+                    results.extend([None] * (len(frames) - len(results)))
                 for msg, frame, result in zip(msgs, frames, results):
-                    dets = tracker_update(session.tracker, result, frame)
+                    dets = []
+                    if result is not None:
+                        try:
+                            dets = tracker_update(session.tracker, result, frame)
+                        except Exception as exc:
+                            log(tag, f"{cam_id} 跟踪更新失败，本帧输出保持值: {exc}")
+                    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
                     session.handle_init(dets, msg["ts"])
                     # 复制一份帧用于绘制/发布，避免污染首帧存档（persist_init 用原帧）
                     _disp = frame.copy()
@@ -350,13 +413,30 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
 
                     for det in dets:
                         pid = mapping.get(det["id"])
-                        if pid is None:
+                        if pid is None or pid in frame_pids:
                             continue
                         prev = session.multi.previous(pid)
                         prev_center = prev[0] if prev else None
                         prev_box = prev[1] if prev else None
-                        center, lm, continuous = localize_one(
-                            frame, det["box"], loc_cfg, prev_center, prev_box)
+                        # 上一帧不是连续测量 -> 本帧处于重捕获态，localize_one
+                        # 放宽残差门槛（滞回），防 3px 死阈值长期拒收正确候选。
+                        recapture = prev is not None and not session.multi.is_fresh(
+                            pid, int(msg["frame_id"]))
+                        baseline_center, lm, baseline_continuous = localize_one(
+                            frame, det["box"], loc_cfg, prev_center, prev_box,
+                            recapture)
+                        # baseline 状态只接受自身可靠结果，不能被 ECC 或保持值污染。
+                        if baseline_center is not None and baseline_continuous:
+                            session.multi.record(pid, baseline_center, np.asarray(
+                                det["box"], dtype=np.float32), msg["frame_id"])
+                        localized = session.localizer.resolve(
+                            pid, gray, det["box"], baseline_center,
+                            baseline_continuous, int(msg["frame_id"]), det["id"])
+                        center = localized.get("center")
+                        if center is not None:
+                            center = np.asarray(center, dtype=np.float64)
+                        measurement_valid = bool(localized.get("measurement_valid", False))
+                        continuous = bool(localized.get("continuous", False) and measurement_valid)
 
                         # ---- mm/px 标定（首帧自标定，或从 init 恢复）----
                         cal = session.calib.setdefault(pid, {
@@ -376,21 +456,15 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                                 log(tag, f"{cam_id} {pid} mm/px="
                                          f"{cal['mm_per_px']:.6f}")
 
-                        dx = dy = None
-                        if (center is not None
-                                and session.multi.delta_ok(pid, continuous, msg["frame_id"])):
-                            dx, dy = map(float, center - prev_center)
-
+                        if center is not None and measurement_valid and cal["ref"] is None:
+                            cal["ref"] = center.copy()
+                        cum_dx_px = cum_dy_px = None
                         cum_dx = cum_dy = None
-                        if center is not None and cal["ready"] and cal["mm_per_px"]:
-                            if cal["ref"] is None:
-                                cal["ref"] = center.copy()
-                            cum_dx = float((center[0] - cal["ref"][0]) * cal["mm_per_px"])
-                            cum_dy = float((center[1] - cal["ref"][1]) * cal["mm_per_px"])
-
-                        if center is not None:
-                            session.multi.record(pid, center, np.asarray(
-                                det["box"], dtype=np.float32), msg["frame_id"])
+                        if center is not None and cal["ref"] is not None:
+                            cum_dx_px, cum_dy_px = map(float, center - cal["ref"])
+                            if cal["ready"] and cal["mm_per_px"] is not None:
+                                cum_dx = cum_dx_px * cal["mm_per_px"]
+                                cum_dy = cum_dy_px * cal["mm_per_px"]
 
                         record = {
                             "frame_id": int(msg["frame_id"]),
@@ -399,39 +473,46 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                             "conf": float(det["conf"]),
                             "cx": to_float(center[0]) if center is not None else None,
                             "cy": to_float(center[1]) if center is not None else None,
-                            "dx_px": to_float(dx), "dy_px": to_float(dy),
+                            "dx_px": None, "dy_px": None,
+                            "detected": True,
+                            "baseline_cx": (to_float(baseline_center[0])
+                                            if baseline_center is not None else None),
+                            "baseline_cy": (to_float(baseline_center[1])
+                                            if baseline_center is not None else None),
+                            "baseline_continuous": bool(baseline_continuous),
+                            "baseline_lambda_min": to_float(lm),
+                            "cum_dx_px": cum_dx_px, "cum_dy_px": cum_dy_px,
                             "continuous": bool(continuous),
                             "lambda_min": to_float(lm),
                             "cum_dx_mm": to_float(cum_dx), "cum_dy_mm": to_float(cum_dy),
                             "mm_per_px": to_float(cal["mm_per_px"]),
                             "box": [float(v) for v in det["box"]],
                         }
-                        put_blocking(result_q, {
-                            "branch": "marker", "kind": "displacement",
-                            "cam_id": cam_id, "ts": float(msg["ts"]), "data": record,
-                        })
-                        frame_pids.append(pid)
-                        frame_records.append(record)
-                        if cum_dx is not None:
-                            # 同一队列承载 EOF 控制消息，不能通过丢旧策略将其冲掉。
-                            # 元数据随样本整份透传（禁止白名单遗漏）：
-                            # px 用于相机级本底判定（mm 换算会因各靶标 mm_per_px
-                            # 不同而把本底拉开 1.4x）；frame_id/raw_track_id/
-                            # continuous 供 spectrum 的丢帧率门与 ID 连续性门使用。
-                            put_backpressure(spectrum_q, {
-                                "cam_id": cam_id, "pid": pid,
-                                "t": float(msg["ts"]),
-                                "dx_mm": cum_dx, "dy_mm": cum_dy,
-                                "dx_px": float(center[0] - cal["ref"][0]),
-                                "dy_px": float(center[1] - cal["ref"][1]),
-                                "mm_per_px": float(cal["mm_per_px"]),
-                                "frame_id": int(msg["frame_id"]),
-                                "raw_track_id": int(det["id"]),
-                                "continuous": bool(continuous),
-                            }, stop_event)
+                        record.update({key: value for key, value in localized.items()
+                                       if key != "center"})
+                        record["measurement_valid"] = measurement_valid
+                        record["continuous"] = continuous
+                        emit(session, msg, record, frame_pids, frame_records)
 
-                    # 发布本帧实际输出的目标集合；空集合也有意义，Recorder
-                    # 可据此清掉已经离开画面的旧目标。
+                    # 只保持已有实际输出，不伪造检测，也不向身份注册器提交伪框。
+                    for pid, previous in list(session.last_outputs.items()):
+                        if pid in frame_pids:
+                            continue
+                        held = session.localizer.hold(pid, int(msg["frame_id"]))
+                        record = previous.copy()
+                        record.update({key: value for key, value in held.items()
+                                       if key != "center"})
+                        record.update({
+                            "frame_id": int(msg["frame_id"]), "ts": float(msg["ts"]),
+                            "conf": 0.0, "detected": False,
+                            "measurement_valid": False, "continuous": False,
+                            "baseline_cx": None, "baseline_cy": None,
+                            "baseline_continuous": False, "baseline_lambda_min": None,
+                            "lambda_min": None,
+                        })
+                        emit(session, msg, record, frame_pids, frame_records)
+
+                    # 快照包含保持目标，避免缺检测时清掉最后可靠输出。
                     put_blocking(result_q, {
                         "branch": "marker", "kind": "frame_snapshot",
                         "cam_id": cam_id, "ts": float(msg["ts"]),

@@ -1,0 +1,77 @@
+Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'D:\Flexible_Photovoltaic_Support_Visual_Monitoring_System\output\localization_comparison_1203\annotated_intermediate.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2mp41
+    encoder         : Lavf61.7.100
+  Duration: 00:02:00.00, start: 0.000000, bitrate: 15398 kb/s
+  Stream #0:0[0x1](und): Video: mpeg4 (Simple Profile) (mp4v / 0x7634706D), yuv420p, 1920x1080 [SAR 1:1 DAR 16:9], 15397 kb/s, 20 fps, 20 tbr, 10240 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+Stream mapping:
+  Stream #0:0 -> #0:0 (mpeg4 (native) -> h264 (libx264))
+[libx264 @ 00000169a0e35240] using SAR=1/1
+[libx264 @ 00000169a0e35240] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+[libx264 @ 00000169a0e35240] profile High, level 4.0, 4:2:0, 8-bit
+[libx264 @ 00000169a0e35240] 264 - core 165 r3223 0480cb0 - H.264/MPEG-4 AVC codec - Copyleft 2003-2025 - http://www.videolan.org/x264.html - options: cabac=1 ref=2 deblock=1:0:0 analyse=0x3:0x113 me=hex subme=6 psy=1 psy_rd=1.00:0.00 mixed_ref=1 me_range=16 chroma_me=1 trellis=1 8x8dct=1 cqm=0 deadzone=21,11 fast_pskip=1 chroma_qp_offset=-2 threads=24 lookahead_threads=4 sliced_threads=0 nr=0 decimate=1 interlaced=0 bluray_compat=0 constrained_intra=0 bframes=3 b_pyramid=2 b_adapt=1 b_bias=0 direct=1 weightb=1 open_gop=0 weightp=1 keyint=250 keyint_min=20 scenecut=40 intra_refresh=0 rc_lookahead=30 rc=crf mbtree=1 crf=19.0 qcomp=0.60 qpmin=0 qpmax=69 qpstep=4 ip_ratio=1.40 aq=1:1.00
+Output #0, mp4, to 'D:\Flexible_Photovoltaic_Support_Visual_Monitoring_System\output\localization_comparison_1203\baseline_vs_candidate_h264.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2mp41
+    encoder         : Lavf62.12.102
+  Stream #0:0(und): Video: h264 (avc1 / 0x31637661), yuv420p(tv, progressive), 1920x1080 [SAR 1:1 DAR 16:9], q=2-31, 20 fps, 10240 tbn (default)
+    Metadata:
+      encoder         : Lavc62.28.102 libx264
+      handler_name    : VideoHandler
+    Side data:
+      CPB properties: bitrate max/min/avg: 0/0/0 buffer size: 0 vbv_delay: N/A
+frame=   48 fps=0.0 q=24.0 size=    2816KiB time=00:00:02.30 bitrate=10030.0kbits/s speed=4.52x elapsed=0:00:00.50    
+frame=  132 fps=129 q=24.0 size=    8192KiB time=00:00:06.50 bitrate=10324.5kbits/s speed=6.36x elapsed=0:00:01.02    
+frame=  216 fps=140 q=24.0 size=   13056KiB time=00:00:10.70 bitrate=9995.8kbits/s speed=6.95x elapsed=0:00:01.53    
+frame=  318 fps=155 q=24.0 size=   18688KiB time=00:00:15.80 bitrate=9689.4kbits/s speed=7.69x elapsed=0:00:02.05    
+frame=  402 fps=157 q=24.0 size=   23040KiB time=00:00:20.00 bitrate=9437.2kbits/s speed=7.79x elapsed=0:00:02.56    
+frame=  492 fps=160 q=24.0 size=   27904KiB time=00:00:24.50 bitrate=9330.2kbits/s speed=7.95x elapsed=0:00:03.08    
+frame=  576 fps=160 q=24.0 size=   34048KiB time=00:00:28.70 bitrate=9718.5kbits/s speed=7.98x elapsed=0:00:03.59    
+frame=  667 fps=162 q=24.0 size=   38912KiB time=00:00:33.25 bitrate=9587.0kbits/s speed=8.09x elapsed=0:00:04.11    
+frame=  756 fps=163 q=24.0 size=   44544KiB time=00:00:37.70 bitrate=9679.2kbits/s speed=8.13x elapsed=0:00:04.63    
+frame=  833 fps=162 q=24.0 size=   49920KiB time=00:00:41.55 bitrate=9842.2kbits/s speed=8.07x elapsed=0:00:05.15    
+frame=  921 fps=163 q=24.0 size=   55040KiB time=00:00:45.95 bitrate=9812.6kbits/s speed=8.11x elapsed=0:00:05.66    
+frame= 1018 fps=165 q=24.0 size=   60672KiB time=00:00:50.80 bitrate=9784.0kbits/s speed=8.22x elapsed=0:00:06.17    
+frame= 1104 fps=165 q=24.0 size=   65024KiB time=00:00:55.10 bitrate=9667.5kbits/s speed=8.23x elapsed=0:00:06.69    
+frame= 1183 fps=164 q=24.0 size=   69632KiB time=00:00:59.05 bitrate=9660.0kbits/s speed=8.19x elapsed=0:00:07.21    
+frame= 1264 fps=164 q=24.0 size=   75520KiB time=00:01:03.10 bitrate=9804.4kbits/s speed=8.17x elapsed=0:00:07.72    
+frame= 1356 fps=165 q=24.0 size=   80896KiB time=00:01:07.70 bitrate=9788.8kbits/s speed=8.22x elapsed=0:00:08.24    
+frame= 1416 fps=162 q=24.0 size=   84992KiB time=00:01:10.70 bitrate=9848.0kbits/s speed=8.07x elapsed=0:00:08.75    
+frame= 1507 fps=162 q=24.0 size=   91648KiB time=00:01:15.25 bitrate=9977.2kbits/s speed=8.11x elapsed=0:00:09.27    
+frame= 1590 fps=162 q=24.0 size=   96512KiB time=00:01:19.40 bitrate=9957.5kbits/s speed=8.11x elapsed=0:00:09.79    
+frame= 1676 fps=163 q=24.0 size=  101632KiB time=00:01:23.70 bitrate=9947.1kbits/s speed=8.12x elapsed=0:00:10.31    
+frame= 1771 fps=164 q=24.0 size=  107520KiB time=00:01:28.45 bitrate=9958.2kbits/s speed=8.18x elapsed=0:00:10.81    
+frame= 1857 fps=164 q=24.0 size=  112640KiB time=00:01:32.75 bitrate=9948.8kbits/s speed=8.18x elapsed=0:00:11.34    
+frame= 1953 fps=165 q=24.0 size=  117760KiB time=00:01:37.55 bitrate=9889.2kbits/s speed=8.23x elapsed=0:00:11.85    
+frame= 2034 fps=164 q=24.0 size=  123136KiB time=00:01:41.60 bitrate=9928.4kbits/s speed=8.21x elapsed=0:00:12.37    
+frame= 2112 fps=164 q=24.0 size=  127744KiB time=00:01:45.50 bitrate=9919.2kbits/s speed=8.19x elapsed=0:00:12.88    
+frame= 2201 fps=164 q=24.0 size=  133120KiB time=00:01:50.00 bitrate=9913.8kbits/s speed=8.21x elapsed=0:00:13.40    
+frame= 2291 fps=165 q=24.0 size=  138752KiB time=00:01:54.45 bitrate=9931.5kbits/s speed=8.22x elapsed=0:00:13.91    
+frame= 2375 fps=165 q=24.0 size=  143872KiB time=00:01:58.65 bitrate=9933.4kbits/s speed=8.22x elapsed=0:00:14.43    
+[mp4 @ 00000169a2deba00] Starting second pass: moving the moov atom to the beginning of the file
+[out#0/mp4 @ 00000169a2de5780] video:145526KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: 0.016652%
+frame= 2400 fps=164 q=-1.0 Lsize=  145551KiB time=00:01:59.90 bitrate=9944.5kbits/s speed= 8.2x elapsed=0:00:14.61    
+[libx264 @ 00000169a0e35240] frame I:10    Avg QP:14.94  size:550829
+[libx264 @ 00000169a0e35240] frame P:1593  Avg QP:18.13  size: 84753
+[libx264 @ 00000169a0e35240] frame B:797   Avg QP:22.90  size: 10663
+[libx264 @ 00000169a0e35240] consecutive B-frames: 47.7% 21.2%  8.8% 22.3%
+[libx264 @ 00000169a0e35240] mb I  I16..4:  6.6% 72.8% 20.6%
+[libx264 @ 00000169a0e35240] mb P  I16..4:  0.4%  1.9%  0.2%  P16..4: 47.9%  6.3%  7.8%  0.0%  0.0%    skip:35.4%
+[libx264 @ 00000169a0e35240] mb B  I16..4:  0.6%  0.9%  0.0%  B16..8: 14.2%  3.4%  0.5%  direct: 4.8%  skip:75.5%  L0:33.1% L1:53.1% BI:13.9%
+[libx264 @ 00000169a0e35240] 8x8 transform intra:70.9% inter:91.1%
+[libx264 @ 00000169a0e35240] coded y,uvDC,uvAC intra: 59.6% 36.1% 8.7% inter: 30.3% 15.1% 1.1%
+[libx264 @ 00000169a0e35240] i16 v,h,dc,p: 46% 28% 23%  4%
+[libx264 @ 00000169a0e35240] i8 v,h,dc,ddl,ddr,vr,hd,vl,hu: 20% 33% 36%  2%  1%  1%  2%  1%  4%
+[libx264 @ 00000169a0e35240] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu: 29% 34% 11%  4%  4%  3%  6%  4%  6%
+[libx264 @ 00000169a0e35240] i8c dc,h,v,p: 56% 25% 17%  2%
+[libx264 @ 00000169a0e35240] Weighted P-Frames: Y:0.1% UV:0.0%
+[libx264 @ 00000169a0e35240] ref P L0: 89.7% 10.3%
+[libx264 @ 00000169a0e35240] ref B L0: 88.4% 11.6%
+[libx264 @ 00000169a0e35240] ref B L1: 96.9%  3.1%
+[libx264 @ 00000169a0e35240] kb/s:9934.56

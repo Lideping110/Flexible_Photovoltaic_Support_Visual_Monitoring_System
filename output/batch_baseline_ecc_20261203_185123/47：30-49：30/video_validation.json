@@ -1,0 +1,37 @@
+{
+  "fps": 20.0,
+  "width": 1920,
+  "height": 1080,
+  "metadata_frames": 2400,
+  "decoded_frames": 2400,
+  "ffprobe": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "width": 1920,
+        "height": 1080,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "20/1",
+        "nb_frames": "2400"
+      }
+    ]
+  },
+  "faststart": true,
+  "frame_count_matches": true,
+  "source": {
+    "fps": 20.0,
+    "width": 1920,
+    "height": 1080,
+    "metadata_frames": 2400,
+    "decoded_frames": 2400
+  },
+  "main_annotated": {
+    "fps": 20.0,
+    "width": 1920,
+    "height": 1080,
+    "metadata_frames": 2400,
+    "decoded_frames": 2400
+  }
+}

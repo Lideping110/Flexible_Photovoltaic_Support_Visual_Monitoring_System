@@ -1,0 +1,637 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>全部视频：真实主链与固定模板ECC</title><style>body{font-family:"Microsoft YaHei",sans-serif;background:#f5f7fa;color:#253249;max-width:1250px;margin:30px auto;padding:0 22px}section,.note{background:white;border:1px solid #dbe2ea;border-radius:12px;padding:20px;margin:22px 0}a{color:#1764b0}img,video{width:100%;margin:12px 0}pre{white-space:pre-wrap}h1{font-size:28px}</style><h1>全部视频：当前完整主链 baseline vs 固定模板平移 ECC</h1><div class="note"><h2>交付目录命名说明</h2><p>12段目录现按源视频stem命名，保留全角冒号；历史编号与当前目录对应关系、全部文件SHA-256及48个25×25模板的origin/anchor坐标见<a href="directory_rename_manifest.json">目录改名清单</a>。运行时配置、命令、日志、历史审计路径与哈希保持原文；其中旧路径不是当前交付路径。origin为首帧裁剪中心，anchor为拟合几何交点，并非同一概念。本次未重跑算法。</p></div><section id="ecc-failure-root-cause"><h2>2026-12-03 总览失败标记修正与M4初值诊断</h2><p>旧总览生成脚本只绘制ECC的NaN断线，没有单段图中的失败rug调用，因此不是失败记录丢失。现已保持12×4布局，在每个子图底部以轴坐标0.015–0.12绘制所有失败时间的紫色竖线，图例与FAIL计数明确；全批567点，42：50-43：50/M4为563点。<a href="all_videos_dy_overview.png">修正总览</a> · <a href="review/ecc_failure_diagnosis_20261203/all_videos_dy_overview_before_rug.png">原图备份</a> · <a href="review/ecc_failure_diagnosis_20261203/overview_repair_validation.json">计数与备份哈希</a></p><p><strong>M4全1200帧离线复现：原box种子成败掩码及坐标完全一致；563失败中549条OpenCV异常、14条数值门拒绝。保持同一固定模板和全部质量门，仅改独立初值，baseline种子、上一有效ECC种子、71×71 ROI NCC粗搜种子均恢复563/563，1200/1200通过。恢复仅代表质量门通过，不代表几何准确。</strong></p><p>实证主要失败机制是当帧检测框与首帧固定偏置不匹配，将25×25局部ECC带离收敛盆地，而非模板彻底失效。首帧框中心x=1707，固定偏置x=+1.3573px；563失败帧的框中心全部x=1710、框宽34.5px；种子到baseline的距离中位数2.968px（成功帧1.453px），到独立大ROI图像相关峰中位数3.364px（成功帧1.858px）。检测框宽度变化不等于物理目标缩放。首帧origin与X拟合差0.130px，anchor相对origin约(-0.182,-0.152)px，12个有效锚点离中位数最大0.234px，没有证据支持模板裁到完全错误区域。</p><p>失败帧用baseline种子重新配准，cc中位数0.9862、RMSE中位数7.082、相关系数中位数0.9801、校正平移中位数0.145px；全部原质量门通过。原失败位置上的高残差/低相关多为未收敛后在错误种子或发散坐标上计算的结果，不能当作图像外观已损坏的直接证据。局部灰度、梯度和模糊代理分布重叠，仍有个别坏帧；不排除成像变化，但它不是这563条失败的必要解释。未进行人工图像验收，未取得真实几何中心标注，不作精度排名。</p><p><a href="review/ecc_failure_diagnosis_20261203/m4_seed_diagnosis_summary.json">完整统计与输入哈希</a> · <a href="review/ecc_failure_diagnosis_20261203/m4_seed_diagnosis_per_frame.jsonl">逐帧探针和新复现异常</a> · <a href="review/ecc_failure_diagnosis_20261203/m4_controlled_seed_sweep.json">同一图像只改初值的控制实验</a> · <a href="review/ecc_failure_diagnosis_20261203/M4_full_seed_diagnosis.png">全帧诊断图</a> · <a href="review/ecc_failure_diagnosis_20261203/M4_f0000_comparison.png">首帧模板与坐标</a> · <a href="review/ecc_failure_diagnosis_20261203/M4_f0020_comparison.png">相邻成功f20</a> · <a href="review/ecc_failure_diagnosis_20261203/M4_f0021_comparison.png">相邻失败f21</a> · <a href="review/ecc_failure_diagnosis_20261203/M4_f0040_comparison.png">失败f40</a> · <a href="review/ecc_failure_diagnosis_20261203/M4_f0220_comparison.png">成功f220</a> · <a href="review/ecc_failure_diagnosis_20261203/M4_f0221_comparison.png">失败f221</a></p><p>所有探针只写review目录，原per_frame、metrics、参考审计及源视频通过前后哈希不变；原始失败记录保留。不修改生产/G2，不接入ECC与baseline混合输出。旧quality_audit_all.json作为历史只读审计保留，其总览绘图元数据描述的是修正前版本。</p></section><section id="independent-quality-audit"><h2>独立验收与限制</h2><p><a href="baseline_identity_check.json">baseline一致性核验（仅04：50-06：50与原有主线）</a> · <a href="quality_audit_all.json">全12段逐帧质量审计</a> · <a href="all_videos_dy_overview.png">48目标dy总览（12行×4列，原12张图保留）</a> · <a href="review/segment01_known_events_page_01.png">review对照图1</a> · <a href="review/segment01_known_events_page_02.png">review对照图2</a></p><p>重读81600条目标帧，计数及每段/每目标dy RMS与既有metrics一致；48组baseline与ECC首有效帧均为frame 0、0.000秒，各自dy=0，每组mm_per_px全程恒定（不要求跨目标/片段相同）。所有失败ECC位移均为空值，总览以NaN断线，不滤波、不插值。</p><p><strong>567/81600是质量门失败的目标帧比例，不等于精度错误率。</strong>42：50-43：50/M4失败563/1200，不能用通过子集的差异RMS代替完整表现。全批失败分类为550条OpenCV异常分支、17条数值质量门失败；异常原始信息被既有日志覆盖，不能进一步断言异常根因。</p><p>47：30-49：30唯一失败为M3，frame 1704、片段内85.20秒（源文件47：30-49：30.mp4，对应原时段48：55.20），JSONL第6819行；仅template_correlation=0.862263未超过0.88，其余数值门通过（cc=0.916800、平移范数0.412849px、RMSE=16.925198、梯度条件数2.928919）。baseline仍有测量但continuous=false，这不是已证实的拒绝根因。</p><p>每段重新建模板，<strong>不是旧模板跨机位迁移验证</strong>。参考anchor有少数异常拟合：46：30-47：30/M3参考frame 100、半径3/4的拟合距中位数anchor约4.403/4.762px；多半径共享参考帧，残差与spread不是几何精度证明。无人工真值，方法差异RMS不能判定谁更准确；baseline一致性核验范围仅04：50-06：50。审计输入哈希不变，未重跑算法，原质量审计未修改summary、metrics或生产代码；此次目录整理仅更新交付索引元数据。</p></section><div class="note"><p>每段均实际运行 main.py --config 独立配置 --refresh-init --no-dashboard。只改变输入、输出和无关相机开关，不修改生产代码或根配置。所有main产物独立隔离。</p><p>绿线/绿色＋为主链；红线/红色×为ECC。dy分别相对各自首测量归零，共用每目标main真实mm_per_px。不平滑、不插值、不删尖刺，失败断线并保留原始记录。</p><p>ECC每帧仅用真实检测框加固定参考框偏置初始化，不用当帧baseline定位；每段每目标独立固定模板，5帧多尺度X模型建立参考锚点，无合法锚点即FAIL，不回退baseline。</p><p><strong>无人工真值：方法差异RMS不是精度误差；平滑度、模板残差不能证明几何精度。锚点模型可能有系统偏差，旋转、缩放、模糊、形变也会影响ECC。</strong></p><p><a href="summary.json">聚合summary</a> · <a href="hash_verification.json">前后哈希核验</a> · <a href="parameters.json">方法参数与隔离审计</a></p></div><section><h2>04：50-06：50.mp4 · ok</h2><p><a href="04：50-06：50/metrics.json">指标</a> · <a href="04：50-06：50/per_frame_results.jsonl">原始逐帧记录</a> · <a href="04：50-06：50/main.log">真实main日志</a> · <a href="04：50-06：50/video_validation.json">视频验证</a></p><a href="04：50-06：50/dy_displacement_comparison_full.png"><img loading="lazy" src="04：50-06：50/dy_displacement_comparison_full.png"></a><video controls preload="none" src="04：50-06：50/baseline_vs_candidate_h264.mp4"></video><details><summary>逐目标统计</summary><pre>{
+  &quot;M1&quot;: {
+    &quot;frames&quot;: 2400,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 30,
+    &quot;ecc_pass&quot;: 2400,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 2400,
+    &quot;dy_difference_rms_mm&quot;: 0.7492353330583098,
+    &quot;dy_difference_abs_max_mm&quot;: 8.00083394154302,
+    &quot;mm_per_px_values&quot;: [
+      2.9411764705882355
+    ]
+  },
+  &quot;M2&quot;: {
+    &quot;frames&quot;: 2400,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 0,
+    &quot;ecc_pass&quot;: 2400,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 2400,
+    &quot;dy_difference_rms_mm&quot;: 0.25981808229174425,
+    &quot;dy_difference_abs_max_mm&quot;: 2.084501729364176,
+    &quot;mm_per_px_values&quot;: [
+      2.470355526363156
+    ]
+  },
+  &quot;M3&quot;: {
+    &quot;frames&quot;: 2400,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 36,
+    &quot;ecc_pass&quot;: 2400,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 2400,
+    &quot;dy_difference_rms_mm&quot;: 0.9215723612618869,
+    &quot;dy_difference_abs_max_mm&quot;: 10.250112580256177,
+    &quot;mm_per_px_values&quot;: [
+      2.8604119742215497
+    ]
+  },
+  &quot;M4&quot;: {
+    &quot;frames&quot;: 2400,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 18,
+    &quot;ecc_pass&quot;: 2400,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 2400,
+    &quot;dy_difference_rms_mm&quot;: 0.4883474884238061,
+    &quot;dy_difference_abs_max_mm&quot;: 5.723616984278763,
+    &quot;mm_per_px_values&quot;: [
+      2.637130663736164
+    ]
+  }
+}</pre></details></section><section><h2>07：00-09：00.mp4 · ok</h2><p><a href="07：00-09：00/metrics.json">指标</a> · <a href="07：00-09：00/per_frame_results.jsonl">原始逐帧记录</a> · <a href="07：00-09：00/main.log">真实main日志</a> · <a href="07：00-09：00/video_validation.json">视频验证</a></p><a href="07：00-09：00/dy_displacement_comparison_full.png"><img loading="lazy" src="07：00-09：00/dy_displacement_comparison_full.png"></a><video controls preload="none" src="07：00-09：00/baseline_vs_candidate_h264.mp4"></video><details><summary>逐目标统计</summary><pre>{
+  &quot;M1&quot;: {
+    &quot;frames&quot;: 2400,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 17,
+    &quot;ecc_pass&quot;: 2400,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 2400,
+    &quot;dy_difference_rms_mm&quot;: 0.6389334656625859,
+    &quot;dy_difference_abs_max_mm&quot;: 7.071238816222843,
+    &quot;mm_per_px_values&quot;: [
+      2.729257687385554
+    ]
+  },
+  &quot;M2&quot;: {
+    &quot;frames&quot;: 2400,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 0,
+    &quot;ecc_pass&quot;: 2400,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 2400,
+    &quot;dy_difference_rms_mm&quot;: 0.27409786140567344,
+    &quot;dy_difference_abs_max_mm&quot;: 1.5695072042095983,
+    &quot;mm_per_px_values&quot;: [
+      2.8935184035404276
+    ]
+  },
+  &quot;M3&quot;: {
+    &quot;frames&quot;: 2400,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 35,
+    &quot;ecc_pass&quot;: 2400,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 2400,
+    &quot;dy_difference_rms_mm&quot;: 0.6565100734509715,
+    &quot;dy_difference_abs_max_mm&quot;: 7.8020829032316446,
+    &quot;mm_per_px_values&quot;: [
+      2.840909029334046
+    ]
+  },
+  &quot;M4&quot;: {
+    &quot;frames&quot;: 2400,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 40,
+    &quot;ecc_pass&quot;: 2398,
+    &quot;ecc_fail_including_missing&quot;: 2,
+    &quot;paired_valid&quot;: 2398,
+    &quot;dy_difference_rms_mm&quot;: 0.6485012748758074,
+    &quot;dy_difference_abs_max_mm&quot;: 6.727443618987678,
+    &quot;mm_per_px_values&quot;: [
+      3.071252941716091
+    ]
+  }
+}</pre></details></section><section><h2>1：21：00-1：21：30.mp4 · ok</h2><p><a href="1：21：00-1：21：30/metrics.json">指标</a> · <a href="1：21：00-1：21：30/per_frame_results.jsonl">原始逐帧记录</a> · <a href="1：21：00-1：21：30/main.log">真实main日志</a> · <a href="1：21：00-1：21：30/video_validation.json">视频验证</a></p><a href="1：21：00-1：21：30/dy_displacement_comparison_full.png"><img loading="lazy" src="1：21：00-1：21：30/dy_displacement_comparison_full.png"></a><video controls preload="none" src="1：21：00-1：21：30/baseline_vs_candidate_h264.mp4"></video><details><summary>逐目标统计</summary><pre>{
+  &quot;M1&quot;: {
+    &quot;frames&quot;: 600,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 0,
+    &quot;ecc_pass&quot;: 600,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 600,
+    &quot;dy_difference_rms_mm&quot;: 0.3579953778341482,
+    &quot;dy_difference_abs_max_mm&quot;: 1.0965251681808323,
+    &quot;mm_per_px_values&quot;: [
+      3.0487802041421097
+    ]
+  },
+  &quot;M2&quot;: {
+    &quot;frames&quot;: 600,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 0,
+    &quot;ecc_pass&quot;: 600,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 600,
+    &quot;dy_difference_rms_mm&quot;: 0.14911444169983604,
+    &quot;dy_difference_abs_max_mm&quot;: 0.41042072010238345,
+    &quot;mm_per_px_values&quot;: [
+      2.834467218255187
+    ]
+  },
+  &quot;M3&quot;: {
+    &quot;frames&quot;: 600,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 0,
+    &quot;ecc_pass&quot;: 600,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 600,
+    &quot;dy_difference_rms_mm&quot;: 0.3446251904406016,
+    &quot;dy_difference_abs_max_mm&quot;: 1.1808750501700809,
+    &quot;mm_per_px_values&quot;: [
+      3.5714285714285716
+    ]
+  },
+  &quot;M4&quot;: {
+    &quot;frames&quot;: 600,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 0,
+    &quot;ecc_pass&quot;: 600,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 600,
+    &quot;dy_difference_rms_mm&quot;: 0.46441184425777865,
+    &quot;dy_difference_abs_max_mm&quot;: 1.7093458753738746,
+    &quot;mm_per_px_values&quot;: [
+      3.0940594351556934
+    ]
+  }
+}</pre></details></section><section><h2>1：21：50-1：22：50.mp4 · ok</h2><p><a href="1：21：50-1：22：50/metrics.json">指标</a> · <a href="1：21：50-1：22：50/per_frame_results.jsonl">原始逐帧记录</a> · <a href="1：21：50-1：22：50/main.log">真实main日志</a> · <a href="1：21：50-1：22：50/video_validation.json">视频验证</a></p><a href="1：21：50-1：22：50/dy_displacement_comparison_full.png"><img loading="lazy" src="1：21：50-1：22：50/dy_displacement_comparison_full.png"></a><video controls preload="none" src="1：21：50-1：22：50/baseline_vs_candidate_h264.mp4"></video><details><summary>逐目标统计</summary><pre>{
+  &quot;M1&quot;: {
+    &quot;frames&quot;: 1200,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 3,
+    &quot;ecc_pass&quot;: 1200,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 1200,
+    &quot;dy_difference_rms_mm&quot;: 0.4393719746735041,
+    &quot;dy_difference_abs_max_mm&quot;: 3.501965237014434,
+    &quot;mm_per_px_values&quot;: [
+      2.9411764705882355
+    ]
+  },
+  &quot;M2&quot;: {
+    &quot;frames&quot;: 1200,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 1,
+    &quot;ecc_pass&quot;: 1200,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 1200,
+    &quot;dy_difference_rms_mm&quot;: 0.37957971045119954,
+    &quot;dy_difference_abs_max_mm&quot;: 4.433483342866472,
+    &quot;mm_per_px_values&quot;: [
+      2.834467218255187
+    ]
+  },
+  &quot;M3&quot;: {
+    &quot;frames&quot;: 1200,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 0,
+    &quot;ecc_pass&quot;: 1200,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 1200,
+    &quot;dy_difference_rms_mm&quot;: 0.35991406956810534,
+    &quot;dy_difference_abs_max_mm&quot;: 1.6081359787660339,
+    &quot;mm_per_px_values&quot;: [
+      2.729257687385554
+    ]
+  },
+  &quot;M4&quot;: {
+    &quot;frames&quot;: 1200,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 2,
+    &quot;ecc_pass&quot;: 1200,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 1200,
+    &quot;dy_difference_rms_mm&quot;: 0.501624851871891,
+    &quot;dy_difference_abs_max_mm&quot;: 4.581040446972346,
+    &quot;mm_per_px_values&quot;: [
+      3.5714285714285716
+    ]
+  }
+}</pre></details></section><section><h2>42：50-43：50.mp4 · ok</h2><p><a href="42：50-43：50/metrics.json">指标</a> · <a href="42：50-43：50/per_frame_results.jsonl">原始逐帧记录</a> · <a href="42：50-43：50/main.log">真实main日志</a> · <a href="42：50-43：50/video_validation.json">视频验证</a></p><a href="42：50-43：50/dy_displacement_comparison_full.png"><img loading="lazy" src="42：50-43：50/dy_displacement_comparison_full.png"></a><video controls preload="none" src="42：50-43：50/baseline_vs_candidate_h264.mp4"></video><details><summary>逐目标统计</summary><pre>{
+  &quot;M1&quot;: {
+    &quot;frames&quot;: 1200,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 2,
+    &quot;ecc_pass&quot;: 1200,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 1200,
+    &quot;dy_difference_rms_mm&quot;: 0.6047964327003363,
+    &quot;dy_difference_abs_max_mm&quot;: 7.855629038963611,
+    &quot;mm_per_px_values&quot;: [
+      2.9411764705882355
+    ]
+  },
+  &quot;M2&quot;: {
+    &quot;frames&quot;: 1200,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 0,
+    &quot;ecc_pass&quot;: 1200,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 1200,
+    &quot;dy_difference_rms_mm&quot;: 0.46408589249719673,
+    &quot;dy_difference_abs_max_mm&quot;: 1.6280079617389867,
+    &quot;mm_per_px_values&quot;: [
+      2.470355526363156
+    ]
+  },
+  &quot;M3&quot;: {
+    &quot;frames&quot;: 1200,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 5,
+    &quot;ecc_pass&quot;: 1200,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 1200,
+    &quot;dy_difference_rms_mm&quot;: 0.44204647648262074,
+    &quot;dy_difference_abs_max_mm&quot;: 4.533551886356721,
+    &quot;mm_per_px_values&quot;: [
+      2.900232057065571
+    ]
+  },
+  &quot;M4&quot;: {
+    &quot;frames&quot;: 1200,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 12,
+    &quot;ecc_pass&quot;: 637,
+    &quot;ecc_fail_including_missing&quot;: 563,
+    &quot;paired_valid&quot;: 637,
+    &quot;dy_difference_rms_mm&quot;: 0.5581677120422921,
+    &quot;dy_difference_abs_max_mm&quot;: 4.510039729731424,
+    &quot;mm_per_px_values&quot;: [
+      3.5714285714285716
+    ]
+  }
+}</pre></details></section><section><h2>44：30-46：30.mp4 · ok</h2><p><a href="44：30-46：30/metrics.json">指标</a> · <a href="44：30-46：30/per_frame_results.jsonl">原始逐帧记录</a> · <a href="44：30-46：30/main.log">真实main日志</a> · <a href="44：30-46：30/video_validation.json">视频验证</a></p><a href="44：30-46：30/dy_displacement_comparison_full.png"><img loading="lazy" src="44：30-46：30/dy_displacement_comparison_full.png"></a><video controls preload="none" src="44：30-46：30/baseline_vs_candidate_h264.mp4"></video><details><summary>逐目标统计</summary><pre>{
+  &quot;M1&quot;: {
+    &quot;frames&quot;: 2400,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 4,
+    &quot;ecc_pass&quot;: 2400,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 2400,
+    &quot;dy_difference_rms_mm&quot;: 0.3391138933211481,
+    &quot;dy_difference_abs_max_mm&quot;: 3.30154867031995,
+    &quot;mm_per_px_values&quot;: [
+      2.9411764705882355
+    ]
+  },
+  &quot;M2&quot;: {
+    &quot;frames&quot;: 2400,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 4,
+    &quot;ecc_pass&quot;: 2400,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 2400,
+    &quot;dy_difference_rms_mm&quot;: 0.9302505772562855,
+    &quot;dy_difference_abs_max_mm&quot;: 3.56072097893082,
+    &quot;mm_per_px_values&quot;: [
+      2.470355526363156
+    ]
+  },
+  &quot;M3&quot;: {
+    &quot;frames&quot;: 2400,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 8,
+    &quot;ecc_pass&quot;: 2400,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 2400,
+    &quot;dy_difference_rms_mm&quot;: 0.6078317144608204,
+    &quot;dy_difference_abs_max_mm&quot;: 7.496615146383418,
+    &quot;mm_per_px_values&quot;: [
+      3.071252941716091
+    ]
+  },
+  &quot;M4&quot;: {
+    &quot;frames&quot;: 2400,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 26,
+    &quot;ecc_pass&quot;: 2400,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 2400,
+    &quot;dy_difference_rms_mm&quot;: 0.5420136171088525,
+    &quot;dy_difference_abs_max_mm&quot;: 6.062161239184072,
+    &quot;mm_per_px_values&quot;: [
+      2.900232057065571
+    ]
+  }
+}</pre></details></section><section><h2>46：30-47：30.mp4 · ok</h2><p><a href="46：30-47：30/metrics.json">指标</a> · <a href="46：30-47：30/per_frame_results.jsonl">原始逐帧记录</a> · <a href="46：30-47：30/main.log">真实main日志</a> · <a href="46：30-47：30/video_validation.json">视频验证</a></p><a href="46：30-47：30/dy_displacement_comparison_full.png"><img loading="lazy" src="46：30-47：30/dy_displacement_comparison_full.png"></a><video controls preload="none" src="46：30-47：30/baseline_vs_candidate_h264.mp4"></video><details><summary>逐目标统计</summary><pre>{
+  &quot;M1&quot;: {
+    &quot;frames&quot;: 1200,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 1,
+    &quot;ecc_pass&quot;: 1200,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 1200,
+    &quot;dy_difference_rms_mm&quot;: 0.3279347258370818,
+    &quot;dy_difference_abs_max_mm&quot;: 2.934673785030821,
+    &quot;mm_per_px_values&quot;: [
+      3.0048078025233855
+    ]
+  },
+  &quot;M2&quot;: {
+    &quot;frames&quot;: 1200,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 0,
+    &quot;ecc_pass&quot;: 1200,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 1200,
+    &quot;dy_difference_rms_mm&quot;: 0.3023293771777094,
+    &quot;dy_difference_abs_max_mm&quot;: 1.3193495160672901,
+    &quot;mm_per_px_values&quot;: [
+      2.840909029334046
+    ]
+  },
+  &quot;M3&quot;: {
+    &quot;frames&quot;: 1200,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 7,
+    &quot;ecc_pass&quot;: 1199,
+    &quot;ecc_fail_including_missing&quot;: 1,
+    &quot;paired_valid&quot;: 1199,
+    &quot;dy_difference_rms_mm&quot;: 0.41785088466809134,
+    &quot;dy_difference_abs_max_mm&quot;: 4.919467245962562,
+    &quot;mm_per_px_values&quot;: [
+      2.834467218255187
+    ]
+  },
+  &quot;M4&quot;: {
+    &quot;frames&quot;: 1200,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 9,
+    &quot;ecc_pass&quot;: 1200,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 1200,
+    &quot;dy_difference_rms_mm&quot;: 0.4467408398964912,
+    &quot;dy_difference_abs_max_mm&quot;: 3.860691856449927,
+    &quot;mm_per_px_values&quot;: [
+      3.0048078025233855
+    ]
+  }
+}</pre></details></section><section><h2>47：30-49：30.mp4 · ok</h2><p><a href="47：30-49：30/metrics.json">指标</a> · <a href="47：30-49：30/per_frame_results.jsonl">原始逐帧记录</a> · <a href="47：30-49：30/main.log">真实main日志</a> · <a href="47：30-49：30/video_validation.json">视频验证</a></p><a href="47：30-49：30/dy_displacement_comparison_full.png"><img loading="lazy" src="47：30-49：30/dy_displacement_comparison_full.png"></a><video controls preload="none" src="47：30-49：30/baseline_vs_candidate_h264.mp4"></video><details><summary>逐目标统计</summary><pre>{
+  &quot;M1&quot;: {
+    &quot;frames&quot;: 2400,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 16,
+    &quot;ecc_pass&quot;: 2400,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 2400,
+    &quot;dy_difference_rms_mm&quot;: 0.6771126860533063,
+    &quot;dy_difference_abs_max_mm&quot;: 7.0551782654094355,
+    &quot;mm_per_px_values&quot;: [
+      2.9411764705882355
+    ]
+  },
+  &quot;M2&quot;: {
+    &quot;frames&quot;: 2400,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 0,
+    &quot;ecc_pass&quot;: 2400,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 2400,
+    &quot;dy_difference_rms_mm&quot;: 0.30142118823061276,
+    &quot;dy_difference_abs_max_mm&quot;: 2.462001017487238,
+    &quot;mm_per_px_values&quot;: [
+      2.4654833831175185
+    ]
+  },
+  &quot;M3&quot;: {
+    &quot;frames&quot;: 2400,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 25,
+    &quot;ecc_pass&quot;: 2399,
+    &quot;ecc_fail_including_missing&quot;: 1,
+    &quot;paired_valid&quot;: 2399,
+    &quot;dy_difference_rms_mm&quot;: 0.4717494469112491,
+    &quot;dy_difference_abs_max_mm&quot;: 4.806633319824127,
+    &quot;mm_per_px_values&quot;: [
+      2.470355526363156
+    ]
+  },
+  &quot;M4&quot;: {
+    &quot;frames&quot;: 2400,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 11,
+    &quot;ecc_pass&quot;: 2400,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 2400,
+    &quot;dy_difference_rms_mm&quot;: 0.49142108366898146,
+    &quot;dy_difference_abs_max_mm&quot;: 5.9195074080429295,
+    &quot;mm_per_px_values&quot;: [
+      2.834467218255187
+    ]
+  }
+}</pre></details></section><section><h2>49：30-50：30.mp4 · ok</h2><p><a href="49：30-50：30/metrics.json">指标</a> · <a href="49：30-50：30/per_frame_results.jsonl">原始逐帧记录</a> · <a href="49：30-50：30/main.log">真实main日志</a> · <a href="49：30-50：30/video_validation.json">视频验证</a></p><a href="49：30-50：30/dy_displacement_comparison_full.png"><img loading="lazy" src="49：30-50：30/dy_displacement_comparison_full.png"></a><video controls preload="none" src="49：30-50：30/baseline_vs_candidate_h264.mp4"></video><details><summary>逐目标统计</summary><pre>{
+  &quot;M1&quot;: {
+    &quot;frames&quot;: 1200,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 8,
+    &quot;ecc_pass&quot;: 1200,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 1200,
+    &quot;dy_difference_rms_mm&quot;: 0.5603861754058501,
+    &quot;dy_difference_abs_max_mm&quot;: 7.665306197797916,
+    &quot;mm_per_px_values&quot;: [
+      2.962085120625104
+    ]
+  },
+  &quot;M2&quot;: {
+    &quot;frames&quot;: 1200,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 0,
+    &quot;ecc_pass&quot;: 1200,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 1200,
+    &quot;dy_difference_rms_mm&quot;: 0.722408845524506,
+    &quot;dy_difference_abs_max_mm&quot;: 1.9784550510380436,
+    &quot;mm_per_px_values&quot;: [
+      2.7114966676737824
+    ]
+  },
+  &quot;M3&quot;: {
+    &quot;frames&quot;: 1200,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 6,
+    &quot;ecc_pass&quot;: 1200,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 1200,
+    &quot;dy_difference_rms_mm&quot;: 0.3358174860637999,
+    &quot;dy_difference_abs_max_mm&quot;: 4.787091408201141,
+    &quot;mm_per_px_values&quot;: [
+      2.729257687385554
+    ]
+  },
+  &quot;M4&quot;: {
+    &quot;frames&quot;: 1200,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 0,
+    &quot;ecc_pass&quot;: 1200,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 1200,
+    &quot;dy_difference_rms_mm&quot;: 0.4760813397110291,
+    &quot;dy_difference_abs_max_mm&quot;: 1.3450946985159744,
+    &quot;mm_per_px_values&quot;: [
+      2.8801842305342773
+    ]
+  }
+}</pre></details></section><section><h2>53：50-54：20.mp4 · ok</h2><p><a href="53：50-54：20/metrics.json">指标</a> · <a href="53：50-54：20/per_frame_results.jsonl">原始逐帧记录</a> · <a href="53：50-54：20/main.log">真实main日志</a> · <a href="53：50-54：20/video_validation.json">视频验证</a></p><a href="53：50-54：20/dy_displacement_comparison_full.png"><img loading="lazy" src="53：50-54：20/dy_displacement_comparison_full.png"></a><video controls preload="none" src="53：50-54：20/baseline_vs_candidate_h264.mp4"></video><details><summary>逐目标统计</summary><pre>{
+  &quot;M1&quot;: {
+    &quot;frames&quot;: 600,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 0,
+    &quot;ecc_pass&quot;: 600,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 600,
+    &quot;dy_difference_rms_mm&quot;: 0.3893783168209302,
+    &quot;dy_difference_abs_max_mm&quot;: 1.1735241462654997,
+    &quot;mm_per_px_values&quot;: [
+      2.729257687385554
+    ]
+  },
+  &quot;M2&quot;: {
+    &quot;frames&quot;: 600,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 0,
+    &quot;ecc_pass&quot;: 600,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 600,
+    &quot;dy_difference_rms_mm&quot;: 0.2822649945605208,
+    &quot;dy_difference_abs_max_mm&quot;: 1.1261127733972416,
+    &quot;mm_per_px_values&quot;: [
+      2.470355526363156
+    ]
+  },
+  &quot;M3&quot;: {
+    &quot;frames&quot;: 600,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 0,
+    &quot;ecc_pass&quot;: 600,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 600,
+    &quot;dy_difference_rms_mm&quot;: 0.24018213743190195,
+    &quot;dy_difference_abs_max_mm&quot;: 0.7508146900792483,
+    &quot;mm_per_px_values&quot;: [
+      2.729257687385554
+    ]
+  },
+  &quot;M4&quot;: {
+    &quot;frames&quot;: 600,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 0,
+    &quot;ecc_pass&quot;: 600,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 600,
+    &quot;dy_difference_rms_mm&quot;: 0.59307830711913,
+    &quot;dy_difference_abs_max_mm&quot;: 1.3275739265774118,
+    &quot;mm_per_px_values&quot;: [
+      2.470355526363156
+    ]
+  }
+}</pre></details></section><section><h2>54：30-56：30.mp4 · ok</h2><p><a href="54：30-56：30/metrics.json">指标</a> · <a href="54：30-56：30/per_frame_results.jsonl">原始逐帧记录</a> · <a href="54：30-56：30/main.log">真实main日志</a> · <a href="54：30-56：30/video_validation.json">视频验证</a></p><a href="54：30-56：30/dy_displacement_comparison_full.png"><img loading="lazy" src="54：30-56：30/dy_displacement_comparison_full.png"></a><video controls preload="none" src="54：30-56：30/baseline_vs_candidate_h264.mp4"></video><details><summary>逐目标统计</summary><pre>{
+  &quot;M1&quot;: {
+    &quot;frames&quot;: 2400,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 0,
+    &quot;ecc_pass&quot;: 2400,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 2400,
+    &quot;dy_difference_rms_mm&quot;: 0.39866647188305765,
+    &quot;dy_difference_abs_max_mm&quot;: 1.7186338904679714,
+    &quot;mm_per_px_values&quot;: [
+      3.0487802041421097
+    ]
+  },
+  &quot;M2&quot;: {
+    &quot;frames&quot;: 2400,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 0,
+    &quot;ecc_pass&quot;: 2400,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 2400,
+    &quot;dy_difference_rms_mm&quot;: 0.2266791237123344,
+    &quot;dy_difference_abs_max_mm&quot;: 1.0115909346754581,
+    &quot;mm_per_px_values&quot;: [
+      2.470355526363156
+    ]
+  },
+  &quot;M3&quot;: {
+    &quot;frames&quot;: 2400,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 0,
+    &quot;ecc_pass&quot;: 2400,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 2400,
+    &quot;dy_difference_rms_mm&quot;: 0.6103727815579245,
+    &quot;dy_difference_abs_max_mm&quot;: 1.6406851560702125,
+    &quot;mm_per_px_values&quot;: [
+      2.840909029334046
+    ]
+  },
+  &quot;M4&quot;: {
+    &quot;frames&quot;: 2400,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 1,
+    &quot;ecc_pass&quot;: 2400,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 2400,
+    &quot;dy_difference_rms_mm&quot;: 0.38063255697389564,
+    &quot;dy_difference_abs_max_mm&quot;: 3.8496266779927106,
+    &quot;mm_per_px_values&quot;: [
+      3.6549706786982066
+    ]
+  }
+}</pre></details></section><section><h2>57：00-59：00.mp4 · ok</h2><p><a href="57：00-59：00/metrics.json">指标</a> · <a href="57：00-59：00/per_frame_results.jsonl">原始逐帧记录</a> · <a href="57：00-59：00/main.log">真实main日志</a> · <a href="57：00-59：00/video_validation.json">视频验证</a></p><a href="57：00-59：00/dy_displacement_comparison_full.png"><img loading="lazy" src="57：00-59：00/dy_displacement_comparison_full.png"></a><video controls preload="none" src="57：00-59：00/baseline_vs_candidate_h264.mp4"></video><details><summary>逐目标统计</summary><pre>{
+  &quot;M1&quot;: {
+    &quot;frames&quot;: 2400,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 0,
+    &quot;ecc_pass&quot;: 2400,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 2400,
+    &quot;dy_difference_rms_mm&quot;: 0.5185657672057074,
+    &quot;dy_difference_abs_max_mm&quot;: 1.7718715188534082,
+    &quot;mm_per_px_values&quot;: [
+      2.729257687385554
+    ]
+  },
+  &quot;M2&quot;: {
+    &quot;frames&quot;: 2400,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 0,
+    &quot;ecc_pass&quot;: 2400,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 2400,
+    &quot;dy_difference_rms_mm&quot;: 0.27880652499870395,
+    &quot;dy_difference_abs_max_mm&quot;: 1.1992786691197304,
+    &quot;mm_per_px_values&quot;: [
+      2.470355526363156
+    ]
+  },
+  &quot;M3&quot;: {
+    &quot;frames&quot;: 2400,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 0,
+    &quot;ecc_pass&quot;: 2400,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 2400,
+    &quot;dy_difference_rms_mm&quot;: 0.35602052472368156,
+    &quot;dy_difference_abs_max_mm&quot;: 1.2215750101989875,
+    &quot;mm_per_px_values&quot;: [
+      2.729257687385554
+    ]
+  },
+  &quot;M4&quot;: {
+    &quot;frames&quot;: 2400,
+    &quot;baseline_missing&quot;: 0,
+    &quot;baseline_noncontinuous&quot;: 0,
+    &quot;ecc_pass&quot;: 2400,
+    &quot;ecc_fail_including_missing&quot;: 0,
+    &quot;paired_valid&quot;: 2400,
+    &quot;dy_difference_rms_mm&quot;: 0.6758544141044441,
+    &quot;dy_difference_abs_max_mm&quot;: 1.994235027075523,
+    &quot;mm_per_px_values&quot;: [
+      3.3967390688160877
+    ]
+  }
+}</pre></details></section><div class="note"><h2>独立交付复核</h2><p>12/12成功；源视频共20400帧；81600条目标帧记录；ECC失败/缺失567条。全部84个输出视频（含振动留存）已完整解码。逐帧baseline原记录和位移、ECC位移换算、独立配置参数均逐条核对一致；124项保护哈希一致。</p><p>全批次配对dy方法差RMS：0.526283 mm（不是精度误差）。<a href="delivery_verification.json">完整复核详情</a></p><p>主链原有标定采样率告警保留，未修复或改动G2。未进行人工视觉验收。</p><table><tr><th>视频</th><th>帧数</th><th>配对dy方法差RMS/mm</th><th>ECC失败</th></tr><tr><td>04：50-06：50.mp4</td><td>2400</td><td>0.655103</td><td>0</td></tr><tr><td>07：00-09：00.mp4</td><td>2400</td><td>0.577679</td><td>2</td></tr><tr><td>1：21：00-1：21：30.mp4</td><td>600</td><td>0.348153</td><td>0</td></tr><tr><td>1：21：50-1：22：50.mp4</td><td>1200</td><td>0.423761</td><td>0</td></tr><tr><td>42：50-43：50.mp4</td><td>1200</td><td>0.516504</td><td>563</td></tr><tr><td>44：30-46：30.mp4</td><td>2400</td><td>0.641015</td><td>0</td></tr><tr><td>46：30-47：30.mp4</td><td>1200</td><td>0.378515</td><td>1</td></tr><tr><td>47：30-49：30.mp4</td><td>2400</td><td>0.503337</td><td>1</td></tr><tr><td>49：30-50：30.mp4</td><td>1200</td><td>0.542064</td><td>0</td></tr><tr><td>53：50-54：20.mp4</td><td>600</td><td>0.400224</td><td>0</td></tr><tr><td>54：30-56：30.mp4</td><td>2400</td><td>0.426543</td><td>0</td></tr><tr><td>57：00-59：00.mp4</td><td>2400</td><td>0.482227</td><td>0</td></tr></table></div></html>

@@ -21,7 +21,7 @@
   G0 幅度门     去趋势后 RMS >= g0_rms_factor × noise_floor（px 域）
   G1 显著性门   带内 Welch 峰/中位数 >= g1_peak_ratio
   G2 稳定性门   四个子窗带内主频 CV <= g2_cv_max
-  G3 频率下限   f1 > max(g3_factor / 窗跨度, f1_min_hz)
+  G3 频带门     max(g3_factor / 窗跨度, f1_min_hz) < f1 <= f1_max_hz
   丢帧率门      frame_id 缺失帧占比 < 5%（ts 抖动仅诊断）
   ID 连续性门   raw_track_id 不跳变 + continuous 缺失率 < 5%（cum 台阶仅诊断）
 
@@ -49,6 +49,7 @@ _LEGACY = {"snr": 5.0, "window_s": 30.0, "min_samples": 32, "min_span_s": 10.0}
 DROP_MAX_PCT = 5.0          # 丢帧率门：frame_id 缺失帧占比上限（视觉链路）
 ID_STEP_NSIG = 6.0          # ID 连续性门：cum 台阶诊断倍数（不参与判定）
 _ID_BAD_RATE_MAX = 0.05     # ID 连续性门：continuous=False 占比上限
+F1_MAX_HZ = 3.0             # G3 频率上限：高于此值只可能是谐波/伪峰，不用于索力
 
 
 def load_gate_config(path: str | None) -> dict[str, Any] | None:
@@ -96,6 +97,36 @@ def check_fingerprint(cfg: dict[str, Any], fs: float, cam_id: str | None = None)
 
 def _band_peak(f, power, lo, hi):
     return fg._band_peak(f, power, lo, hi)
+
+
+def window_amplitude_mm(y_mm, *, detrend=True, highpass_hz=0.3,
+                        fs=None, t=None) -> float:
+    """窗内振动幅值（mm）：去趋势/慢漂后的峰峰值一半。
+
+    为什么不能用 max(abs(cum_*))：cum_* 是相对整段 session 首帧的累计位置，
+    参考点不重置，跟踪中心的静态偏移会永久留在数值里（实测 M4 稳定在
+    30mm，单帧整数像素跳变 150 次）。拿它做振幅报警会让每个窗必然超限。
+
+    这里返回的是「窗内真正来回振动的幅度」，与 FFT 窗内预处理同口径：
+      1) 去均值 + 线性去趋势（去掉累计偏移和线性漂移）
+      2) 可选零相位高通（默认 0.3Hz，与标定 hp_cutoff 一致）
+      3) 峰峰值/2（对正弦等于振幅；对白噪是保守估计）
+
+    只依赖 numpy，不依赖标定 JSON，主链路与看板可共用。
+    """
+    x = np.asarray(y_mm, dtype=float)
+    if x.size < 2:
+        return 0.0
+    if detrend:
+        x = fg.detrend(x)
+    if highpass_hz and highpass_hz > 0 and fs and fs > 0 and x.size >= 4:
+        try:
+            x = fg.highpass_filtfilt(x, float(highpass_hz), float(fs))
+        except Exception:
+            pass  # 高通失败时保留去趋势结果，不让报警链路整体崩掉
+    if x.size < 2:
+        return 0.0
+    return float((np.max(x) - np.min(x)) / 2.0)
 
 
 def _spectrum(t, y, p, noise_floor):
@@ -163,15 +194,17 @@ def evaluate_window(t, y_px, y_mm, snr_min, *, cfg=None, meta=None,
         k = int(np.argmax(body)) + 1
         noise = float(np.median(body))
         snr = (float(spec[k]) / noise) if noise > 0 else float("inf")
-        f1 = float(freqs[k]) if not (snr < float(snr_min) or freqs[k] <= 0) else None
+        too_high = bool(float(freqs[k]) > F1_MAX_HZ)
+        f1 = float(freqs[k]) if not (
+            snr < float(snr_min) or freqs[k] <= 0 or too_high) else None
         fd, pd = ((freqs, spec) if len(freqs) <= 200 else
                   (freqs[np.linspace(0, len(freqs) - 1, 200).astype(int)],
                    spec[np.linspace(0, len(spec) - 1, 200).astype(int)]))
+        why = "" if f1 is not None else (" 超%.1fHz上限" % F1_MAX_HZ if too_high else " 未达标")
         result.update({"freq": [float(x) for x in fd], "power": [float(x) for x in pd],
                        "f1_hz": f1, "snr": snr, "valid": f1 is not None,
                        "mode": "legacy",
-                       "reason": "legacy(SNR>=%.1f)%s" % (
-                           snr_min, "" if f1 is not None else " 未达标")})
+                       "reason": "legacy(SNR>=%.1f)%s" % (snr_min, why)})
         return result
 
     # ---- 标定模式：px 域六门 ----
@@ -227,7 +260,8 @@ def evaluate_window(t, y_px, y_mm, snr_min, *, cfg=None, meta=None,
     g2 = bool(cv is not None and cv <= float(p.get("g2_cv_max", 0.08)))
 
     g3_thr = max(float(p.get("g3_factor", 2.0)) / span, float(p.get("f1_min_hz", 0.0)))
-    g3 = bool(f1 is not None and f1 > g3_thr)
+    f1_max = float(p.get("f1_max_hz", F1_MAX_HZ))
+    g3 = bool(f1 is not None and g3_thr < f1 <= f1_max)
 
     # 丢帧率门（数据不足则 SKIP）
     g_drop = _drop_gate(meta, t, dt)
@@ -242,7 +276,8 @@ def evaluate_window(t, y_px, y_mm, snr_min, *, cfg=None, meta=None,
                "threshold": float(p.get("g1_peak_ratio", 10.0))},
         "G2": {"pass": g2, "cv": round(cv, 5) if cv is not None else None,
                "threshold": float(p.get("g2_cv_max", 0.08)), "n_sub_valid": len(subs)},
-        "G3": {"pass": g3, "f1": f1, "threshold": round(g3_thr, 5)},
+        "G3": {"pass": g3, "f1": f1, "threshold": round(g3_thr, 5),
+               "max": round(f1_max, 3)},
         "drop": g_drop, "id": g_id,
     })
     failed = [k for k in ("G0", "G1", "G2", "G3")
@@ -256,7 +291,11 @@ def evaluate_window(t, y_px, y_mm, snr_min, *, cfg=None, meta=None,
         # 主频未通过门控时不输出（与 legacy 的 f1=None 语义一致）
         "f1_hz": float(f1) if valid else None,
         "snr": float(ratio) if ratio is not None and np.isfinite(ratio) else None,
-        "max_amp_mm": round(float(np.max(np.abs(y_mm))), 3),
+        # y_mm 在 spectrum/dashboard 调用链里实际传的是 px 域序列，
+        # 直接写 max(abs(y_mm)) 会把像素当毫米上报。改为窗内去趋势后的
+        # 真实振幅，并在调用方按 mm_per_px 换算（见 spectrum._finalize）。
+        "max_amp_mm": round(window_amplitude_mm(y_mm), 3),
+        "max_amp_domain": "same_as_input",
         "n_spike": r["n_spike"],
         "valid": valid, "gates": gates,
         "reason": ("未通过：" + "/".join(failed)) if failed else (

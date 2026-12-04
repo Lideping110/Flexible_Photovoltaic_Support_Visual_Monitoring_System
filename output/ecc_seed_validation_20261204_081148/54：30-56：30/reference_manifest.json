@@ -1,0 +1,74 @@
+{
+  "M1": {
+    "source": "D:\\Flexible_Photovoltaic_Support_Visual_Monitoring_System\\output\\batch_baseline_ecc_20261203_185123\\54：30-56：30\\M1_fixed_reference.png",
+    "source_sha256": "fc9bbcbc2cb056ea9efb134c7c6a82bfab2802e20736de88cfe7eacee9a20898",
+    "reconstructed_round_png_exact": true,
+    "float_sha256": "45b8b9ceec36bee53ad1a28c61ea7ec8cf19aed244dc42eef99c9c8614a29129",
+    "origin": [
+      251.17642211914062,
+      370.6205139160156
+    ],
+    "anchor_offset": [
+      -0.34123847089279025,
+      -0.2406514148141241
+    ],
+    "first_reference": [
+      250.83518364824783,
+      370.3798625012015
+    ]
+  },
+  "M2": {
+    "source": "D:\\Flexible_Photovoltaic_Support_Visual_Monitoring_System\\output\\batch_baseline_ecc_20261203_185123\\54：30-56：30\\M2_fixed_reference.png",
+    "source_sha256": "9ac945a3be622096adc11f7687876dfdc2bbb015a3e1b53e4e22fe96087d863c",
+    "reconstructed_round_png_exact": true,
+    "float_sha256": "72672c9d74b4c3150671a2b9c551cd3018419cdc2a21e1a7669829d6cf7a3c57",
+    "origin": [
+      718.1259155273438,
+      295.4233093261719
+    ],
+    "anchor_offset": [
+      0.04717944366393567,
+      -0.098277304812882
+    ],
+    "first_reference": [
+      718.1730949710077,
+      295.325032021359
+    ]
+  },
+  "M3": {
+    "source": "D:\\Flexible_Photovoltaic_Support_Visual_Monitoring_System\\output\\batch_baseline_ecc_20261203_185123\\54：30-56：30\\M3_fixed_reference.png",
+    "source_sha256": "20d8683c14514082d220d97e2aa0cbb37efa7be5a03e968aeb32e3841d7c7638",
+    "reconstructed_round_png_exact": true,
+    "float_sha256": "092283519df5c289da3ca6b3a963785710c99ca4d82fff3150bb002dd445dda8",
+    "origin": [
+      1252.896484375,
+      425.87060546875
+    ],
+    "anchor_offset": [
+      -0.1326011132318854,
+      -0.37296304184013707
+    ],
+    "first_reference": [
+      1252.7638832617681,
+      425.49764242690986
+    ]
+  },
+  "M4": {
+    "source": "D:\\Flexible_Photovoltaic_Support_Visual_Monitoring_System\\output\\batch_baseline_ecc_20261203_185123\\54：30-56：30\\M4_fixed_reference.png",
+    "source_sha256": "a6604aebdc9a10536bbcb0c169c8b0d722adf65b8cf7ef472467890e0458ac40",
+    "reconstructed_round_png_exact": true,
+    "float_sha256": "10fe839e04788b10d8f42d77476e08b1f89d106274efe6df69f217c6464aefe3",
+    "origin": [
+      1708.591552734375,
+      343.0352478027344
+    ],
+    "anchor_offset": [
+      -0.07080261644364327,
+      -0.0376839527156676
+    ],
+    "first_reference": [
+      1708.5207501179314,
+      342.9975638500187
+    ]
+  }
+}

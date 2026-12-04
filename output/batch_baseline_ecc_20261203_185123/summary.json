@@ -1,0 +1,1409 @@
+{
+  "created_at": "2026-12-03T18:51:24.380202+08:00",
+  "output": "D:\\Flexible_Photovoltaic_Support_Visual_Monitoring_System\\output\\batch_baseline_ecc_20261203_185123",
+  "videos": [
+    {
+      "video": "04：50-06：50.mp4",
+      "folder": "04：50-06：50",
+      "status": "ok",
+      "source": {
+        "fps": 20.0,
+        "width": 1920,
+        "height": 1080,
+        "metadata_frames": 2400,
+        "decoded_frames": 2400
+      },
+      "baseline_rows": 9600,
+      "baseline_sha256": "27bab739fa09998419eea6ad6133f3e51d6a3144ad14b873b48a69b4097b8206",
+      "baseline_unique_frames": 2400,
+      "targets": {
+        "M1": {
+          "frames": 2400,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 30,
+          "ecc_pass": 2400,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 2400,
+          "dy_difference_rms_mm": 0.7492353330583098,
+          "dy_difference_abs_max_mm": 8.00083394154302,
+          "mm_per_px_values": [
+            2.9411764705882355
+          ]
+        },
+        "M2": {
+          "frames": 2400,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 0,
+          "ecc_pass": 2400,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 2400,
+          "dy_difference_rms_mm": 0.25981808229174425,
+          "dy_difference_abs_max_mm": 2.084501729364176,
+          "mm_per_px_values": [
+            2.470355526363156
+          ]
+        },
+        "M3": {
+          "frames": 2400,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 36,
+          "ecc_pass": 2400,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 2400,
+          "dy_difference_rms_mm": 0.9215723612618869,
+          "dy_difference_abs_max_mm": 10.250112580256177,
+          "mm_per_px_values": [
+            2.8604119742215497
+          ]
+        },
+        "M4": {
+          "frames": 2400,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 18,
+          "ecc_pass": 2400,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 2400,
+          "dy_difference_rms_mm": 0.4883474884238061,
+          "dy_difference_abs_max_mm": 5.723616984278763,
+          "mm_per_px_values": [
+            2.637130663736164
+          ]
+        }
+      },
+      "ecc_fail_count": 0,
+      "validation": {
+        "fps": 20.0,
+        "width": 1920,
+        "height": 1080,
+        "metadata_frames": 2400,
+        "decoded_frames": 2400,
+        "ffprobe": {
+          "programs": [],
+          "stream_groups": [],
+          "streams": [
+            {
+              "codec_name": "h264",
+              "width": 1920,
+              "height": 1080,
+              "pix_fmt": "yuv420p",
+              "r_frame_rate": "20/1",
+              "nb_frames": "2400"
+            }
+          ]
+        },
+        "faststart": true,
+        "frame_count_matches": true,
+        "source": {
+          "fps": 20.0,
+          "width": 1920,
+          "height": 1080,
+          "metadata_frames": 2400,
+          "decoded_frames": 2400
+        },
+        "main_annotated": {
+          "fps": 20.0,
+          "width": 1920,
+          "height": 1080,
+          "metadata_frames": 2400,
+          "decoded_frames": 2400
+        }
+      }
+    },
+    {
+      "video": "07：00-09：00.mp4",
+      "folder": "07：00-09：00",
+      "status": "ok",
+      "source": {
+        "fps": 20.0,
+        "width": 1920,
+        "height": 1080,
+        "metadata_frames": 2400,
+        "decoded_frames": 2400
+      },
+      "baseline_rows": 9600,
+      "baseline_sha256": "8964bc811f27e6ad6b0d158a8cbb19620150e9a09c7cac2d1ab46b3134987301",
+      "baseline_unique_frames": 2400,
+      "targets": {
+        "M1": {
+          "frames": 2400,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 17,
+          "ecc_pass": 2400,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 2400,
+          "dy_difference_rms_mm": 0.6389334656625859,
+          "dy_difference_abs_max_mm": 7.071238816222843,
+          "mm_per_px_values": [
+            2.729257687385554
+          ]
+        },
+        "M2": {
+          "frames": 2400,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 0,
+          "ecc_pass": 2400,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 2400,
+          "dy_difference_rms_mm": 0.27409786140567344,
+          "dy_difference_abs_max_mm": 1.5695072042095983,
+          "mm_per_px_values": [
+            2.8935184035404276
+          ]
+        },
+        "M3": {
+          "frames": 2400,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 35,
+          "ecc_pass": 2400,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 2400,
+          "dy_difference_rms_mm": 0.6565100734509715,
+          "dy_difference_abs_max_mm": 7.8020829032316446,
+          "mm_per_px_values": [
+            2.840909029334046
+          ]
+        },
+        "M4": {
+          "frames": 2400,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 40,
+          "ecc_pass": 2398,
+          "ecc_fail_including_missing": 2,
+          "paired_valid": 2398,
+          "dy_difference_rms_mm": 0.6485012748758074,
+          "dy_difference_abs_max_mm": 6.727443618987678,
+          "mm_per_px_values": [
+            3.071252941716091
+          ]
+        }
+      },
+      "ecc_fail_count": 2,
+      "validation": {
+        "fps": 20.0,
+        "width": 1920,
+        "height": 1080,
+        "metadata_frames": 2400,
+        "decoded_frames": 2400,
+        "ffprobe": {
+          "programs": [],
+          "stream_groups": [],
+          "streams": [
+            {
+              "codec_name": "h264",
+              "width": 1920,
+              "height": 1080,
+              "pix_fmt": "yuv420p",
+              "r_frame_rate": "20/1",
+              "nb_frames": "2400"
+            }
+          ]
+        },
+        "faststart": true,
+        "frame_count_matches": true,
+        "source": {
+          "fps": 20.0,
+          "width": 1920,
+          "height": 1080,
+          "metadata_frames": 2400,
+          "decoded_frames": 2400
+        },
+        "main_annotated": {
+          "fps": 20.0,
+          "width": 1920,
+          "height": 1080,
+          "metadata_frames": 2400,
+          "decoded_frames": 2400
+        }
+      }
+    },
+    {
+      "video": "1：21：00-1：21：30.mp4",
+      "folder": "1：21：00-1：21：30",
+      "status": "ok",
+      "source": {
+        "fps": 20.0,
+        "width": 1920,
+        "height": 1080,
+        "metadata_frames": 600,
+        "decoded_frames": 600
+      },
+      "baseline_rows": 2400,
+      "baseline_sha256": "c1758e8d0bb75e8b0d71eed58b5dc2a57815af09c8d0496bc699608edd16d7b7",
+      "baseline_unique_frames": 600,
+      "targets": {
+        "M1": {
+          "frames": 600,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 0,
+          "ecc_pass": 600,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 600,
+          "dy_difference_rms_mm": 0.3579953778341482,
+          "dy_difference_abs_max_mm": 1.0965251681808323,
+          "mm_per_px_values": [
+            3.0487802041421097
+          ]
+        },
+        "M2": {
+          "frames": 600,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 0,
+          "ecc_pass": 600,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 600,
+          "dy_difference_rms_mm": 0.14911444169983604,
+          "dy_difference_abs_max_mm": 0.41042072010238345,
+          "mm_per_px_values": [
+            2.834467218255187
+          ]
+        },
+        "M3": {
+          "frames": 600,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 0,
+          "ecc_pass": 600,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 600,
+          "dy_difference_rms_mm": 0.3446251904406016,
+          "dy_difference_abs_max_mm": 1.1808750501700809,
+          "mm_per_px_values": [
+            3.5714285714285716
+          ]
+        },
+        "M4": {
+          "frames": 600,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 0,
+          "ecc_pass": 600,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 600,
+          "dy_difference_rms_mm": 0.46441184425777865,
+          "dy_difference_abs_max_mm": 1.7093458753738746,
+          "mm_per_px_values": [
+            3.0940594351556934
+          ]
+        }
+      },
+      "ecc_fail_count": 0,
+      "validation": {
+        "fps": 20.0,
+        "width": 1920,
+        "height": 1080,
+        "metadata_frames": 600,
+        "decoded_frames": 600,
+        "ffprobe": {
+          "programs": [],
+          "stream_groups": [],
+          "streams": [
+            {
+              "codec_name": "h264",
+              "width": 1920,
+              "height": 1080,
+              "pix_fmt": "yuv420p",
+              "r_frame_rate": "20/1",
+              "nb_frames": "600"
+            }
+          ]
+        },
+        "faststart": true,
+        "frame_count_matches": true,
+        "source": {
+          "fps": 20.0,
+          "width": 1920,
+          "height": 1080,
+          "metadata_frames": 600,
+          "decoded_frames": 600
+        },
+        "main_annotated": {
+          "fps": 20.0,
+          "width": 1920,
+          "height": 1080,
+          "metadata_frames": 600,
+          "decoded_frames": 600
+        }
+      }
+    },
+    {
+      "video": "1：21：50-1：22：50.mp4",
+      "folder": "1：21：50-1：22：50",
+      "status": "ok",
+      "source": {
+        "fps": 20.0,
+        "width": 1920,
+        "height": 1080,
+        "metadata_frames": 1200,
+        "decoded_frames": 1200
+      },
+      "baseline_rows": 4800,
+      "baseline_sha256": "6ee774f7a599a01a8b7790028cbf75031d2d4796140bd098371b3c1a599c6002",
+      "baseline_unique_frames": 1200,
+      "targets": {
+        "M1": {
+          "frames": 1200,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 3,
+          "ecc_pass": 1200,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 1200,
+          "dy_difference_rms_mm": 0.4393719746735041,
+          "dy_difference_abs_max_mm": 3.501965237014434,
+          "mm_per_px_values": [
+            2.9411764705882355
+          ]
+        },
+        "M2": {
+          "frames": 1200,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 1,
+          "ecc_pass": 1200,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 1200,
+          "dy_difference_rms_mm": 0.37957971045119954,
+          "dy_difference_abs_max_mm": 4.433483342866472,
+          "mm_per_px_values": [
+            2.834467218255187
+          ]
+        },
+        "M3": {
+          "frames": 1200,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 0,
+          "ecc_pass": 1200,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 1200,
+          "dy_difference_rms_mm": 0.35991406956810534,
+          "dy_difference_abs_max_mm": 1.6081359787660339,
+          "mm_per_px_values": [
+            2.729257687385554
+          ]
+        },
+        "M4": {
+          "frames": 1200,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 2,
+          "ecc_pass": 1200,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 1200,
+          "dy_difference_rms_mm": 0.501624851871891,
+          "dy_difference_abs_max_mm": 4.581040446972346,
+          "mm_per_px_values": [
+            3.5714285714285716
+          ]
+        }
+      },
+      "ecc_fail_count": 0,
+      "validation": {
+        "fps": 20.0,
+        "width": 1920,
+        "height": 1080,
+        "metadata_frames": 1200,
+        "decoded_frames": 1200,
+        "ffprobe": {
+          "programs": [],
+          "stream_groups": [],
+          "streams": [
+            {
+              "codec_name": "h264",
+              "width": 1920,
+              "height": 1080,
+              "pix_fmt": "yuv420p",
+              "r_frame_rate": "20/1",
+              "nb_frames": "1200"
+            }
+          ]
+        },
+        "faststart": true,
+        "frame_count_matches": true,
+        "source": {
+          "fps": 20.0,
+          "width": 1920,
+          "height": 1080,
+          "metadata_frames": 1200,
+          "decoded_frames": 1200
+        },
+        "main_annotated": {
+          "fps": 20.0,
+          "width": 1920,
+          "height": 1080,
+          "metadata_frames": 1200,
+          "decoded_frames": 1200
+        }
+      }
+    },
+    {
+      "video": "42：50-43：50.mp4",
+      "folder": "42：50-43：50",
+      "status": "ok",
+      "source": {
+        "fps": 20.0,
+        "width": 1920,
+        "height": 1080,
+        "metadata_frames": 1200,
+        "decoded_frames": 1200
+      },
+      "baseline_rows": 4800,
+      "baseline_sha256": "5e4cb49ca8b44995e0ecc79eeadbcebcd00e8dbbe8b9b93bbe9e619c9e6c11f4",
+      "baseline_unique_frames": 1200,
+      "targets": {
+        "M1": {
+          "frames": 1200,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 2,
+          "ecc_pass": 1200,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 1200,
+          "dy_difference_rms_mm": 0.6047964327003363,
+          "dy_difference_abs_max_mm": 7.855629038963611,
+          "mm_per_px_values": [
+            2.9411764705882355
+          ]
+        },
+        "M2": {
+          "frames": 1200,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 0,
+          "ecc_pass": 1200,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 1200,
+          "dy_difference_rms_mm": 0.46408589249719673,
+          "dy_difference_abs_max_mm": 1.6280079617389867,
+          "mm_per_px_values": [
+            2.470355526363156
+          ]
+        },
+        "M3": {
+          "frames": 1200,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 5,
+          "ecc_pass": 1200,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 1200,
+          "dy_difference_rms_mm": 0.44204647648262074,
+          "dy_difference_abs_max_mm": 4.533551886356721,
+          "mm_per_px_values": [
+            2.900232057065571
+          ]
+        },
+        "M4": {
+          "frames": 1200,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 12,
+          "ecc_pass": 637,
+          "ecc_fail_including_missing": 563,
+          "paired_valid": 637,
+          "dy_difference_rms_mm": 0.5581677120422921,
+          "dy_difference_abs_max_mm": 4.510039729731424,
+          "mm_per_px_values": [
+            3.5714285714285716
+          ]
+        }
+      },
+      "ecc_fail_count": 563,
+      "validation": {
+        "fps": 20.0,
+        "width": 1920,
+        "height": 1080,
+        "metadata_frames": 1200,
+        "decoded_frames": 1200,
+        "ffprobe": {
+          "programs": [],
+          "stream_groups": [],
+          "streams": [
+            {
+              "codec_name": "h264",
+              "width": 1920,
+              "height": 1080,
+              "pix_fmt": "yuv420p",
+              "r_frame_rate": "20/1",
+              "nb_frames": "1200"
+            }
+          ]
+        },
+        "faststart": true,
+        "frame_count_matches": true,
+        "source": {
+          "fps": 20.0,
+          "width": 1920,
+          "height": 1080,
+          "metadata_frames": 1200,
+          "decoded_frames": 1200
+        },
+        "main_annotated": {
+          "fps": 20.0,
+          "width": 1920,
+          "height": 1080,
+          "metadata_frames": 1200,
+          "decoded_frames": 1200
+        }
+      }
+    },
+    {
+      "video": "44：30-46：30.mp4",
+      "folder": "44：30-46：30",
+      "status": "ok",
+      "source": {
+        "fps": 20.0,
+        "width": 1920,
+        "height": 1080,
+        "metadata_frames": 2400,
+        "decoded_frames": 2400
+      },
+      "baseline_rows": 9600,
+      "baseline_sha256": "4b6a9c231ae6281679f815c0c52d13aa257ab62d8484a1ede77376165458a0f3",
+      "baseline_unique_frames": 2400,
+      "targets": {
+        "M1": {
+          "frames": 2400,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 4,
+          "ecc_pass": 2400,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 2400,
+          "dy_difference_rms_mm": 0.3391138933211481,
+          "dy_difference_abs_max_mm": 3.30154867031995,
+          "mm_per_px_values": [
+            2.9411764705882355
+          ]
+        },
+        "M2": {
+          "frames": 2400,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 4,
+          "ecc_pass": 2400,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 2400,
+          "dy_difference_rms_mm": 0.9302505772562855,
+          "dy_difference_abs_max_mm": 3.56072097893082,
+          "mm_per_px_values": [
+            2.470355526363156
+          ]
+        },
+        "M3": {
+          "frames": 2400,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 8,
+          "ecc_pass": 2400,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 2400,
+          "dy_difference_rms_mm": 0.6078317144608204,
+          "dy_difference_abs_max_mm": 7.496615146383418,
+          "mm_per_px_values": [
+            3.071252941716091
+          ]
+        },
+        "M4": {
+          "frames": 2400,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 26,
+          "ecc_pass": 2400,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 2400,
+          "dy_difference_rms_mm": 0.5420136171088525,
+          "dy_difference_abs_max_mm": 6.062161239184072,
+          "mm_per_px_values": [
+            2.900232057065571
+          ]
+        }
+      },
+      "ecc_fail_count": 0,
+      "validation": {
+        "fps": 20.0,
+        "width": 1920,
+        "height": 1080,
+        "metadata_frames": 2400,
+        "decoded_frames": 2400,
+        "ffprobe": {
+          "programs": [],
+          "stream_groups": [],
+          "streams": [
+            {
+              "codec_name": "h264",
+              "width": 1920,
+              "height": 1080,
+              "pix_fmt": "yuv420p",
+              "r_frame_rate": "20/1",
+              "nb_frames": "2400"
+            }
+          ]
+        },
+        "faststart": true,
+        "frame_count_matches": true,
+        "source": {
+          "fps": 20.0,
+          "width": 1920,
+          "height": 1080,
+          "metadata_frames": 2400,
+          "decoded_frames": 2400
+        },
+        "main_annotated": {
+          "fps": 20.0,
+          "width": 1920,
+          "height": 1080,
+          "metadata_frames": 2400,
+          "decoded_frames": 2400
+        }
+      }
+    },
+    {
+      "video": "46：30-47：30.mp4",
+      "folder": "46：30-47：30",
+      "status": "ok",
+      "source": {
+        "fps": 20.0,
+        "width": 1920,
+        "height": 1080,
+        "metadata_frames": 1200,
+        "decoded_frames": 1200
+      },
+      "baseline_rows": 4800,
+      "baseline_sha256": "f2ca880625de2c697c1874ab72b699e3a5db65006e4beb97c994ffc187fd53ab",
+      "baseline_unique_frames": 1200,
+      "targets": {
+        "M1": {
+          "frames": 1200,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 1,
+          "ecc_pass": 1200,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 1200,
+          "dy_difference_rms_mm": 0.3279347258370818,
+          "dy_difference_abs_max_mm": 2.934673785030821,
+          "mm_per_px_values": [
+            3.0048078025233855
+          ]
+        },
+        "M2": {
+          "frames": 1200,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 0,
+          "ecc_pass": 1200,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 1200,
+          "dy_difference_rms_mm": 0.3023293771777094,
+          "dy_difference_abs_max_mm": 1.3193495160672901,
+          "mm_per_px_values": [
+            2.840909029334046
+          ]
+        },
+        "M3": {
+          "frames": 1200,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 7,
+          "ecc_pass": 1199,
+          "ecc_fail_including_missing": 1,
+          "paired_valid": 1199,
+          "dy_difference_rms_mm": 0.41785088466809134,
+          "dy_difference_abs_max_mm": 4.919467245962562,
+          "mm_per_px_values": [
+            2.834467218255187
+          ]
+        },
+        "M4": {
+          "frames": 1200,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 9,
+          "ecc_pass": 1200,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 1200,
+          "dy_difference_rms_mm": 0.4467408398964912,
+          "dy_difference_abs_max_mm": 3.860691856449927,
+          "mm_per_px_values": [
+            3.0048078025233855
+          ]
+        }
+      },
+      "ecc_fail_count": 1,
+      "validation": {
+        "fps": 20.0,
+        "width": 1920,
+        "height": 1080,
+        "metadata_frames": 1200,
+        "decoded_frames": 1200,
+        "ffprobe": {
+          "programs": [],
+          "stream_groups": [],
+          "streams": [
+            {
+              "codec_name": "h264",
+              "width": 1920,
+              "height": 1080,
+              "pix_fmt": "yuv420p",
+              "r_frame_rate": "20/1",
+              "nb_frames": "1200"
+            }
+          ]
+        },
+        "faststart": true,
+        "frame_count_matches": true,
+        "source": {
+          "fps": 20.0,
+          "width": 1920,
+          "height": 1080,
+          "metadata_frames": 1200,
+          "decoded_frames": 1200
+        },
+        "main_annotated": {
+          "fps": 20.0,
+          "width": 1920,
+          "height": 1080,
+          "metadata_frames": 1200,
+          "decoded_frames": 1200
+        }
+      }
+    },
+    {
+      "video": "47：30-49：30.mp4",
+      "folder": "47：30-49：30",
+      "status": "ok",
+      "source": {
+        "fps": 20.0,
+        "width": 1920,
+        "height": 1080,
+        "metadata_frames": 2400,
+        "decoded_frames": 2400
+      },
+      "baseline_rows": 9600,
+      "baseline_sha256": "ecb1bd42b40b97b328f55e7c95da0d074cea91887f28775b624386a9127a5680",
+      "baseline_unique_frames": 2400,
+      "targets": {
+        "M1": {
+          "frames": 2400,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 16,
+          "ecc_pass": 2400,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 2400,
+          "dy_difference_rms_mm": 0.6771126860533063,
+          "dy_difference_abs_max_mm": 7.0551782654094355,
+          "mm_per_px_values": [
+            2.9411764705882355
+          ]
+        },
+        "M2": {
+          "frames": 2400,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 0,
+          "ecc_pass": 2400,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 2400,
+          "dy_difference_rms_mm": 0.30142118823061276,
+          "dy_difference_abs_max_mm": 2.462001017487238,
+          "mm_per_px_values": [
+            2.4654833831175185
+          ]
+        },
+        "M3": {
+          "frames": 2400,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 25,
+          "ecc_pass": 2399,
+          "ecc_fail_including_missing": 1,
+          "paired_valid": 2399,
+          "dy_difference_rms_mm": 0.4717494469112491,
+          "dy_difference_abs_max_mm": 4.806633319824127,
+          "mm_per_px_values": [
+            2.470355526363156
+          ]
+        },
+        "M4": {
+          "frames": 2400,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 11,
+          "ecc_pass": 2400,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 2400,
+          "dy_difference_rms_mm": 0.49142108366898146,
+          "dy_difference_abs_max_mm": 5.9195074080429295,
+          "mm_per_px_values": [
+            2.834467218255187
+          ]
+        }
+      },
+      "ecc_fail_count": 1,
+      "validation": {
+        "fps": 20.0,
+        "width": 1920,
+        "height": 1080,
+        "metadata_frames": 2400,
+        "decoded_frames": 2400,
+        "ffprobe": {
+          "programs": [],
+          "stream_groups": [],
+          "streams": [
+            {
+              "codec_name": "h264",
+              "width": 1920,
+              "height": 1080,
+              "pix_fmt": "yuv420p",
+              "r_frame_rate": "20/1",
+              "nb_frames": "2400"
+            }
+          ]
+        },
+        "faststart": true,
+        "frame_count_matches": true,
+        "source": {
+          "fps": 20.0,
+          "width": 1920,
+          "height": 1080,
+          "metadata_frames": 2400,
+          "decoded_frames": 2400
+        },
+        "main_annotated": {
+          "fps": 20.0,
+          "width": 1920,
+          "height": 1080,
+          "metadata_frames": 2400,
+          "decoded_frames": 2400
+        }
+      }
+    },
+    {
+      "video": "49：30-50：30.mp4",
+      "folder": "49：30-50：30",
+      "status": "ok",
+      "source": {
+        "fps": 20.0,
+        "width": 1920,
+        "height": 1080,
+        "metadata_frames": 1200,
+        "decoded_frames": 1200
+      },
+      "baseline_rows": 4800,
+      "baseline_sha256": "8cb476fe88712730ecdea0d7f13549f5b4ff3469bf0503b9f35bc37f38263015",
+      "baseline_unique_frames": 1200,
+      "targets": {
+        "M1": {
+          "frames": 1200,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 8,
+          "ecc_pass": 1200,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 1200,
+          "dy_difference_rms_mm": 0.5603861754058501,
+          "dy_difference_abs_max_mm": 7.665306197797916,
+          "mm_per_px_values": [
+            2.962085120625104
+          ]
+        },
+        "M2": {
+          "frames": 1200,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 0,
+          "ecc_pass": 1200,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 1200,
+          "dy_difference_rms_mm": 0.722408845524506,
+          "dy_difference_abs_max_mm": 1.9784550510380436,
+          "mm_per_px_values": [
+            2.7114966676737824
+          ]
+        },
+        "M3": {
+          "frames": 1200,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 6,
+          "ecc_pass": 1200,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 1200,
+          "dy_difference_rms_mm": 0.3358174860637999,
+          "dy_difference_abs_max_mm": 4.787091408201141,
+          "mm_per_px_values": [
+            2.729257687385554
+          ]
+        },
+        "M4": {
+          "frames": 1200,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 0,
+          "ecc_pass": 1200,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 1200,
+          "dy_difference_rms_mm": 0.4760813397110291,
+          "dy_difference_abs_max_mm": 1.3450946985159744,
+          "mm_per_px_values": [
+            2.8801842305342773
+          ]
+        }
+      },
+      "ecc_fail_count": 0,
+      "validation": {
+        "fps": 20.0,
+        "width": 1920,
+        "height": 1080,
+        "metadata_frames": 1200,
+        "decoded_frames": 1200,
+        "ffprobe": {
+          "programs": [],
+          "stream_groups": [],
+          "streams": [
+            {
+              "codec_name": "h264",
+              "width": 1920,
+              "height": 1080,
+              "pix_fmt": "yuv420p",
+              "r_frame_rate": "20/1",
+              "nb_frames": "1200"
+            }
+          ]
+        },
+        "faststart": true,
+        "frame_count_matches": true,
+        "source": {
+          "fps": 20.0,
+          "width": 1920,
+          "height": 1080,
+          "metadata_frames": 1200,
+          "decoded_frames": 1200
+        },
+        "main_annotated": {
+          "fps": 20.0,
+          "width": 1920,
+          "height": 1080,
+          "metadata_frames": 1200,
+          "decoded_frames": 1200
+        }
+      }
+    },
+    {
+      "video": "53：50-54：20.mp4",
+      "folder": "53：50-54：20",
+      "status": "ok",
+      "source": {
+        "fps": 20.0,
+        "width": 1920,
+        "height": 1080,
+        "metadata_frames": 600,
+        "decoded_frames": 600
+      },
+      "baseline_rows": 2400,
+      "baseline_sha256": "ad8fe112375ade6446f7e92da40aac53164f316d4f831c5fe1505331836cfc80",
+      "baseline_unique_frames": 600,
+      "targets": {
+        "M1": {
+          "frames": 600,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 0,
+          "ecc_pass": 600,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 600,
+          "dy_difference_rms_mm": 0.3893783168209302,
+          "dy_difference_abs_max_mm": 1.1735241462654997,
+          "mm_per_px_values": [
+            2.729257687385554
+          ]
+        },
+        "M2": {
+          "frames": 600,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 0,
+          "ecc_pass": 600,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 600,
+          "dy_difference_rms_mm": 0.2822649945605208,
+          "dy_difference_abs_max_mm": 1.1261127733972416,
+          "mm_per_px_values": [
+            2.470355526363156
+          ]
+        },
+        "M3": {
+          "frames": 600,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 0,
+          "ecc_pass": 600,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 600,
+          "dy_difference_rms_mm": 0.24018213743190195,
+          "dy_difference_abs_max_mm": 0.7508146900792483,
+          "mm_per_px_values": [
+            2.729257687385554
+          ]
+        },
+        "M4": {
+          "frames": 600,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 0,
+          "ecc_pass": 600,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 600,
+          "dy_difference_rms_mm": 0.59307830711913,
+          "dy_difference_abs_max_mm": 1.3275739265774118,
+          "mm_per_px_values": [
+            2.470355526363156
+          ]
+        }
+      },
+      "ecc_fail_count": 0,
+      "validation": {
+        "fps": 20.0,
+        "width": 1920,
+        "height": 1080,
+        "metadata_frames": 600,
+        "decoded_frames": 600,
+        "ffprobe": {
+          "programs": [],
+          "stream_groups": [],
+          "streams": [
+            {
+              "codec_name": "h264",
+              "width": 1920,
+              "height": 1080,
+              "pix_fmt": "yuv420p",
+              "r_frame_rate": "20/1",
+              "nb_frames": "600"
+            }
+          ]
+        },
+        "faststart": true,
+        "frame_count_matches": true,
+        "source": {
+          "fps": 20.0,
+          "width": 1920,
+          "height": 1080,
+          "metadata_frames": 600,
+          "decoded_frames": 600
+        },
+        "main_annotated": {
+          "fps": 20.0,
+          "width": 1920,
+          "height": 1080,
+          "metadata_frames": 600,
+          "decoded_frames": 600
+        }
+      }
+    },
+    {
+      "video": "54：30-56：30.mp4",
+      "folder": "54：30-56：30",
+      "status": "ok",
+      "source": {
+        "fps": 20.0,
+        "width": 1920,
+        "height": 1080,
+        "metadata_frames": 2400,
+        "decoded_frames": 2400
+      },
+      "baseline_rows": 9600,
+      "baseline_sha256": "bcc6d1d945f6ac6416ab30371dbded9ba0899da4ab95b2395ec74ce30eb554f7",
+      "baseline_unique_frames": 2400,
+      "targets": {
+        "M1": {
+          "frames": 2400,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 0,
+          "ecc_pass": 2400,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 2400,
+          "dy_difference_rms_mm": 0.39866647188305765,
+          "dy_difference_abs_max_mm": 1.7186338904679714,
+          "mm_per_px_values": [
+            3.0487802041421097
+          ]
+        },
+        "M2": {
+          "frames": 2400,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 0,
+          "ecc_pass": 2400,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 2400,
+          "dy_difference_rms_mm": 0.2266791237123344,
+          "dy_difference_abs_max_mm": 1.0115909346754581,
+          "mm_per_px_values": [
+            2.470355526363156
+          ]
+        },
+        "M3": {
+          "frames": 2400,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 0,
+          "ecc_pass": 2400,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 2400,
+          "dy_difference_rms_mm": 0.6103727815579245,
+          "dy_difference_abs_max_mm": 1.6406851560702125,
+          "mm_per_px_values": [
+            2.840909029334046
+          ]
+        },
+        "M4": {
+          "frames": 2400,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 1,
+          "ecc_pass": 2400,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 2400,
+          "dy_difference_rms_mm": 0.38063255697389564,
+          "dy_difference_abs_max_mm": 3.8496266779927106,
+          "mm_per_px_values": [
+            3.6549706786982066
+          ]
+        }
+      },
+      "ecc_fail_count": 0,
+      "validation": {
+        "fps": 20.0,
+        "width": 1920,
+        "height": 1080,
+        "metadata_frames": 2400,
+        "decoded_frames": 2400,
+        "ffprobe": {
+          "programs": [],
+          "stream_groups": [],
+          "streams": [
+            {
+              "codec_name": "h264",
+              "width": 1920,
+              "height": 1080,
+              "pix_fmt": "yuv420p",
+              "r_frame_rate": "20/1",
+              "nb_frames": "2400"
+            }
+          ]
+        },
+        "faststart": true,
+        "frame_count_matches": true,
+        "source": {
+          "fps": 20.0,
+          "width": 1920,
+          "height": 1080,
+          "metadata_frames": 2400,
+          "decoded_frames": 2400
+        },
+        "main_annotated": {
+          "fps": 20.0,
+          "width": 1920,
+          "height": 1080,
+          "metadata_frames": 2400,
+          "decoded_frames": 2400
+        }
+      }
+    },
+    {
+      "video": "57：00-59：00.mp4",
+      "folder": "57：00-59：00",
+      "status": "ok",
+      "source": {
+        "fps": 20.0,
+        "width": 1920,
+        "height": 1080,
+        "metadata_frames": 2400,
+        "decoded_frames": 2400
+      },
+      "baseline_rows": 9600,
+      "baseline_sha256": "9f7d16015a0dd3e2f1062f7781204276ac8368369cfb49249f30c1344f276452",
+      "baseline_unique_frames": 2400,
+      "targets": {
+        "M1": {
+          "frames": 2400,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 0,
+          "ecc_pass": 2400,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 2400,
+          "dy_difference_rms_mm": 0.5185657672057074,
+          "dy_difference_abs_max_mm": 1.7718715188534082,
+          "mm_per_px_values": [
+            2.729257687385554
+          ]
+        },
+        "M2": {
+          "frames": 2400,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 0,
+          "ecc_pass": 2400,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 2400,
+          "dy_difference_rms_mm": 0.27880652499870395,
+          "dy_difference_abs_max_mm": 1.1992786691197304,
+          "mm_per_px_values": [
+            2.470355526363156
+          ]
+        },
+        "M3": {
+          "frames": 2400,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 0,
+          "ecc_pass": 2400,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 2400,
+          "dy_difference_rms_mm": 0.35602052472368156,
+          "dy_difference_abs_max_mm": 1.2215750101989875,
+          "mm_per_px_values": [
+            2.729257687385554
+          ]
+        },
+        "M4": {
+          "frames": 2400,
+          "baseline_missing": 0,
+          "baseline_noncontinuous": 0,
+          "ecc_pass": 2400,
+          "ecc_fail_including_missing": 0,
+          "paired_valid": 2400,
+          "dy_difference_rms_mm": 0.6758544141044441,
+          "dy_difference_abs_max_mm": 1.994235027075523,
+          "mm_per_px_values": [
+            3.3967390688160877
+          ]
+        }
+      },
+      "ecc_fail_count": 0,
+      "validation": {
+        "fps": 20.0,
+        "width": 1920,
+        "height": 1080,
+        "metadata_frames": 2400,
+        "decoded_frames": 2400,
+        "ffprobe": {
+          "programs": [],
+          "stream_groups": [],
+          "streams": [
+            {
+              "codec_name": "h264",
+              "width": 1920,
+              "height": 1080,
+              "pix_fmt": "yuv420p",
+              "r_frame_rate": "20/1",
+              "nb_frames": "2400"
+            }
+          ]
+        },
+        "faststart": true,
+        "frame_count_matches": true,
+        "source": {
+          "fps": 20.0,
+          "width": 1920,
+          "height": 1080,
+          "metadata_frames": 2400,
+          "decoded_frames": 2400
+        },
+        "main_annotated": {
+          "fps": 20.0,
+          "width": 1920,
+          "height": 1080,
+          "metadata_frames": 2400,
+          "decoded_frames": 2400
+        }
+      }
+    }
+  ],
+  "success_count": 12,
+  "failure_count": 0,
+  "hash_verification": {
+    "unchanged": true,
+    "protected_count": 124,
+    "changed": {},
+    "scope": "生产源码/配置、当前marker非视频产物、振动侧车、旧对比关键JSON、全部12个源视频；不重复哈希巨大旧视频"
+  },
+  "finished_at": "2026-12-03T19:22:45.537210+08:00",
+  "delivery_verification": {
+    "success_count": 12,
+    "failure_count": 0,
+    "source_frames": 20400,
+    "target_frame_records": 81600,
+    "paired_valid_points": 81033,
+    "dy_difference_rms_mm": 0.5262834720427991,
+    "ecc_fail_including_missing": 567,
+    "baseline_missing": 0,
+    "baseline_noncontinuous": 327,
+    "baseline_raw_exact_match": true,
+    "baseline_displacement_exact_match": true,
+    "ecc_displacement_exact_match": true,
+    "configuration_parameters_exact_match": true,
+    "protected_hashes_unchanged": true,
+    "protected_file_count": 124,
+    "output_videos_fully_decoded": 84,
+    "output_decoded_frames_including_clips": 76888,
+    "per_video": [
+      {
+        "video": "04：50-06：50.mp4",
+        "frames": 2400,
+        "dy_difference_rms_mm": 0.6551026459037556,
+        "paired_points": 9600,
+        "ecc_fail": 0
+      },
+      {
+        "video": "07：00-09：00.mp4",
+        "frames": 2400,
+        "dy_difference_rms_mm": 0.5776791116050729,
+        "paired_points": 9598,
+        "ecc_fail": 2
+      },
+      {
+        "video": "1：21：00-1：21：30.mp4",
+        "frames": 600,
+        "dy_difference_rms_mm": 0.34815251336418657,
+        "paired_points": 2400,
+        "ecc_fail": 0
+      },
+      {
+        "video": "1：21：50-1：22：50.mp4",
+        "frames": 1200,
+        "dy_difference_rms_mm": 0.4237611704142094,
+        "paired_points": 4800,
+        "ecc_fail": 0
+      },
+      {
+        "video": "42：50-43：50.mp4",
+        "frames": 1200,
+        "dy_difference_rms_mm": 0.5165035462620473,
+        "paired_points": 4237,
+        "ecc_fail": 563
+      },
+      {
+        "video": "44：30-46：30.mp4",
+        "frames": 2400,
+        "dy_difference_rms_mm": 0.641015312485763,
+        "paired_points": 9600,
+        "ecc_fail": 0
+      },
+      {
+        "video": "46：30-47：30.mp4",
+        "frames": 1200,
+        "dy_difference_rms_mm": 0.37851514892426097,
+        "paired_points": 4799,
+        "ecc_fail": 1
+      },
+      {
+        "video": "47：30-49：30.mp4",
+        "frames": 2400,
+        "dy_difference_rms_mm": 0.5033367108417754,
+        "paired_points": 9599,
+        "ecc_fail": 1
+      },
+      {
+        "video": "49：30-50：30.mp4",
+        "frames": 1200,
+        "dy_difference_rms_mm": 0.5420641178968832,
+        "paired_points": 4800,
+        "ecc_fail": 0
+      },
+      {
+        "video": "53：50-54：20.mp4",
+        "frames": 600,
+        "dy_difference_rms_mm": 0.4002244177587125,
+        "paired_points": 2400,
+        "ecc_fail": 0
+      },
+      {
+        "video": "54：30-56：30.mp4",
+        "frames": 2400,
+        "dy_difference_rms_mm": 0.4265426288268033,
+        "paired_points": 9600,
+        "ecc_fail": 0
+      },
+      {
+        "video": "57：00-59：00.mp4",
+        "frames": 2400,
+        "dy_difference_rms_mm": 0.48222747132149263,
+        "paired_points": 9600,
+        "ecc_fail": 0
+      }
+    ],
+    "limitations": [
+      "无真值，RMS仅方法差，不是精度误差",
+      "未修改G2；主链日志保留既有标定采样率告警",
+      "未进行人工视觉验收；模板锚点和成像变化有系统偏差风险"
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "video": "42：50-43：50.mp4",
+  "folder": "42：50-43：50",
+  "source_frames": 1200,
+  "fps": 20.0,
+  "displacement_rows": 4800,
+  "missing_count": 0,
+  "extra_count": 0,
+  "nonfinite_count": 0,
+  "source_counts": {
+    "baseline_initial": 4,
+    "ecc_fixed": 4233,
+    "ecc_ncc": 563
+  },
+  "quality_counts": {
+    "reliable": 4800
+  },
+  "passed": true,
+  "missing": [],
+  "extra": [],
+  "nonfinite": []
+}

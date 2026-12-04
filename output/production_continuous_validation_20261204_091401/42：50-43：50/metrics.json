@@ -1,0 +1,390 @@
+{
+  "video": "42：50-43：50.mp4",
+  "source_video": "D:\\Flexible_Photovoltaic_Support_Visual_Monitoring_System\\babiao\\1202\\42：50-43：50.mp4",
+  "decoded_frames": 1200,
+  "expected_frames": 1200,
+  "complete": true,
+  "baseline_sha256": "5e4cb49ca8b44995e0ecc79eeadbcebcd00e8dbbe8b9b93bbe9e619c9e6c11f4",
+  "baseline_unchanged": true,
+  "targets": {
+    "M1": {
+      "sources": {
+        "baseline_initial": 1,
+        "ecc_fixed": 1199
+      },
+      "qualities": {
+        "reliable": 1200
+      },
+      "total": 1200,
+      "finite": 1200,
+      "reliable": 1200,
+      "degraded": 0,
+      "held": 0,
+      "measurement_valid": 1200,
+      "frame_1704": null,
+      "first_output": {
+        "frame_id": 0,
+        "xy": [
+          250.635986328125,
+          370.85650634765625
+        ]
+      },
+      "old_first_pass": {
+        "frame_id": 0,
+        "xy": [
+          250.58829741429304,
+          370.85285737292054
+        ]
+      },
+      "fixed_reference": {
+        "center": [
+          250.635986328125,
+          370.85650634765625
+        ],
+        "box_center": [
+          251.4375,
+          372.0
+        ],
+        "frame_id": 0,
+        "raw_id": 1
+      },
+      "all_finite_old_pass": {
+        "paired": 1200,
+        "common_anchor_frame": 0,
+        "own_first_dy_difference_mm": {
+          "count": 1200,
+          "mean": -5.452420737128705e-09,
+          "rms": 5.454693999990504e-09,
+          "abs_max": 5.4569682106375694e-09
+        },
+        "common_frame_dy_difference_mm": {
+          "count": 1200,
+          "mean": -5.452420737128705e-09,
+          "rms": 5.454693999990504e-09,
+          "abs_max": 5.4569682106375694e-09
+        },
+        "common_frame_xy_difference_px": {
+          "count": 1200,
+          "mean": 3.79300107230462e-09,
+          "rms": 3.794582477865221e-09,
+          "abs_max": 3.796164542756917e-09
+        },
+        "initial_baseline_minus_old_ecc_xy_px": [
+          0.047688913831962054,
+          0.003648974735710908
+        ]
+      },
+      "reliable_old_pass": {
+        "paired": 1200,
+        "common_anchor_frame": 0,
+        "own_first_dy_difference_mm": {
+          "count": 1200,
+          "mean": -5.452420737128705e-09,
+          "rms": 5.454693999990504e-09,
+          "abs_max": 5.4569682106375694e-09
+        },
+        "common_frame_dy_difference_mm": {
+          "count": 1200,
+          "mean": -5.452420737128705e-09,
+          "rms": 5.454693999990504e-09,
+          "abs_max": 5.4569682106375694e-09
+        },
+        "common_frame_xy_difference_px": {
+          "count": 1200,
+          "mean": 3.79300107230462e-09,
+          "rms": 3.794582477865221e-09,
+          "abs_max": 3.796164542756917e-09
+        },
+        "initial_baseline_minus_old_ecc_xy_px": [
+          0.047688913831962054,
+          0.003648974735710908
+        ]
+      }
+    },
+    "M2": {
+      "sources": {
+        "baseline_initial": 1,
+        "ecc_fixed": 1199
+      },
+      "qualities": {
+        "reliable": 1200
+      },
+      "total": 1200,
+      "finite": 1200,
+      "reliable": 1200,
+      "degraded": 0,
+      "held": 0,
+      "measurement_valid": 1200,
+      "frame_1704": null,
+      "first_output": {
+        "frame_id": 0,
+        "xy": [
+          717.934326171875,
+          295.6885681152344
+        ]
+      },
+      "old_first_pass": {
+        "frame_id": 0,
+        "xy": [
+          717.8870427450285,
+          295.7823622257624
+        ]
+      },
+      "fixed_reference": {
+        "center": [
+          717.934326171875,
+          295.6885681152344
+        ],
+        "box_center": [
+          718.5,
+          298.5
+        ],
+        "frame_id": 0,
+        "raw_id": 4
+      },
+      "all_finite_old_pass": {
+        "paired": 1200,
+        "common_anchor_frame": 0,
+        "own_first_dy_difference_mm": {
+          "count": 1200,
+          "mean": 0.0,
+          "rms": 0.0,
+          "abs_max": 0.0
+        },
+        "common_frame_dy_difference_mm": {
+          "count": 1200,
+          "mean": 0.0,
+          "rms": 0.0,
+          "abs_max": 0.0
+        },
+        "common_frame_xy_difference_px": {
+          "count": 1200,
+          "mean": 0.0,
+          "rms": 0.0,
+          "abs_max": 0.0
+        },
+        "initial_baseline_minus_old_ecc_xy_px": [
+          0.04728342684654763,
+          -0.09379411052805153
+        ]
+      },
+      "reliable_old_pass": {
+        "paired": 1200,
+        "common_anchor_frame": 0,
+        "own_first_dy_difference_mm": {
+          "count": 1200,
+          "mean": 0.0,
+          "rms": 0.0,
+          "abs_max": 0.0
+        },
+        "common_frame_dy_difference_mm": {
+          "count": 1200,
+          "mean": 0.0,
+          "rms": 0.0,
+          "abs_max": 0.0
+        },
+        "common_frame_xy_difference_px": {
+          "count": 1200,
+          "mean": 0.0,
+          "rms": 0.0,
+          "abs_max": 0.0
+        },
+        "initial_baseline_minus_old_ecc_xy_px": [
+          0.04728342684654763,
+          -0.09379411052805153
+        ]
+      }
+    },
+    "M3": {
+      "sources": {
+        "baseline_initial": 1,
+        "ecc_fixed": 1199
+      },
+      "qualities": {
+        "reliable": 1200
+      },
+      "total": 1200,
+      "finite": 1200,
+      "reliable": 1200,
+      "degraded": 0,
+      "held": 0,
+      "measurement_valid": 1200,
+      "frame_1704": null,
+      "first_output": {
+        "frame_id": 0,
+        "xy": [
+          1252.476318359375,
+          425.7270812988281
+        ]
+      },
+      "old_first_pass": {
+        "frame_id": 0,
+        "xy": [
+          1252.593894502213,
+          425.73184887888857
+        ]
+      },
+      "fixed_reference": {
+        "center": [
+          1252.476318359375,
+          425.7270812988281
+        ],
+        "box_center": [
+          1252.5,
+          428.25
+        ],
+        "frame_id": 0,
+        "raw_id": 2
+      },
+      "all_finite_old_pass": {
+        "paired": 1200,
+        "common_anchor_frame": 0,
+        "own_first_dy_difference_mm": {
+          "count": 1200,
+          "mean": 1.4618229309881135e-08,
+          "rms": 1.4624324048236366e-08,
+          "abs_max": 1.4630421327654181e-08
+        },
+        "common_frame_dy_difference_mm": {
+          "count": 1200,
+          "mean": 1.4618229309881135e-08,
+          "rms": 1.4624324048236366e-08,
+          "abs_max": 1.4630421327654181e-08
+        },
+        "common_frame_xy_difference_px": {
+          "count": 1200,
+          "mean": 5.079189216970233e-09,
+          "rms": 5.081306869435378e-09,
+          "abs_max": 5.083425404807572e-09
+        },
+        "initial_baseline_minus_old_ecc_xy_px": [
+          -0.11757614283806106,
+          -0.004767580060445198
+        ]
+      },
+      "reliable_old_pass": {
+        "paired": 1200,
+        "common_anchor_frame": 0,
+        "own_first_dy_difference_mm": {
+          "count": 1200,
+          "mean": 1.4618229309881135e-08,
+          "rms": 1.4624324048236366e-08,
+          "abs_max": 1.4630421327654181e-08
+        },
+        "common_frame_dy_difference_mm": {
+          "count": 1200,
+          "mean": 1.4618229309881135e-08,
+          "rms": 1.4624324048236366e-08,
+          "abs_max": 1.4630421327654181e-08
+        },
+        "common_frame_xy_difference_px": {
+          "count": 1200,
+          "mean": 5.079189216970233e-09,
+          "rms": 5.081306869435378e-09,
+          "abs_max": 5.083425404807572e-09
+        },
+        "initial_baseline_minus_old_ecc_xy_px": [
+          -0.11757614283806106,
+          -0.004767580060445198
+        ]
+      }
+    },
+    "M4": {
+      "sources": {
+        "baseline_initial": 1,
+        "ecc_fixed": 636,
+        "ecc_ncc": 563
+      },
+      "qualities": {
+        "reliable": 1200
+      },
+      "total": 1200,
+      "finite": 1200,
+      "reliable": 1200,
+      "degraded": 0,
+      "held": 0,
+      "measurement_valid": 1200,
+      "frame_1704": null,
+      "first_output": {
+        "frame_id": 0,
+        "xy": [
+          1708.3572998046875,
+          342.9647216796875
+        ]
+      },
+      "old_first_pass": {
+        "frame_id": 0,
+        "xy": [
+          1708.1756281211506,
+          342.81270762064827
+        ]
+      },
+      "fixed_reference": {
+        "center": [
+          1708.3572998046875,
+          342.9647216796875
+        ],
+        "box_center": [
+          1707.0,
+          346.125
+        ],
+        "frame_id": 0,
+        "raw_id": 3
+      },
+      "all_finite_old_pass": {
+        "paired": 637,
+        "common_anchor_frame": 0,
+        "own_first_dy_difference_mm": {
+          "count": 637,
+          "mean": 0.0,
+          "rms": 0.0,
+          "abs_max": 0.0
+        },
+        "common_frame_dy_difference_mm": {
+          "count": 637,
+          "mean": 0.0,
+          "rms": 0.0,
+          "abs_max": 0.0
+        },
+        "common_frame_xy_difference_px": {
+          "count": 637,
+          "mean": 0.0,
+          "rms": 0.0,
+          "abs_max": 0.0
+        },
+        "initial_baseline_minus_old_ecc_xy_px": [
+          0.18167168353693341,
+          0.1520140590392316
+        ]
+      },
+      "reliable_old_pass": {
+        "paired": 637,
+        "common_anchor_frame": 0,
+        "own_first_dy_difference_mm": {
+          "count": 637,
+          "mean": 0.0,
+          "rms": 0.0,
+          "abs_max": 0.0
+        },
+        "common_frame_dy_difference_mm": {
+          "count": 637,
+          "mean": 0.0,
+          "rms": 0.0,
+          "abs_max": 0.0
+        },
+        "common_frame_xy_difference_px": {
+          "count": 637,
+          "mean": 0.0,
+          "rms": 0.0,
+          "abs_max": 0.0
+        },
+        "initial_baseline_minus_old_ecc_xy_px": [
+          0.18167168353693341,
+          0.1520140590392316
+        ]
+      }
+    }
+  },
+  "invariant_violations": [],
+  "new_instance_per_video": true
+}

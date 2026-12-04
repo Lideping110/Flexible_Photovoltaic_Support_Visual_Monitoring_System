@@ -1,0 +1,86 @@
+[
+  {
+    "xy": [
+      1252.8264011297015,
+      425.24327621060684
+    ],
+    "ok": false,
+    "ecc": 0.9284170133414364,
+    "translation": [
+      0.019225837662816048,
+      0.3761182129383087
+    ],
+    "registration_ok": true,
+    "template_rmse": 17.37751997829966,
+    "template_correlation": 0.862549258445563,
+    "gain": 0.6851580207925478,
+    "bias": 21.16781264244536,
+    "gradient_condition": 2.7526033900414424,
+    "gradient_min_eigenvalue": 31138.782294472512,
+    "elapsed_ms": 0.6537000008393079,
+    "seed": [
+      1253.13232421875,
+      425.0945739746094
+    ],
+    "failed_gates": [
+      "template_correlation"
+    ],
+    "radius": 16
+  },
+  {
+    "xy": [
+      1252.7997922090453,
+      425.24750584560707
+    ],
+    "ok": false,
+    "ecc": 0.9325886868180224,
+    "translation": [
+      -0.007383082993328571,
+      0.3803478479385376
+    ],
+    "registration_ok": true,
+    "template_rmse": 17.54567003573599,
+    "template_correlation": 0.861648915005208,
+    "gain": 0.6889799735874025,
+    "bias": 20.917959272190593,
+    "gradient_condition": 2.735724304707064,
+    "gradient_min_eigenvalue": 30606.715237506214,
+    "elapsed_ms": 0.4923999949824065,
+    "seed": [
+      1253.13232421875,
+      425.0945739746094
+    ],
+    "failed_gates": [
+      "template_correlation"
+    ],
+    "radius": 20
+  },
+  {
+    "xy": [
+      1252.8326304036764,
+      425.33863896328285
+    ],
+    "ok": false,
+    "ecc": 0.9332931532643894,
+    "translation": [
+      0.025455111637711525,
+      0.47148096561431885
+    ],
+    "registration_ok": true,
+    "template_rmse": 17.40249710772899,
+    "template_correlation": 0.861669340010059,
+    "gain": 0.6834207858394482,
+    "bias": 21.184011805746188,
+    "gradient_condition": 2.7836294238606567,
+    "gradient_min_eigenvalue": 30439.820367630597,
+    "elapsed_ms": 0.5546000029426068,
+    "seed": [
+      1253.13232421875,
+      425.0945739746094
+    ],
+    "failed_gates": [
+      "template_correlation"
+    ],
+    "radius": 24
+  }
+]

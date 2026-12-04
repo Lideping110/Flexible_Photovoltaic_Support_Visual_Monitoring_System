@@ -1,0 +1,473 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "name": "首次无baseline不虚构零点",
+      "passed": true,
+      "detail": {
+        "center": null,
+        "source": "hold",
+        "quality": "held",
+        "measurement_valid": false,
+        "continuous": false,
+        "held_frames": 1,
+        "frame_id": 0,
+        "reference_frame_id": null,
+        "reason": "no_valid_candidate",
+        "baseline_center": null,
+        "baseline_continuous": false,
+        "attempts": []
+      }
+    },
+    {
+      "name": "不可靠baseline不建立fixed",
+      "passed": true,
+      "detail": {
+        "center": [
+          80.0,
+          80.0
+        ],
+        "source": "bootstrap_degraded",
+        "quality": "degraded",
+        "measurement_valid": false,
+        "continuous": false,
+        "held_frames": 0,
+        "frame_id": 1,
+        "reference_frame_id": null,
+        "reason": "baseline_unvalidated",
+        "baseline_center": [
+          80.0,
+          80.0
+        ],
+        "baseline_continuous": false,
+        "attempts": []
+      }
+    },
+    {
+      "name": "可靠初始化且零anchor",
+      "passed": true,
+      "detail": {
+        "center": [
+          80.0,
+          80.0
+        ],
+        "source": "baseline_initial",
+        "quality": "reliable",
+        "measurement_valid": true,
+        "continuous": true,
+        "held_frames": 0,
+        "frame_id": 2,
+        "reference_frame_id": 2,
+        "reason": "initial_baseline_anchor_zero",
+        "baseline_center": [
+          80.0,
+          80.0
+        ],
+        "baseline_continuous": true,
+        "attempts": []
+      }
+    },
+    {
+      "name": "连续缺检测hold计数_3",
+      "passed": true,
+      "detail": {
+        "center": [
+          80.0,
+          80.0
+        ],
+        "source": "hold",
+        "quality": "held",
+        "measurement_valid": false,
+        "continuous": false,
+        "held_frames": 1,
+        "frame_id": 3,
+        "reference_frame_id": 2,
+        "reason": "测试检测缺失",
+        "baseline_center": null,
+        "baseline_continuous": false,
+        "attempts": []
+      }
+    },
+    {
+      "name": "连续缺检测hold计数_4",
+      "passed": true,
+      "detail": {
+        "center": [
+          80.0,
+          80.0
+        ],
+        "source": "hold",
+        "quality": "held",
+        "measurement_valid": false,
+        "continuous": false,
+        "held_frames": 2,
+        "frame_id": 4,
+        "reference_frame_id": 2,
+        "reason": "测试检测缺失",
+        "baseline_center": null,
+        "baseline_continuous": false,
+        "attempts": []
+      }
+    },
+    {
+      "name": "连续缺检测hold计数_5",
+      "passed": true,
+      "detail": {
+        "center": [
+          80.0,
+          80.0
+        ],
+        "source": "hold",
+        "quality": "held",
+        "measurement_valid": false,
+        "continuous": false,
+        "held_frames": 3,
+        "frame_id": 5,
+        "reference_frame_id": 2,
+        "reason": "测试检测缺失",
+        "baseline_center": null,
+        "baseline_continuous": false,
+        "attempts": []
+      }
+    },
+    {
+      "name": "hold不修改fixed和short",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "恢复正常归位",
+      "passed": true,
+      "detail": {
+        "center": [
+          80.0,
+          80.0
+        ],
+        "source": "ecc_fixed",
+        "quality": "reliable",
+        "measurement_valid": true,
+        "continuous": true,
+        "held_frames": 0,
+        "frame_id": 6,
+        "reference_frame_id": 2,
+        "reason": "pass",
+        "baseline_center": [
+          80.0,
+          80.0
+        ],
+        "baseline_continuous": true,
+        "attempts": [
+          {
+            "source": "ecc_fixed",
+            "ok": true,
+            "seed": [
+              80.0,
+              80.0
+            ],
+            "ecc_cc": 1.0000000238591333,
+            "translation": [
+              0.0,
+              0.0
+            ],
+            "translation_norm": 0.0,
+            "template_rmse": 1.9912543718670484e-06,
+            "template_correlation": 0.9999999999999998,
+            "gradient_condition": 1.1670216020498785,
+            "gain": 0.9999999932673072,
+            "bias": -1.5875496412633767e-06,
+            "failed_gates": [],
+            "reason": "pass"
+          }
+        ],
+        "ecc_cc": 1.0000000238591333,
+        "template_correlation": 0.9999999999999998,
+        "template_rmse": 1.9912543718670484e-06,
+        "gradient_condition": 1.1670216020498785
+      }
+    },
+    {
+      "name": "short只可退化且不更新可靠模板",
+      "passed": true,
+      "detail": {
+        "center": [
+          80.0,
+          80.0
+        ],
+        "source": "ecc_short",
+        "quality": "degraded",
+        "measurement_valid": false,
+        "continuous": false,
+        "held_frames": 0,
+        "frame_id": 7,
+        "reference_frame_id": 6,
+        "reason": "short_without_independent_geometry",
+        "baseline_center": null,
+        "baseline_continuous": false,
+        "attempts": [
+          {
+            "source": "ecc_fixed",
+            "ok": false
+          },
+          {
+            "source": "ecc_ncc",
+            "ok": false
+          },
+          {
+            "source": "ecc_short",
+            "ok": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "frame_id重置保留fixed且清short",
+      "passed": true,
+      "detail": {
+        "center": [
+          80.0,
+          80.0
+        ],
+        "source": "ecc_fixed",
+        "quality": "reliable",
+        "measurement_valid": true,
+        "continuous": true,
+        "held_frames": 0,
+        "frame_id": 0,
+        "reference_frame_id": 2,
+        "reason": "frame_not_monotonic_short_cleared;pass",
+        "baseline_center": [
+          80.0,
+          80.0
+        ],
+        "baseline_continuous": true,
+        "attempts": [
+          {
+            "source": "ecc_fixed",
+            "ok": true,
+            "seed": [
+              80.0,
+              80.0
+            ],
+            "ecc_cc": 1.0000000238591333,
+            "translation": [
+              0.0,
+              0.0
+            ],
+            "translation_norm": 0.0,
+            "template_rmse": 1.9912543718670484e-06,
+            "template_correlation": 0.9999999999999998,
+            "gradient_condition": 1.1670216020498785,
+            "gain": 0.9999999932673072,
+            "bias": -1.5875496412633767e-06,
+            "failed_gates": [],
+            "reason": "pass"
+          }
+        ],
+        "ecc_cc": 1.0000000238591333,
+        "template_correlation": 0.9999999999999998,
+        "template_rmse": 1.9912543718670484e-06,
+        "gradient_condition": 1.1670216020498785
+      }
+    },
+    {
+      "name": "raw_id变化保留fixed且清short",
+      "passed": true,
+      "detail": {
+        "center": [
+          80.0,
+          80.0
+        ],
+        "source": "ecc_fixed",
+        "quality": "reliable",
+        "measurement_valid": true,
+        "continuous": true,
+        "held_frames": 0,
+        "frame_id": 1,
+        "reference_frame_id": 2,
+        "reason": "raw_id_changed_short_cleared_fixed_preserved;pass",
+        "baseline_center": [
+          80.0,
+          80.0
+        ],
+        "baseline_continuous": true,
+        "attempts": [
+          {
+            "source": "ecc_fixed",
+            "ok": true,
+            "seed": [
+              80.0,
+              80.0
+            ],
+            "ecc_cc": 1.0000000238591333,
+            "translation": [
+              0.0,
+              0.0
+            ],
+            "translation_norm": 0.0,
+            "template_rmse": 1.9912543718670484e-06,
+            "template_correlation": 0.9999999999999998,
+            "gradient_condition": 1.1670216020498785,
+            "gain": 0.9999999932673072,
+            "bias": -1.5875496412633767e-06,
+            "failed_gates": [],
+            "reason": "pass"
+          }
+        ],
+        "ecc_cc": 1.0000000238591333,
+        "template_correlation": 0.9999999999999998,
+        "template_rmse": 1.9912543718670484e-06,
+        "gradient_condition": 1.1670216020498785
+      }
+    },
+    {
+      "name": "图像边界不可初始化假PASS",
+      "passed": true,
+      "detail": {
+        "center": [
+          3.0,
+          3.0
+        ],
+        "source": "bootstrap_degraded",
+        "quality": "degraded",
+        "measurement_valid": false,
+        "continuous": false,
+        "held_frames": 0,
+        "frame_id": 0,
+        "reference_frame_id": null,
+        "reason": "initialization_rejected:patch_bounds;baseline_unvalidated",
+        "baseline_center": [
+          3.0,
+          3.0
+        ],
+        "baseline_continuous": true,
+        "attempts": []
+      }
+    },
+    {
+      "name": "平坦图不可初始化假PASS",
+      "passed": true,
+      "detail": {
+        "center": [
+          80.0,
+          80.0
+        ],
+        "source": "bootstrap_degraded",
+        "quality": "degraded",
+        "measurement_valid": false,
+        "continuous": false,
+        "held_frames": 0,
+        "frame_id": 0,
+        "reference_frame_id": null,
+        "reason": "initialization_rejected:degenerate_reference;baseline_unvalidated",
+        "baseline_center": [
+          80.0,
+          80.0
+        ],
+        "baseline_continuous": true,
+        "attempts": []
+      }
+    },
+    {
+      "name": "平坦图已有模板不可ECC假PASS",
+      "passed": true,
+      "detail": {
+        "center": [
+          80.0,
+          80.0
+        ],
+        "source": "baseline_fallback",
+        "quality": "degraded",
+        "measurement_valid": false,
+        "continuous": false,
+        "held_frames": 0,
+        "frame_id": 8,
+        "reference_frame_id": 2,
+        "reason": "baseline_unvalidated",
+        "baseline_center": [
+          80.0,
+          80.0
+        ],
+        "baseline_continuous": true,
+        "attempts": [
+          {
+            "source": "ecc_fixed",
+            "ok": false,
+            "seed": [
+              80.0,
+              80.0
+            ],
+            "reason": "degenerate_patch"
+          },
+          {
+            "source": "ecc_ncc",
+            "ok": false,
+            "seed": [
+              57.0,
+              57.0
+            ],
+            "reason": "degenerate_patch",
+            "ncc_peak": 0.0,
+            "roi": [
+              45,
+              45,
+              71,
+              71
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "enabled_false兼容",
+      "passed": true,
+      "detail": {
+        "center": [
+          80.0,
+          80.0
+        ],
+        "source": "baseline_compatibility",
+        "quality": "reliable",
+        "measurement_valid": true,
+        "continuous": true,
+        "held_frames": 0,
+        "frame_id": 0,
+        "reference_frame_id": null,
+        "reason": "ecc_disabled",
+        "baseline_center": [
+          80.0,
+          80.0
+        ],
+        "baseline_continuous": true,
+        "attempts": []
+      }
+    },
+    {
+      "name": "enabled_false空中心不虚构",
+      "passed": true,
+      "detail": {
+        "center": null,
+        "source": "baseline_compatibility",
+        "quality": "degraded",
+        "measurement_valid": false,
+        "continuous": false,
+        "held_frames": 0,
+        "frame_id": 1,
+        "reference_frame_id": null,
+        "reason": "ecc_disabled",
+        "baseline_center": null,
+        "baseline_continuous": false,
+        "attempts": []
+      }
+    },
+    {
+      "name": "pid交错状态隔离",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "新实例片段状态隔离",
+      "passed": true,
+      "detail": null
+    }
+  ]
+}

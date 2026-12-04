@@ -1,0 +1,21 @@
+{
+  "fps": 20.0,
+  "width": 1920,
+  "height": 1080,
+  "decoded_frames": 600,
+  "source_decoded_frames": 600,
+  "ffprobe": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "width": 1920,
+        "height": 1080,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "20/1",
+        "nb_frames": "600"
+      }
+    ]
+  }
+}

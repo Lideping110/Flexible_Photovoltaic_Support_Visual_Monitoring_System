@@ -1,0 +1,25 @@
+{
+  "window": 3,
+  "t0": 90.0,
+  "t1": 119.95,
+  "frequency_hz": null,
+  "frequency_axis": null,
+  "amplitude_mm": 7.067106693092278,
+  "amplitude_basis": "window_detrended_peak_to_peak_half",
+  "cum_offset_mm": 7.939,
+  "amplitude_threshold_mm": 5.0,
+  "deflection_mm": 0.0,
+  "deflection_placeholder": true,
+  "deflection_threshold_mm": 0.0,
+  "cable_force_idx": 100.0,
+  "cable_force_placeholder": true,
+  "cable_force_threshold_idx": 0.0,
+  "source": "file",
+  "clip": "/media/output/vibration/90.0_120.0_original_h264.mp4",
+  "clip_native": "/media/output/vibration/90.0_120.0_original.mp4",
+  "clip_status": "ok",
+  "triggered": [
+    "amplitude"
+  ],
+  "cam_id": "marker_cam_01"
+}

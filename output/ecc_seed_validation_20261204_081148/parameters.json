@@ -1,0 +1,28 @@
+{
+  "old_batch": "D:\\Flexible_Photovoltaic_Support_Visual_Monitoring_System\\output\\batch_baseline_ecc_20261203_185123",
+  "baseline_source": "复用旧批次真实main完整displacement，与旧per_frame逐行相等，校验旧summary baseline_sha256；不重跑main",
+  "template": "首帧origin亚像素裁片重建float32；与旧固定模板PNG逐像素round一致；保存精确npy和字节hash",
+  "methods": [
+    "original",
+    "box",
+    "baseline",
+    "previous",
+    "ncc",
+    "cascade"
+  ],
+  "quality": {
+    "cc_gt": 0.85,
+    "translation_norm_lt": 7,
+    "rmse_lt": 24,
+    "corr_gt": 0.88,
+    "gradient_condition_lt": 30
+  },
+  "baseline_seed": "直接[cx,cy]，不加anchor；continuous false只允许种子诊断，不允许可靠补位",
+  "previous": "首帧origin；自身PASS xy-anchor更新；自身FAIL下一帧box重捕获，单列模式；不借其他方法PASS",
+  "ncc": "以当帧检测框中心round取71x71 ROI，25x25 TM_CCOEFF_NORMED，峰值模板中心后ECC，计时含粗匹配",
+  "cascade": "box PASS原样保留；FAIL同帧NCC ECC；再FAIL才评估条件baseline，fixed offset=anchor-origin，无局部配对偏置；门见逐帧fallback_event",
+  "fallback_gates": "continuous、finite、same raw id、box inside、模板外观、X几何距映射点<1.5px、上一连续cascade加baseline增量的切换残差<1.5px；拒绝时NaN不硬接平",
+  "dy": "所有方法共用旧几何anchor首参考，单位px，不独立首PASS归零",
+  "synthetic": "12段x4目标x10已知小平移x3种横向种子扰动=1440次；相对各自零平移输出测误差，不是实拍真值",
+  "timing": "每次perf_counter计时；cascade按实际触发层实测加和估计，非整个重复实验耗时；不含解码绘制编码和main前端成本"
+}

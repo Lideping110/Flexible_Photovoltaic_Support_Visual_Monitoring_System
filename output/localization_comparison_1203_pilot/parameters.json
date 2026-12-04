@@ -1,0 +1,77 @@
+{
+  "script": "d:\\Flexible_Photovoltaic_Support_Visual_Monitoring_System\\.video_split_tmp\\localization_comparison_1203_experiment.py",
+  "python": "3.13.14 (main, Jun 23 2026, 15:19:27) [MSC v.1944 64 bit (AMD64)]",
+  "opencv": "5.0.0",
+  "numpy": "2.5.3",
+  "eight_neighbor": {
+    "seeds": "round(baseline)+[-1,0,1]^2",
+    "window_half": 2,
+    "iterations": 40,
+    "epsilon": 0.001,
+    "returned_seed_epsilon": 0.1,
+    "cluster_radius": 0.5,
+    "min_support": 3
+  },
+  "gray_saddle": {
+    "radii": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "weights": "exp(-(x_norm^2+y_norm^2)/0.8)",
+    "iterations": 3,
+    "negative_hessian_determinant": true,
+    "max_hessian_condition": 30,
+    "minimum_scales": 3,
+    "max_scale_spread": 1.0
+  },
+  "fixed_ecc": {
+    "implementation": "OpenCV findTransformECC, MOTION_TRANSLATION; NOT IC-GN",
+    "reference_frame": 0,
+    "patch_radius": 12,
+    "gaussFiltSize": 3,
+    "max_iterations": 45,
+    "epsilon": 1e-05,
+    "reference_anchor_frames": [
+      0,
+      20,
+      40,
+      60,
+      100
+    ],
+    "anchor_x_model_radii": [
+      5,
+      6,
+      7
+    ],
+    "gate": {
+      "ecc_min": 0.85,
+      "template_corr_min": 0.88,
+      "template_rmse_max": 24,
+      "gradient_condition_max": 30
+    }
+  },
+  "blurred_x": {
+    "model": "offset+amplitude*erf(u/blur)*erf(v/blur)+linear illumination; two independent line normals; approximate PSF",
+    "radius": 6,
+    "parameters": [
+      "dx",
+      "dy",
+      "angle_u",
+      "angle_v",
+      "blur",
+      "offset",
+      "amplitude",
+      "illumination_x",
+      "illumination_y"
+    ],
+    "max_nfev": 28,
+    "gray_rmse_max": 28,
+    "jacobian_condition_max": 500,
+    "se_proxy_max": 0.65
+  },
+  "selection": "固定模板ECC质量门控，无时序滤波，无baseline隐式回退；局部其他算法以ECC初始化；eight以当帧baseline初始化",
+  "healthy_definition": "other_frames仅排除已知事件，不保证其余帧真实健康；另列baseline continuous子集",
+  "synthetic": "真实纹理INTER_CUBIC平移；20例，每方法；只检验相对位移，不证明绝对交点准确"
+}

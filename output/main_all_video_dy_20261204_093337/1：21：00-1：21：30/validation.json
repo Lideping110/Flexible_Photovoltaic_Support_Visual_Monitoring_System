@@ -1,0 +1,21 @@
+{
+  "video": "1：21：00-1：21：30.mp4",
+  "folder": "1：21：00-1：21：30",
+  "source_frames": 600,
+  "fps": 20.0,
+  "displacement_rows": 2400,
+  "missing_count": 0,
+  "extra_count": 0,
+  "nonfinite_count": 0,
+  "source_counts": {
+    "baseline_initial": 4,
+    "ecc_fixed": 2396
+  },
+  "quality_counts": {
+    "reliable": 2400
+  },
+  "passed": true,
+  "missing": [],
+  "extra": [],
+  "nonfinite": []
+}

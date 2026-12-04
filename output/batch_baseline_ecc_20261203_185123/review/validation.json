@@ -1,0 +1,903 @@
+{
+  "created_local": "2026-12-03T18:58:53.972104",
+  "scope": "只核验首段指定10个事件；未等待其他段；未重新完整解码，完整性依据既有01/video_validation.json；未修改主链、后台脚本、summary/index/metrics。",
+  "manual_visual_review": false,
+  "accuracy_conclusion": "无真值，不判baseline或ECC谁更准确；质量门PASS不是准确性真值。",
+  "metadata": [
+    {
+      "path": "D:\\Flexible_Photovoltaic_Support_Visual_Monitoring_System\\babiao\\1202\\04：50-06：50.mp4",
+      "fps": 20.0,
+      "width": 1920.0,
+      "height": 1080.0,
+      "frames": 2400.0
+    },
+    {
+      "path": "D:\\Flexible_Photovoltaic_Support_Visual_Monitoring_System\\output\\batch_baseline_ecc_20261203_185123\\01\\baseline_vs_candidate_h264.mp4",
+      "fps": 20.0,
+      "width": 1920.0,
+      "height": 1080.0,
+      "frames": 2400.0
+    }
+  ],
+  "records_sha256": "e2147625c3651e028d59772153550291351680f2519134a1e59fc224f5ab4996",
+  "figures": [
+    "D:\\Flexible_Photovoltaic_Support_Visual_Monitoring_System\\output\\batch_baseline_ecc_20261203_185123\\review\\segment01_known_events_page_01.png",
+    "D:\\Flexible_Photovoltaic_Support_Visual_Monitoring_System\\output\\batch_baseline_ecc_20261203_185123\\review\\segment01_known_events_page_02.png"
+  ],
+  "figure_method": {
+    "scale": 6,
+    "interpolation": "INTER_NEAREST",
+    "source_roi": "源视频整数坐标切片，41x41像素，四栏完全相同",
+    "pixel_center_mapping": "(xy - ROI_origin) * 6 + 2.5",
+    "fixedpoint_shift": 8,
+    "max_fixedpoint_quantization_source_px": 0.0003255208333333333,
+    "glyphs": "baseline绿色+，ECC红色×；各有独立栏及叠加栏"
+  },
+  "color_check_method": {
+    "space": "解码后的BGR颜色优势阈值，兼容有损编码而非要求纯色",
+    "green": "G>=70 and G-R>=35 and G-B>=25",
+    "red": "R>=100 and R-G>=45 and R-B>=40",
+    "neighborhood": "以各真实坐标最近整数为中心的21x21邻域；比较源与输出",
+    "limitation": "只证明邻域颜色存在，不独立证明符号精确形状或亚像素位置；邻域相交时不将颜色数量解释为独立标记数量。视频原始标记曾取整，新图不在原分辨率取整。"
+  },
+  "summary": {
+    "event_count": 10,
+    "ecc_pass_count": 10,
+    "baseline_discontinuous_count": 9,
+    "distance_px_min": 0.15809210409566726,
+    "distance_px_max": 7.0368673676333735,
+    "all_encoded_neighborhoods_contain_both_colors": true
+  },
+  "events": [
+    {
+      "frame_id": 81,
+      "time_s": 4.05,
+      "pid": "M3",
+      "baseline_xy": [
+        1251.0,
+        424.0
+      ],
+      "ecc_xy": [
+        1252.942106270562,
+        425.5216623173556
+      ],
+      "ecc_minus_baseline_px": [
+        1.9421062705619079,
+        1.5216623173556059
+      ],
+      "distance_px": 2.4672318444394143,
+      "baseline_quality": {
+        "conf": 0.927734375,
+        "continuous": false,
+        "lambda_min": 62015.515625
+      },
+      "ecc_quality": {
+        "xy": [
+          1252.942106270562,
+          425.5216623173556
+        ],
+        "ok": true,
+        "ecc": 0.9660462732551816,
+        "translation": [
+          0.14589180052280426,
+          -0.03306686133146286
+        ],
+        "template_rmse": 13.978607537695812,
+        "template_correlation": 0.9505076407274718,
+        "gain": 0.901803314454961,
+        "bias": 6.586886673365316,
+        "gradient_condition": 2.324855894728432,
+        "gradient_min_eigenvalue": 54721.995707684866,
+        "reason": "PASS"
+      },
+      "baseline_dy_mm": -5.390420526738126,
+      "ecc_dy_mm": -0.0945848461024399,
+      "roi_xywh": [
+        1232,
+        405,
+        41,
+        41
+      ],
+      "decoded_next_frame_positions": [
+        82.0,
+        82.0
+      ],
+      "color_neighborhood_checks": {
+        "baseline_neighborhood": {
+          "source": {
+            "green_pixels": 0,
+            "red_pixels": 0,
+            "pixels": 441,
+            "radius_px": 10
+          },
+          "encoded": {
+            "green_pixels": 41,
+            "red_pixels": 45,
+            "pixels": 441,
+            "radius_px": 10
+          }
+        },
+        "ecc_neighborhood": {
+          "source": {
+            "green_pixels": 0,
+            "red_pixels": 0,
+            "pixels": 441,
+            "radius_px": 10
+          },
+          "encoded": {
+            "green_pixels": 41,
+            "red_pixels": 45,
+            "pixels": 441,
+            "radius_px": 10
+          }
+        }
+      },
+      "both_colors_present_in_encoded_neighborhoods": true
+    },
+    {
+      "frame_id": 82,
+      "time_s": 4.1,
+      "pid": "M3",
+      "baseline_xy": [
+        1251.0,
+        424.0
+      ],
+      "ecc_xy": [
+        1252.9165090782149,
+        425.53846411793444
+      ],
+      "ecc_minus_baseline_px": [
+        1.9165090782148582,
+        1.5384641179344385
+      ],
+      "distance_px": 2.4576165056924064,
+      "baseline_quality": {
+        "conf": 0.92822265625,
+        "continuous": false,
+        "lambda_min": 61962.6484375
+      },
+      "ecc_quality": {
+        "xy": [
+          1252.9165090782149,
+          425.53846411793444
+        ],
+        "ok": true,
+        "ecc": 0.9741782334302822,
+        "translation": [
+          0.12029460817575455,
+          -0.016265060752630234
+        ],
+        "template_rmse": 13.753421519618806,
+        "template_correlation": 0.9528721808658512,
+        "gain": 0.9109720030202505,
+        "bias": 5.940123267475438,
+        "gradient_condition": 2.3227602824190705,
+        "gradient_min_eigenvalue": 53508.374028884034,
+        "reason": "PASS"
+      },
+      "baseline_dy_mm": -5.390420526738126,
+      "ecc_dy_mm": -0.04652477453826449,
+      "roi_xywh": [
+        1232,
+        405,
+        41,
+        41
+      ],
+      "decoded_next_frame_positions": [
+        83.0,
+        83.0
+      ],
+      "color_neighborhood_checks": {
+        "baseline_neighborhood": {
+          "source": {
+            "green_pixels": 0,
+            "red_pixels": 0,
+            "pixels": 441,
+            "radius_px": 10
+          },
+          "encoded": {
+            "green_pixels": 41,
+            "red_pixels": 45,
+            "pixels": 441,
+            "radius_px": 10
+          }
+        },
+        "ecc_neighborhood": {
+          "source": {
+            "green_pixels": 0,
+            "red_pixels": 0,
+            "pixels": 441,
+            "radius_px": 10
+          },
+          "encoded": {
+            "green_pixels": 41,
+            "red_pixels": 45,
+            "pixels": 441,
+            "radius_px": 10
+          }
+        }
+      },
+      "both_colors_present_in_encoded_neighborhoods": true
+    },
+    {
+      "frame_id": 121,
+      "time_s": 6.05,
+      "pid": "M1",
+      "baseline_xy": [
+        249.0,
+        368.0
+      ],
+      "ecc_xy": [
+        250.84567832531334,
+        370.4733762893976
+      ],
+      "ecc_minus_baseline_px": [
+        1.8456783253133437,
+        2.4733762893976063
+      ],
+      "distance_px": 3.0861170991207936,
+      "baseline_quality": {
+        "conf": 0.93017578125,
+        "continuous": false,
+        "lambda_min": 43870.1484375
+      },
+      "ecc_quality": {
+        "xy": [
+          250.84567832531334,
+          370.4733762893976
+        ],
+        "ok": true,
+        "ecc": 0.9550670603426216,
+        "translation": [
+          0.09332205355167389,
+          0.40012362599372864
+        ],
+        "template_rmse": 15.449497805006855,
+        "template_correlation": 0.9482953331927417,
+        "gain": 0.8476263821256338,
+        "bias": 12.084980447008663,
+        "gradient_condition": 2.381299324052306,
+        "gradient_min_eigenvalue": 53228.872321276875,
+        "reason": "PASS"
+      },
+      "baseline_dy_mm": -7.926940917968751,
+      "ecc_dy_mm": 0.07389302357426807,
+      "roi_xywh": [
+        230,
+        349,
+        41,
+        41
+      ],
+      "decoded_next_frame_positions": [
+        122.0,
+        122.0
+      ],
+      "color_neighborhood_checks": {
+        "baseline_neighborhood": {
+          "source": {
+            "green_pixels": 0,
+            "red_pixels": 0,
+            "pixels": 441,
+            "radius_px": 10
+          },
+          "encoded": {
+            "green_pixels": 45,
+            "red_pixels": 47,
+            "pixels": 441,
+            "radius_px": 10
+          }
+        },
+        "ecc_neighborhood": {
+          "source": {
+            "green_pixels": 0,
+            "red_pixels": 0,
+            "pixels": 441,
+            "radius_px": 10
+          },
+          "encoded": {
+            "green_pixels": 44,
+            "red_pixels": 47,
+            "pixels": 441,
+            "radius_px": 10
+          }
+        }
+      },
+      "both_colors_present_in_encoded_neighborhoods": true
+    },
+    {
+      "frame_id": 157,
+      "time_s": 7.85,
+      "pid": "M1",
+      "baseline_xy": [
+        249.0,
+        369.0
+      ],
+      "ecc_xy": [
+        250.78728448929192,
+        370.4591816518606
+      ],
+      "ecc_minus_baseline_px": [
+        1.7872844892919204,
+        1.4591816518606038
+      ],
+      "distance_px": 2.307292122551915,
+      "baseline_quality": {
+        "conf": 0.9326171875,
+        "continuous": false,
+        "lambda_min": 48306.1328125
+      },
+      "ecc_quality": {
+        "xy": [
+          250.78728448929192,
+          370.4591816518606
+        ],
+        "ok": true,
+        "ecc": 0.962248267665525,
+        "translation": [
+          -0.15257178246974945,
+          -0.3640710115432739
+        ],
+        "template_rmse": 14.9390118724367,
+        "template_correlation": 0.958318402637691,
+        "gain": 0.9201457470607585,
+        "bias": 6.266135147620864,
+        "gradient_condition": 2.932794000179303,
+        "gradient_min_eigenvalue": 51539.31276104441,
+        "reason": "PASS"
+      },
+      "baseline_dy_mm": -4.985764447380515,
+      "ecc_dy_mm": 0.03214408964190759,
+      "roi_xywh": [
+        230,
+        350,
+        41,
+        41
+      ],
+      "decoded_next_frame_positions": [
+        158.0,
+        158.0
+      ],
+      "color_neighborhood_checks": {
+        "baseline_neighborhood": {
+          "source": {
+            "green_pixels": 0,
+            "red_pixels": 0,
+            "pixels": 441,
+            "radius_px": 10
+          },
+          "encoded": {
+            "green_pixels": 37,
+            "red_pixels": 52,
+            "pixels": 441,
+            "radius_px": 10
+          }
+        },
+        "ecc_neighborhood": {
+          "source": {
+            "green_pixels": 0,
+            "red_pixels": 0,
+            "pixels": 441,
+            "radius_px": 10
+          },
+          "encoded": {
+            "green_pixels": 35,
+            "red_pixels": 52,
+            "pixels": 441,
+            "radius_px": 10
+          }
+        }
+      },
+      "both_colors_present_in_encoded_neighborhoods": true
+    },
+    {
+      "frame_id": 158,
+      "time_s": 7.9,
+      "pid": "M1",
+      "baseline_xy": [
+        249.0,
+        369.0
+      ],
+      "ecc_xy": [
+        250.77831109942795,
+        370.4419480417074
+      ],
+      "ecc_minus_baseline_px": [
+        1.7783110994279525,
+        1.4419480417074055
+      ],
+      "distance_px": 2.2894550708263472,
+      "baseline_quality": {
+        "conf": 0.9326171875,
+        "continuous": false,
+        "lambda_min": 49355.55859375
+      },
+      "ecc_quality": {
+        "xy": [
+          250.77831109942795,
+          370.4419480417074
+        ],
+        "ok": true,
+        "ecc": 0.9650983869200049,
+        "translation": [
+          -0.16154517233371735,
+          -0.38130462169647217
+        ],
+        "template_rmse": 12.031135395375086,
+        "template_correlation": 0.9732359817710339,
+        "gain": 0.935617533559414,
+        "bias": 6.277513757117614,
+        "gradient_condition": 3.037675208454623,
+        "gradient_min_eigenvalue": 51493.431062667536,
+        "reason": "PASS"
+      },
+      "baseline_dy_mm": -4.985764447380515,
+      "ecc_dy_mm": -0.0185429990439696,
+      "roi_xywh": [
+        230,
+        350,
+        41,
+        41
+      ],
+      "decoded_next_frame_positions": [
+        159.0,
+        159.0
+      ],
+      "color_neighborhood_checks": {
+        "baseline_neighborhood": {
+          "source": {
+            "green_pixels": 0,
+            "red_pixels": 0,
+            "pixels": 441,
+            "radius_px": 10
+          },
+          "encoded": {
+            "green_pixels": 36,
+            "red_pixels": 51,
+            "pixels": 441,
+            "radius_px": 10
+          }
+        },
+        "ecc_neighborhood": {
+          "source": {
+            "green_pixels": 0,
+            "red_pixels": 0,
+            "pixels": 441,
+            "radius_px": 10
+          },
+          "encoded": {
+            "green_pixels": 34,
+            "red_pixels": 51,
+            "pixels": 441,
+            "radius_px": 10
+          }
+        }
+      },
+      "both_colors_present_in_encoded_neighborhoods": true
+    },
+    {
+      "frame_id": 321,
+      "time_s": 16.05,
+      "pid": "M4",
+      "baseline_xy": [
+        1710.0,
+        346.0
+      ],
+      "ecc_xy": [
+        1708.4433346258286,
+        343.9142829461891
+      ],
+      "ecc_minus_baseline_px": [
+        -1.5566653741714163,
+        -2.0857170538109244
+      ],
+      "distance_px": 2.6025800113929174,
+      "baseline_quality": {
+        "conf": 0.93505859375,
+        "continuous": false,
+        "lambda_min": 22099.55859375
+      },
+      "ecc_quality": {
+        "xy": [
+          1708.4433346258286,
+          343.9142829461891
+        ],
+        "ok": true,
+        "ecc": 0.9163829058276562,
+        "translation": [
+          -1.466862440109253,
+          0.9051353335380554
+        ],
+        "template_rmse": 12.605727840682476,
+        "template_correlation": 0.9284596266142691,
+        "gain": 0.7802425306012888,
+        "bias": 12.810321034989746,
+        "gradient_condition": 2.454991474372922,
+        "gradient_min_eigenvalue": 30155.57368890755,
+        "reason": "PASS"
+      },
+      "baseline_dy_mm": 7.616115123372555,
+      "ecc_dy_mm": 1.8924981390937914,
+      "roi_xywh": [
+        1689,
+        325,
+        41,
+        41
+      ],
+      "decoded_next_frame_positions": [
+        322.0,
+        322.0
+      ],
+      "color_neighborhood_checks": {
+        "baseline_neighborhood": {
+          "source": {
+            "green_pixels": 0,
+            "red_pixels": 0,
+            "pixels": 441,
+            "radius_px": 10
+          },
+          "encoded": {
+            "green_pixels": 40,
+            "red_pixels": 58,
+            "pixels": 441,
+            "radius_px": 10
+          }
+        },
+        "ecc_neighborhood": {
+          "source": {
+            "green_pixels": 0,
+            "red_pixels": 0,
+            "pixels": 441,
+            "radius_px": 10
+          },
+          "encoded": {
+            "green_pixels": 38,
+            "red_pixels": 58,
+            "pixels": 441,
+            "radius_px": 10
+          }
+        }
+      },
+      "both_colors_present_in_encoded_neighborhoods": true
+    },
+    {
+      "frame_id": 323,
+      "time_s": 16.15,
+      "pid": "M4",
+      "baseline_xy": [
+        1707.0,
+        343.0
+      ],
+      "ecc_xy": [
+        1708.5292704568985,
+        343.99435809095684
+      ],
+      "ecc_minus_baseline_px": [
+        1.52927045689853,
+        0.9943580909568368
+      ],
+      "distance_px": 1.8241206493524391,
+      "baseline_quality": {
+        "conf": 0.93603515625,
+        "continuous": false,
+        "lambda_min": 33688.078125
+      },
+      "ecc_quality": {
+        "xy": [
+          1708.5292704568985,
+          343.99435809095684
+        ],
+        "ok": true,
+        "ecc": 0.9505754859246353,
+        "translation": [
+          -1.3809266090393066,
+          0.6102104783058167
+        ],
+        "template_rmse": 10.063695108911345,
+        "template_correlation": 0.964404710025527,
+        "gain": 0.9088340489311992,
+        "bias": 4.061814874413632,
+        "gradient_condition": 2.239305275220964,
+        "gradient_min_eigenvalue": 41298.05271004432,
+        "reason": "PASS"
+      },
+      "baseline_dy_mm": -0.29527686783593704,
+      "ecc_dy_mm": 2.103666758763967,
+      "roi_xywh": [
+        1688,
+        323,
+        41,
+        41
+      ],
+      "decoded_next_frame_positions": [
+        324.0,
+        324.0
+      ],
+      "color_neighborhood_checks": {
+        "baseline_neighborhood": {
+          "source": {
+            "green_pixels": 0,
+            "red_pixels": 0,
+            "pixels": 441,
+            "radius_px": 10
+          },
+          "encoded": {
+            "green_pixels": 53,
+            "red_pixels": 53,
+            "pixels": 441,
+            "radius_px": 10
+          }
+        },
+        "ecc_neighborhood": {
+          "source": {
+            "green_pixels": 0,
+            "red_pixels": 0,
+            "pixels": 441,
+            "radius_px": 10
+          },
+          "encoded": {
+            "green_pixels": 53,
+            "red_pixels": 53,
+            "pixels": 441,
+            "radius_px": 10
+          }
+        }
+      },
+      "both_colors_present_in_encoded_neighborhoods": true
+    },
+    {
+      "frame_id": 450,
+      "time_s": 22.5,
+      "pid": "M3",
+      "baseline_xy": [
+        1252.7125244140625,
+        425.76080322265625
+      ],
+      "ecc_xy": [
+        1252.8689059106214,
+        425.78399677588556
+      ],
+      "ecc_minus_baseline_px": [
+        0.156381496558879,
+        0.023193553229305053
+      ],
+      "distance_px": 0.15809210409566726,
+      "baseline_quality": {
+        "conf": 0.93359375,
+        "continuous": true,
+        "lambda_min": 46137.484375
+      },
+      "ecc_quality": {
+        "xy": [
+          1252.8689059106214,
+          425.78399677588556
+        ],
+        "ok": true,
+        "ecc": 0.9758500634434532,
+        "translation": [
+          -0.6773085594177246,
+          -0.8957324028015137
+        ],
+        "template_rmse": 10.661619506383268,
+        "template_correlation": 0.9697933971971631,
+        "gain": 0.8938740520138516,
+        "bias": 5.318536455732598,
+        "gradient_condition": 2.480058546936057,
+        "gradient_min_eigenvalue": 47502.07439628958,
+        "reason": "PASS"
+      },
+      "baseline_dy_mm": -0.35379788279533386,
+      "ecc_dy_mm": 0.6557997803275533,
+      "roi_xywh": [
+        1233,
+        406,
+        41,
+        41
+      ],
+      "decoded_next_frame_positions": [
+        451.0,
+        451.0
+      ],
+      "color_neighborhood_checks": {
+        "baseline_neighborhood": {
+          "source": {
+            "green_pixels": 0,
+            "red_pixels": 0,
+            "pixels": 441,
+            "radius_px": 10
+          },
+          "encoded": {
+            "green_pixels": 49,
+            "red_pixels": 57,
+            "pixels": 441,
+            "radius_px": 10
+          }
+        },
+        "ecc_neighborhood": {
+          "source": {
+            "green_pixels": 0,
+            "red_pixels": 0,
+            "pixels": 441,
+            "radius_px": 10
+          },
+          "encoded": {
+            "green_pixels": 49,
+            "red_pixels": 57,
+            "pixels": 441,
+            "radius_px": 10
+          }
+        }
+      },
+      "both_colors_present_in_encoded_neighborhoods": true
+    },
+    {
+      "frame_id": 1133,
+      "time_s": 56.65,
+      "pid": "M3",
+      "baseline_xy": [
+        1259.0,
+        429.0
+      ],
+      "ecc_xy": [
+        1252.9382106152875,
+        425.45840181424234
+      ],
+      "ecc_minus_baseline_px": [
+        -6.061789384712483,
+        -3.541598185757664
+      ],
+      "distance_px": 7.020556121417656,
+      "baseline_quality": {
+        "conf": 0.93115234375,
+        "continuous": false,
+        "lambda_min": 23253.142578125
+      },
+      "ecc_quality": {
+        "xy": [
+          1252.9382106152875,
+          425.45840181424234
+        ],
+        "ok": true,
+        "ecc": 0.9168219061636161,
+        "translation": [
+          -1.358003854751587,
+          -0.8463273644447327
+        ],
+        "template_rmse": 13.714972250185907,
+        "template_correlation": 0.9421252127382377,
+        "gain": 0.8127471438752951,
+        "bias": 11.036504578895045,
+        "gradient_condition": 2.424335084033244,
+        "gradient_min_eigenvalue": 46175.89871309012,
+        "reason": "PASS"
+      },
+      "baseline_dy_mm": 8.911639344369622,
+      "ecc_dy_mm": -0.2755359467029165,
+      "roi_xywh": [
+        1236,
+        407,
+        41,
+        41
+      ],
+      "decoded_next_frame_positions": [
+        1134.0,
+        1134.0
+      ],
+      "color_neighborhood_checks": {
+        "baseline_neighborhood": {
+          "source": {
+            "green_pixels": 0,
+            "red_pixels": 0,
+            "pixels": 441,
+            "radius_px": 10
+          },
+          "encoded": {
+            "green_pixels": 52,
+            "red_pixels": 57,
+            "pixels": 441,
+            "radius_px": 10
+          }
+        },
+        "ecc_neighborhood": {
+          "source": {
+            "green_pixels": 0,
+            "red_pixels": 0,
+            "pixels": 441,
+            "radius_px": 10
+          },
+          "encoded": {
+            "green_pixels": 40,
+            "red_pixels": 62,
+            "pixels": 441,
+            "radius_px": 10
+          }
+        }
+      },
+      "both_colors_present_in_encoded_neighborhoods": true
+    },
+    {
+      "frame_id": 1134,
+      "time_s": 56.7,
+      "pid": "M3",
+      "baseline_xy": [
+        1259.0,
+        429.0
+      ],
+      "ecc_xy": [
+        1252.8688310471875,
+        425.54655684544656
+      ],
+      "ecc_minus_baseline_px": [
+        -6.131168952812459,
+        -3.4534431545534403
+      ],
+      "distance_px": 7.0368673676333735,
+      "baseline_quality": {
+        "conf": 0.93115234375,
+        "continuous": false,
+        "lambda_min": 20510.30078125
+      },
+      "ecc_quality": {
+        "xy": [
+          1252.8688310471875,
+          425.54655684544656
+        ],
+        "ok": true,
+        "ecc": 0.9071303906573026,
+        "translation": [
+          -1.4273834228515625,
+          -0.758172333240509
+        ],
+        "template_rmse": 13.920570389894342,
+        "template_correlation": 0.9460993882085728,
+        "gain": 0.857530639622724,
+        "bias": 7.2286788461711,
+        "gradient_condition": 2.4363542595366554,
+        "gradient_min_eigenvalue": 42745.52007912184,
+        "reason": "PASS"
+      },
+      "baseline_dy_mm": 8.911639344369622,
+      "ecc_dy_mm": -0.02337623985848084,
+      "roi_xywh": [
+        1236,
+        407,
+        41,
+        41
+      ],
+      "decoded_next_frame_positions": [
+        1135.0,
+        1135.0
+      ],
+      "color_neighborhood_checks": {
+        "baseline_neighborhood": {
+          "source": {
+            "green_pixels": 0,
+            "red_pixels": 0,
+            "pixels": 441,
+            "radius_px": 10
+          },
+          "encoded": {
+            "green_pixels": 44,
+            "red_pixels": 48,
+            "pixels": 441,
+            "radius_px": 10
+          }
+        },
+        "ecc_neighborhood": {
+          "source": {
+            "green_pixels": 0,
+            "red_pixels": 0,
+            "pixels": 441,
+            "radius_px": 10
+          },
+          "encoded": {
+            "green_pixels": 34,
+            "red_pixels": 52,
+            "pixels": 441,
+            "radius_px": 10
+          }
+        }
+      },
+      "both_colors_present_in_encoded_neighborhoods": true
+    }
+  ]
+}

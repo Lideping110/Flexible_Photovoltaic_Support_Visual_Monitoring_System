@@ -1,0 +1,897 @@
+[
+  {
+    "frame_id": 20,
+    "original_ok": true,
+    "same_image_seed_only_x_sweep": [
+      {
+        "dx_px": -3,
+        "result": {
+          "xy": [
+            1708.171326811565,
+            340.57012458422554
+          ],
+          "ok": true,
+          "ecc": 0.9369956696296282,
+          "translation": [
+            1.4956986904144287,
+            1.1324169635772705
+          ],
+          "registration_ok": true,
+          "template_rmse": 8.344791325278603,
+          "template_correlation": 0.9742310036615018,
+          "gain": 0.9851204999541404,
+          "bias": 0.7709485853727884,
+          "gradient_condition": 2.160669873528496,
+          "gradient_min_eigenvalue": 37542.35802789866,
+          "seed": [
+            1706.8572998046875,
+            339.5897216796875
+          ]
+        }
+      },
+      {
+        "dx_px": -1.5,
+        "result": {
+          "xy": [
+            1708.1691406426485,
+            340.57336326220405
+          ],
+          "ok": true,
+          "ecc": 0.983501958826893,
+          "translation": [
+            -0.006487478502094746,
+            1.1356556415557861
+          ],
+          "registration_ok": true,
+          "template_rmse": 8.373242809243713,
+          "template_correlation": 0.9740540719715067,
+          "gain": 0.9849683825641455,
+          "bias": 0.7742211400141659,
+          "gradient_condition": 2.1817101301838946,
+          "gradient_min_eigenvalue": 37343.046707128145,
+          "seed": [
+            1708.3572998046875,
+            339.5897216796875
+          ]
+        }
+      },
+      {
+        "dx_px": 0,
+        "result": {
+          "xy": [
+            1708.1244524076114,
+            340.5684158382691
+          ],
+          "ok": true,
+          "ecc": 0.9799886865057753,
+          "translation": [
+            -1.5511757135391235,
+            1.1307082176208496
+          ],
+          "registration_ok": true,
+          "template_rmse": 8.645598415623725,
+          "template_correlation": 0.9725987061993931,
+          "gain": 0.9885155489947907,
+          "bias": 0.599845685862973,
+          "gradient_condition": 2.1558891737830477,
+          "gradient_min_eigenvalue": 38811.961781652964,
+          "seed": [
+            1709.8572998046875,
+            339.5897216796875
+          ]
+        }
+      },
+      {
+        "dx_px": 1.5,
+        "result": {
+          "xy": [
+            1711.3572998046875,
+            339.5897216796875
+          ],
+          "ok": false,
+          "ecc": null,
+          "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+          "registration_ok": false,
+          "template_rmse": 36.385228508794256,
+          "template_correlation": 0.08448978682695432,
+          "gain": 0.08432272955850767,
+          "bias": 52.58021636433736,
+          "gradient_condition": 1.9788413694255176,
+          "gradient_min_eigenvalue": 36821.027506124985,
+          "seed": [
+            1711.3572998046875,
+            339.5897216796875
+          ]
+        }
+      },
+      {
+        "dx_px": 3,
+        "result": {
+          "xy": [
+            1712.8572998046875,
+            339.5897216796875
+          ],
+          "ok": false,
+          "ecc": null,
+          "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+          "registration_ok": false,
+          "template_rmse": 42.05506149126892,
+          "template_correlation": -0.06320268052120964,
+          "gain": -0.07279182101928004,
+          "bias": 64.35038167403451,
+          "gradient_condition": 2.230745322228489,
+          "gradient_min_eigenvalue": 55010.371376908784,
+          "seed": [
+            1712.8572998046875,
+            339.5897216796875
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "frame_id": 21,
+    "original_ok": false,
+    "same_image_seed_only_x_sweep": [
+      {
+        "dx_px": -3,
+        "result": {
+          "xy": [
+            1708.1767392321722,
+            340.2858423767365
+          ],
+          "ok": true,
+          "ecc": 0.9861769680454933,
+          "translation": [
+            0.0011111110216006637,
+            0.8481347560882568
+          ],
+          "registration_ok": true,
+          "template_rmse": 8.067010549611577,
+          "template_correlation": 0.9753691717148429,
+          "gain": 0.9749395100379956,
+          "bias": 1.07083115339273,
+          "gradient_condition": 2.218995737373124,
+          "gradient_min_eigenvalue": 39537.95232542348,
+          "seed": [
+            1708.3572998046875,
+            339.5897216796875
+          ]
+        }
+      },
+      {
+        "dx_px": -1.5,
+        "result": {
+          "xy": [
+            1708.1321439101825,
+            340.27695937731636
+          ],
+          "ok": true,
+          "ecc": 0.9827396087643169,
+          "translation": [
+            -1.5434842109680176,
+            0.8392517566680908
+          ],
+          "registration_ok": true,
+          "template_rmse": 8.371882091731377,
+          "template_correlation": 0.9738318731267099,
+          "gain": 0.9804497857399792,
+          "bias": 0.7328763185003371,
+          "gradient_condition": 2.1896618604330778,
+          "gradient_min_eigenvalue": 41199.11631703732,
+          "seed": [
+            1709.8572998046875,
+            339.5897216796875
+          ]
+        }
+      },
+      {
+        "dx_px": 0,
+        "result": {
+          "xy": [
+            1711.3572998046875,
+            339.5897216796875
+          ],
+          "ok": false,
+          "ecc": null,
+          "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+          "registration_ok": false,
+          "template_rmse": 36.99337333334014,
+          "template_correlation": 0.06494544459296221,
+          "gain": 0.06580367359821393,
+          "bias": 53.29710996010429,
+          "gradient_condition": 1.9803247889637305,
+          "gradient_min_eigenvalue": 37873.72450747135,
+          "seed": [
+            1711.3572998046875,
+            339.5897216796875
+          ]
+        }
+      },
+      {
+        "dx_px": 1.5,
+        "result": {
+          "xy": [
+            1712.8572998046875,
+            339.5897216796875
+          ],
+          "ok": false,
+          "ecc": null,
+          "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+          "registration_ok": false,
+          "template_rmse": 42.29071424899449,
+          "template_correlation": -0.09196570850447339,
+          "gain": -0.10675174460073639,
+          "bias": 65.82334971223065,
+          "gradient_condition": 2.2050478496599903,
+          "gradient_min_eigenvalue": 57334.32342343788,
+          "seed": [
+            1712.8572998046875,
+            339.5897216796875
+          ]
+        }
+      },
+      {
+        "dx_px": 3,
+        "result": {
+          "xy": [
+            1714.3572998046875,
+            339.5897216796875
+          ],
+          "ok": false,
+          "ecc": null,
+          "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+          "registration_ok": false,
+          "template_rmse": 39.78701175635223,
+          "template_correlation": -0.15416940236069332,
+          "gain": -0.16967689264425728,
+          "bias": 74.28703863981781,
+          "gradient_condition": 1.9344408811171119,
+          "gradient_min_eigenvalue": 39684.47643616116,
+          "seed": [
+            1714.3572998046875,
+            339.5897216796875
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "frame_id": 40,
+    "original_ok": false,
+    "same_image_seed_only_x_sweep": [
+      {
+        "dx_px": -3,
+        "result": {
+          "xy": [
+            1708.19299812722,
+            341.24490703919304
+          ],
+          "ok": true,
+          "ecc": 0.9850499843718882,
+          "translation": [
+            0.017370006069540977,
+            0.6821994185447693
+          ],
+          "registration_ok": true,
+          "template_rmse": 7.472553720095728,
+          "template_correlation": 0.9759100742877349,
+          "gain": 0.9135602489716439,
+          "bias": 3.566428048281788,
+          "gradient_condition": 2.030405317950976,
+          "gradient_min_eigenvalue": 36699.54620961339,
+          "seed": [
+            1708.3572998046875,
+            340.7147216796875
+          ]
+        }
+      },
+      {
+        "dx_px": -1.5,
+        "result": {
+          "xy": [
+            1708.1431508615146,
+            341.2419843254365
+          ],
+          "ok": true,
+          "ecc": 0.9794641003170594,
+          "translation": [
+            -1.5324772596359253,
+            0.679276704788208
+          ],
+          "registration_ok": true,
+          "template_rmse": 7.731129058971949,
+          "template_correlation": 0.9746247822686482,
+          "gain": 0.920010657524618,
+          "bias": 3.2174848039723654,
+          "gradient_condition": 2.0356770431733766,
+          "gradient_min_eigenvalue": 38017.30169535978,
+          "seed": [
+            1709.8572998046875,
+            340.7147216796875
+          ]
+        }
+      },
+      {
+        "dx_px": 0,
+        "result": {
+          "xy": [
+            1711.3572998046875,
+            340.7147216796875
+          ],
+          "ok": false,
+          "ecc": null,
+          "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+          "registration_ok": false,
+          "template_rmse": 35.243539299039526,
+          "template_correlation": 0.07657514108759272,
+          "gain": 0.07397824629522354,
+          "bias": 51.883995836500794,
+          "gradient_condition": 1.5428119196200538,
+          "gradient_min_eigenvalue": 40458.55661057782,
+          "seed": [
+            1711.3572998046875,
+            340.7147216796875
+          ]
+        }
+      },
+      {
+        "dx_px": 1.5,
+        "result": {
+          "xy": [
+            1712.8572998046875,
+            340.7147216796875
+          ],
+          "ok": false,
+          "ecc": null,
+          "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+          "registration_ok": false,
+          "template_rmse": 40.404232306020106,
+          "template_correlation": -0.08604751108284041,
+          "gain": -0.09537589257358597,
+          "bias": 64.1583968422429,
+          "gradient_condition": 1.9551496649734796,
+          "gradient_min_eigenvalue": 53762.7592548433,
+          "seed": [
+            1712.8572998046875,
+            340.7147216796875
+          ]
+        }
+      },
+      {
+        "dx_px": 3,
+        "result": {
+          "xy": [
+            1714.3572998046875,
+            340.7147216796875
+          ],
+          "ok": false,
+          "ecc": null,
+          "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+          "registration_ok": false,
+          "template_rmse": 37.66156135937002,
+          "template_correlation": -0.11749684630081703,
+          "gain": -0.12178755452184153,
+          "bias": 69.89729479440885,
+          "gradient_condition": 1.7873853645205087,
+          "gradient_min_eigenvalue": 37492.30419668836,
+          "seed": [
+            1714.3572998046875,
+            340.7147216796875
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "frame_id": 220,
+    "original_ok": true,
+    "same_image_seed_only_x_sweep": [
+      {
+        "dx_px": -3,
+        "result": {
+          "xy": [
+            1708.1915413692127,
+            342.3924767775215
+          ],
+          "ok": true,
+          "ecc": 0.985091947127691,
+          "translation": [
+            1.5159132480621338,
+            -0.045230843126773834
+          ],
+          "registration_ok": true,
+          "template_rmse": 6.530240419377324,
+          "template_correlation": 0.9825423457891684,
+          "gain": 0.9426184434424825,
+          "bias": 2.636594510354789,
+          "gradient_condition": 2.1233962832689683,
+          "gradient_min_eigenvalue": 34628.97121936735,
+          "seed": [
+            1706.8572998046875,
+            342.5897216796875
+          ]
+        }
+      },
+      {
+        "dx_px": -1.5,
+        "result": {
+          "xy": [
+            1708.1894455516244,
+            342.4054909450687
+          ],
+          "ok": true,
+          "ecc": 0.9906834438574683,
+          "translation": [
+            0.013817430473864079,
+            -0.03221667557954788
+          ],
+          "registration_ok": true,
+          "template_rmse": 6.5151730966866275,
+          "template_correlation": 0.9826629527584938,
+          "gain": 0.9437961357599505,
+          "bias": 2.5973396389081036,
+          "gradient_condition": 2.1185639786980524,
+          "gradient_min_eigenvalue": 34686.79839147004,
+          "seed": [
+            1708.3572998046875,
+            342.5897216796875
+          ]
+        }
+      },
+      {
+        "dx_px": 0,
+        "result": {
+          "xy": [
+            1708.1418171479831,
+            342.4086147369571
+          ],
+          "ok": true,
+          "ecc": 0.9854603142641046,
+          "translation": [
+            -1.5338109731674194,
+            -0.029092883691191673
+          ],
+          "registration_ok": true,
+          "template_rmse": 6.675966821263822,
+          "template_correlation": 0.9820592203071131,
+          "gain": 0.9502383254034902,
+          "bias": 2.198086053741664,
+          "gradient_condition": 2.1254916206475625,
+          "gradient_min_eigenvalue": 35738.53766303078,
+          "seed": [
+            1709.8572998046875,
+            342.5897216796875
+          ]
+        }
+      },
+      {
+        "dx_px": 1.5,
+        "result": {
+          "xy": [
+            1711.3572998046875,
+            342.5897216796875
+          ],
+          "ok": false,
+          "ecc": null,
+          "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+          "registration_ok": false,
+          "template_rmse": 35.85427310073217,
+          "template_correlation": -0.047893620502591536,
+          "gain": -0.046986913765936056,
+          "bias": 59.73107880783708,
+          "gradient_condition": 1.8353071922253075,
+          "gradient_min_eigenvalue": 38172.31878675369,
+          "seed": [
+            1711.3572998046875,
+            342.5897216796875
+          ]
+        }
+      },
+      {
+        "dx_px": 3,
+        "result": {
+          "xy": [
+            1712.8572998046875,
+            342.5897216796875
+          ],
+          "ok": false,
+          "ecc": null,
+          "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+          "registration_ok": false,
+          "template_rmse": 40.181976818263244,
+          "template_correlation": -0.1597830811301125,
+          "gain": -0.17776148096688527,
+          "bias": 69.55308214879348,
+          "gradient_condition": 2.1031063416193225,
+          "gradient_min_eigenvalue": 56268.938533663786,
+          "seed": [
+            1712.8572998046875,
+            342.5897216796875
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "frame_id": 221,
+    "original_ok": false,
+    "same_image_seed_only_x_sweep": [
+      {
+        "dx_px": -3,
+        "result": {
+          "xy": [
+            1708.1739549873396,
+            342.4032797841109
+          ],
+          "ok": true,
+          "ecc": 0.991580784937995,
+          "translation": [
+            -0.0016731338109821081,
+            -0.034427836537361145
+          ],
+          "registration_ok": true,
+          "template_rmse": 6.503696738561446,
+          "template_correlation": 0.9827914330218016,
+          "gain": 0.9457371289771369,
+          "bias": 2.4857354804199434,
+          "gradient_condition": 2.129737046131058,
+          "gradient_min_eigenvalue": 34988.5624210407,
+          "seed": [
+            1708.3572998046875,
+            342.5897216796875
+          ]
+        }
+      },
+      {
+        "dx_px": -1.5,
+        "result": {
+          "xy": [
+            1708.1336403443943,
+            342.4062127014376
+          ],
+          "ok": true,
+          "ecc": 0.9863783833205679,
+          "translation": [
+            -1.5419877767562866,
+            -0.03149491921067238
+          ],
+          "registration_ok": true,
+          "template_rmse": 6.731720216403901,
+          "template_correlation": 0.9817632476009551,
+          "gain": 0.9501514973888215,
+          "bias": 2.2942220157698636,
+          "gradient_condition": 2.124844933491751,
+          "gradient_min_eigenvalue": 36075.31010315893,
+          "seed": [
+            1709.8572998046875,
+            342.5897216796875
+          ]
+        }
+      },
+      {
+        "dx_px": 0,
+        "result": {
+          "xy": [
+            1711.3572998046875,
+            342.5897216796875
+          ],
+          "ok": false,
+          "ecc": null,
+          "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:582: error: (-7:Iterations do not converge) NaN encountered. in function 'cv::findTransformECCWithMask'",
+          "registration_ok": false,
+          "template_rmse": 35.8235460329122,
+          "template_correlation": -0.0472362639473675,
+          "gain": -0.04630083603686769,
+          "bias": 59.73403376923857,
+          "gradient_condition": 1.8354080403130046,
+          "gradient_min_eigenvalue": 38171.754633259785,
+          "seed": [
+            1711.3572998046875,
+            342.5897216796875
+          ]
+        }
+      },
+      {
+        "dx_px": 1.5,
+        "result": {
+          "xy": [
+            1712.8572998046875,
+            342.5897216796875
+          ],
+          "ok": false,
+          "ecc": null,
+          "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+          "registration_ok": false,
+          "template_rmse": 40.16363584172922,
+          "template_correlation": -0.15904720225513883,
+          "gain": -0.1768407501842821,
+          "bias": 69.53808244581799,
+          "gradient_condition": 2.1031063416193225,
+          "gradient_min_eigenvalue": 56268.938533663786,
+          "seed": [
+            1712.8572998046875,
+            342.5897216796875
+          ]
+        }
+      },
+      {
+        "dx_px": 3,
+        "result": {
+          "xy": [
+            1714.3572998046875,
+            342.5897216796875
+          ],
+          "ok": false,
+          "ecc": null,
+          "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+          "registration_ok": false,
+          "template_rmse": 37.989408936099416,
+          "template_correlation": -0.11124534059681394,
+          "gain": -0.11622728954298656,
+          "bias": 71.52106339060323,
+          "gradient_condition": 1.9124201979716935,
+          "gradient_min_eigenvalue": 38576.16427679092,
+          "seed": [
+            1714.3572998046875,
+            342.5897216796875
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "frame_id": 518,
+    "original_ok": false,
+    "same_image_seed_only_x_sweep": [
+      {
+        "dx_px": -3,
+        "result": {
+          "xy": [
+            1707.5868723943363,
+            341.01155425885094
+          ],
+          "ok": true,
+          "ecc": 0.9827329503598567,
+          "translation": [
+            -0.58875572681427,
+            0.8238466382026672
+          ],
+          "registration_ok": true,
+          "template_rmse": 7.454777011881384,
+          "template_correlation": 0.9802525044905247,
+          "gain": 1.0099874693439594,
+          "bias": -0.11667415671273908,
+          "gradient_condition": 2.2739469611123733,
+          "gradient_min_eigenvalue": 40484.69678169921,
+          "seed": [
+            1708.3572998046875,
+            340.3397216796875
+          ]
+        }
+      },
+      {
+        "dx_px": -1.5,
+        "result": {
+          "xy": [
+            1707.5330726459156,
+            341.0159166631974
+          ],
+          "ok": true,
+          "ecc": 0.974339340843219,
+          "translation": [
+            -2.1425554752349854,
+            0.8282090425491333
+          ],
+          "registration_ok": true,
+          "template_rmse": 7.286446802020175,
+          "template_correlation": 0.9807225436976039,
+          "gain": 0.9995049199630074,
+          "bias": 0.524632071308133,
+          "gradient_condition": 2.2616606420811,
+          "gradient_min_eigenvalue": 40204.51984125804,
+          "seed": [
+            1709.8572998046875,
+            340.3397216796875
+          ]
+        }
+      },
+      {
+        "dx_px": 0,
+        "result": {
+          "xy": [
+            1711.3572998046875,
+            340.3397216796875
+          ],
+          "ok": false,
+          "ecc": null,
+          "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:582: error: (-7:Iterations do not converge) NaN encountered. in function 'cv::findTransformECCWithMask'",
+          "registration_ok": false,
+          "template_rmse": 35.83132679206204,
+          "template_correlation": 0.0030798578256976267,
+          "gain": 0.003016166303158514,
+          "bias": 57.72278786326518,
+          "gradient_condition": 1.8813547945367066,
+          "gradient_min_eigenvalue": 49749.60052534892,
+          "seed": [
+            1711.3572998046875,
+            340.3397216796875
+          ]
+        }
+      },
+      {
+        "dx_px": 1.5,
+        "result": {
+          "xy": [
+            1712.8572998046875,
+            340.3397216796875
+          ],
+          "ok": false,
+          "ecc": null,
+          "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+          "registration_ok": false,
+          "template_rmse": 40.17508582166336,
+          "template_correlation": -0.09226268709513691,
+          "gain": -0.10174168703481777,
+          "bias": 66.38594492115007,
+          "gradient_condition": 1.6785241332484175,
+          "gradient_min_eigenvalue": 57293.30495666934,
+          "seed": [
+            1712.8572998046875,
+            340.3397216796875
+          ]
+        }
+      },
+      {
+        "dx_px": 3,
+        "result": {
+          "xy": [
+            1714.3572998046875,
+            340.3397216796875
+          ],
+          "ok": false,
+          "ecc": null,
+          "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:582: error: (-7:Iterations do not converge) NaN encountered. in function 'cv::findTransformECCWithMask'",
+          "registration_ok": false,
+          "template_rmse": 37.93104792543697,
+          "template_correlation": -0.15630769841482367,
+          "gain": -0.1640612903480624,
+          "bias": 75.54228791067723,
+          "gradient_condition": 1.8145745440561247,
+          "gradient_min_eigenvalue": 43662.72702193154,
+          "seed": [
+            1714.3572998046875,
+            340.3397216796875
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "frame_id": 1169,
+    "original_ok": false,
+    "same_image_seed_only_x_sweep": [
+      {
+        "dx_px": -3,
+        "result": {
+          "xy": [
+            1708.3496132000814,
+            342.8229942349471
+          ],
+          "ok": true,
+          "ecc": 0.9717827454661765,
+          "translation": [
+            0.1739850789308548,
+            -0.1772133857011795
+          ],
+          "registration_ok": true,
+          "template_rmse": 10.628045954643358,
+          "template_correlation": 0.9583218082705681,
+          "gain": 0.9743791807206613,
+          "bias": 1.8071676038500228,
+          "gradient_condition": 2.667246813870499,
+          "gradient_min_eigenvalue": 31478.24672268608,
+          "seed": [
+            1708.3572998046875,
+            343.1522216796875
+          ]
+        }
+      },
+      {
+        "dx_px": -1.5,
+        "result": {
+          "xy": [
+            1708.2803886487613,
+            342.8314486918725
+          ],
+          "ok": true,
+          "ecc": 0.9489184742367028,
+          "translation": [
+            -1.3952394723892212,
+            -0.16875892877578735
+          ],
+          "registration_ok": true,
+          "template_rmse": 10.37162555941897,
+          "template_correlation": 0.9605041984722164,
+          "gain": 0.9784675062616544,
+          "bias": 1.54725401540115,
+          "gradient_condition": 2.662402149116177,
+          "gradient_min_eigenvalue": 32777.87231229367,
+          "seed": [
+            1709.8572998046875,
+            343.1522216796875
+          ]
+        }
+      },
+      {
+        "dx_px": 0,
+        "result": {
+          "xy": [
+            1711.3572998046875,
+            343.1522216796875
+          ],
+          "ok": false,
+          "ecc": null,
+          "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+          "registration_ok": false,
+          "template_rmse": 35.80505528533558,
+          "template_correlation": -0.10419667832876585,
+          "gain": -0.10252465955153924,
+          "bias": 62.19033831747425,
+          "gradient_condition": 1.8790864603249045,
+          "gradient_min_eigenvalue": 45597.276014137235,
+          "seed": [
+            1711.3572998046875,
+            343.1522216796875
+          ]
+        }
+      },
+      {
+        "dx_px": 1.5,
+        "result": {
+          "xy": [
+            1712.8572998046875,
+            343.1522216796875
+          ],
+          "ok": false,
+          "ecc": null,
+          "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:597: error: (-7:Iterations do not converge) The algorithm stopped before its convergence. The correlation is going to be minimized. Images may be uncorrelated or non-overlapped in function 'cv::findTransformECCWithMask'",
+          "registration_ok": false,
+          "template_rmse": 40.60882169690178,
+          "template_correlation": -0.17939005286179777,
+          "gain": -0.20238638469102557,
+          "bias": 69.68122664698609,
+          "gradient_condition": 1.9124974689045304,
+          "gradient_min_eigenvalue": 70274.48167259133,
+          "seed": [
+            1712.8572998046875,
+            343.1522216796875
+          ]
+        }
+      },
+      {
+        "dx_px": 3,
+        "result": {
+          "xy": [
+            1714.3572998046875,
+            343.1522216796875
+          ],
+          "ok": false,
+          "ecc": null,
+          "reason": "OpenCV(5.0.0) D:\\a\\opencv-python\\opencv-python\\opencv\\modules\\video\\src\\ecc.cpp:582: error: (-7:Iterations do not converge) NaN encountered. in function 'cv::findTransformECCWithMask'",
+          "registration_ok": false,
+          "template_rmse": 37.94935411152692,
+          "template_correlation": -0.08343089631887272,
+          "gain": -0.08683758726673038,
+          "bias": 68.1567919720292,
+          "gradient_condition": 1.4601293895085221,
+          "gradient_min_eigenvalue": 56266.04461956916,
+          "seed": [
+            1714.3572998046875,
+            343.1522216796875
+          ]
+        }
+      }
+    ]
+  }
+]

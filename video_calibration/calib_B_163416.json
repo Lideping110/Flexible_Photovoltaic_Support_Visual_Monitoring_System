@@ -503,6 +503,7 @@
     "g2_cv_max": 0.08,
     "g3_factor": 2.0,
     "f1_min_hz": 1.23,
+    "f1_max_hz": 3.0,
     "n_peaks": 6,
     "peak_min_ratio": 3.0,
     "multi_axis": true,

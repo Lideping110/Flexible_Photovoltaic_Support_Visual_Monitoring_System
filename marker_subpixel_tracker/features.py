@@ -117,7 +117,8 @@ def detect_marker_center(gray, cfg, anchor=None):
 
     Returns ``(point, response, continuous)``: point may be None,
     ``response`` is the selected lambda_min, and ``continuous`` is True only
-    when the point came from the anchor window.
+    when the point came from the anchor window AND its multi-seed subpixel
+    refinement is consistent (see the refinement block at the end).
     """
     response = structure_tensor_lambda_min(
         gray, sigma=float(cfg.get("structure_sigma", 1.5))
@@ -165,12 +166,47 @@ def detect_marker_center(gray, cfg, anchor=None):
             return None, max_response, False
         cy, cx = np.unravel_index(int(np.argmax(response)), response.shape)
         selected = max_response
-    point = refine_subpixel(
-        gray,
-        np.array([[float(cx), float(cy)]], dtype=np.float32),
-        int(cfg.get("subpixel_window", 5)),
-    )
-    return point[0], selected, continuous
+    # ---- 精修静默失败判别 + 邻域种子恢复 ----
+    # cornerSubPix 迭代发散跑出窗口半径时原样返回初始整数点、不报任何错，
+    # 单种子结果无法区分"真收敛"与"发散回退"。2026-12-03 实测：M3 在
+    # 22.50s 精修退回整数种子点仍被当连续测量接受，污染下一帧锚点后，
+    # 3px 残差门把正确候选拒收 32 帧（22.55-24.10s 锁偏）。本视频全量
+    # 统计：精修成功帧的输出几乎必含亚像素小数（恰为整数的仅 0.6%~1.2%
+    # 且与故障帧吻合），因此"主种子精修零位移回到整数种子"即失败签名。
+    # 注意：不能拿种子簇散布当判据——健康帧 ±1px 种子的收敛散布本来就
+    # 常 >1px（实测会误杀约三成健康帧）。
+    # 失败后尝试邻域种子恢复：≥2 个邻域种子得到一致（互距≤阈值）的亚像素
+    # 收敛点则取其中位数作为恢复测量；否则退回整数峰并显式降级
+    # continuous，让下游锚点/id 门感知，不再把坏点当连续测量。
+    window = int(cfg.get("subpixel_window", 5))
+    seeds = np.array(
+        [[float(cx), float(cy)],
+         [float(cx) + 1.0, float(cy)],
+         [float(cx) - 1.0, float(cy)],
+         [float(cx), float(cy) + 1.0],
+         [float(cx), float(cy) - 1.0]], dtype=np.float32)
+    gh, gw = gray.shape[:2]
+    seeds = seeds[(seeds[:, 0] >= 0) & (seeds[:, 0] < gw)
+                  & (seeds[:, 1] >= 0) & (seeds[:, 1] < gh)]
+    if len(seeds) == 0:
+        return np.array([float(cx), float(cy)]), selected, False
+    refined = refine_subpixel(gray, seeds, window)
+    moved_eps = float(cfg.get("refine_moved_eps_px", 0.1))
+    moved = np.hypot(refined[:, 0] - seeds[:, 0],
+                      refined[:, 1] - seeds[:, 1])
+    if moved[0] > moved_eps:
+        # 主种子正常收敛：行为与旧版单种子完全一致
+        return refined[0], selected, continuous
+    # 主种子精修失败（静默回退）。邻域种子中取"确有位移"的收敛点做恢复：
+    sub_idx = [i for i in range(1, len(refined)) if moved[i] > moved_eps]
+    tol = float(cfg.get("refine_consistency_px", 1.0))
+    if len(sub_idx) >= 2:
+        pts = refined[sub_idx]
+        diffs = pts[:, None, :] - pts[None, :, :]
+        spread = float(np.sqrt((diffs ** 2).sum(-1)).max())
+        if np.isfinite(spread) and spread <= tol:
+            return np.median(pts, axis=0), selected, continuous
+    return np.array([float(cx), float(cy)]), selected, False
 
 
 def measure_outer_diameter_px(frame, box, margin=30, rel_lo=0.25, rel_hi=0.6,

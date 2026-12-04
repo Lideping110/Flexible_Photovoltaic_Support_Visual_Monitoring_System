@@ -1,0 +1,70 @@
+[
+  {
+    "frame_id": 450,
+    "time_s": 22.5,
+    "old_anchor": [
+      1252.7200927734375,
+      425.3608093261719
+    ],
+    "selected_seed": [
+      1251.0,
+      424.0
+    ],
+    "single_seed_refined": [
+      1251.0,
+      424.0
+    ],
+    "old_output": [
+      1251.0,
+      424.0
+    ],
+    "fixed_output": [
+      1252.7125244140625,
+      425.76080322265625
+    ],
+    "global_peak": [
+      1250,
+      416
+    ],
+    "window_peak": [
+      1250,
+      416
+    ],
+    "anchor_to_fixed_px": 0.4000654912490979,
+    "anchor_to_single_refined_px": 2.1932900335861336
+  },
+  {
+    "frame_id": 451,
+    "time_s": 22.55,
+    "old_anchor": [
+      1250.25,
+      423.625
+    ],
+    "selected_seed": [
+      1251.0,
+      424.0
+    ],
+    "single_seed_refined": [
+      1252.6594314575195,
+      425.61874866485596
+    ],
+    "old_output": [
+      1250.25,
+      423.625
+    ],
+    "fixed_output": [
+      1252.659423828125,
+      425.6187438964844
+    ],
+    "global_peak": [
+      1250,
+      416
+    ],
+    "window_peak": [
+      1250,
+      416
+    ],
+    "anchor_to_fixed_px": 3.127353179336358,
+    "anchor_to_single_refined_px": 3.127362097215416
+  }
+]

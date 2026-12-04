@@ -11,7 +11,9 @@ from datetime import datetime
 import numpy as np
 
 from utils.common import SENTINEL, log, put_blocking
-from .gate_core import check_fingerprint, evaluate_window, load_gate_config
+from .gate_core import (
+    check_fingerprint, evaluate_window, load_gate_config, window_amplitude_mm,
+)
 
 
 def _clip_stamp():
@@ -99,8 +101,19 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
         if not samples:
             return
         cam_id, pid = key
-        # 真实位移幅值（mm）：本窗内累计位移模长最大值（与看板同源）。
-        amp = float(max((s["dx_mm"] ** 2 + s["dy_mm"] ** 2) ** 0.5 for s in samples))
+        # 真实振动幅值（mm）：窗内去趋势/慢漂后的峰峰值一半。
+        # 不能用 max(|cum_*|)：cum_* 相对整段 session 首帧且不重置，跟踪中心
+        # 的静态偏移会永久留在数值里（实测 M4 稳定 30mm），导致每窗必报。
+        # 垂向 y 是监测方向，与 FFT 主频取轴、看板展示保持一致。
+        _ts = np.asarray([s["t"] for s in samples], dtype=float)
+        _dt = float(np.median(np.diff(_ts))) if len(_ts) >= 2 else 0.0
+        amp = window_amplitude_mm(
+            [s["dy_mm"] for s in samples],
+            fs=1.0 / _dt if _dt > 0 else None,
+        )
+        # 累计偏移量另存诊断字段，便于区分「结构真振了」和「跟踪漂了」。
+        cum_offset_mm = float(max(
+            (s["dx_mm"] ** 2 + s["dy_mm"] ** 2) ** 0.5 for s in samples))
         amp_alarm = amp_threshold > 0 and amp >= amp_threshold
         # 主频取 SNR 更高的轴（legacy）或第一个通过四门的轴（calibrated）。
         best = {"axis": None, "f1": None, "snr": -1.0}
@@ -132,11 +145,25 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
             result_t1 = samples[-1]["t"] if allow_partial else t1
             data = {"pid": pid, "axis": axis, "t0": t0, "t1": result_t1,
                     "f1_hz": f1, "snr": snr, "n_samples": n}
+            # 连续数值不等于连续实测；保持/降级仍通过 continuous=False
+            # 进入现有 ID 质量门，并在谱产物中保留来源占比供审计。
+            sources = {}
+            for sample in samples:
+                source = sample.get("source", "legacy")
+                sources[source] = sources.get(source, 0) + 1
+            data["source_counts"] = sources
+            data["degraded_samples"] = sum(
+                sample.get("measurement_valid") is False for sample in samples)
+            data["held_samples"] = sources.get("hold", 0)
             if gate_config:
                 data["gates"] = r.get("gates") or {}
                 data["gate_reason"] = r.get("reason") or ""
                 data["mode"] = "calibrated"
-                data["max_amp_mm"] = r.get("max_amp_mm")
+                # gate_core 的 y 实际是 px 域，其 max_amp_mm 名字是历史误命名。
+                # 这里用本轴的 mm 域序列重算，保证落盘字段真的是毫米。
+                data["max_amp_mm"] = round(
+                    window_amplitude_mm(ys_mm,
+                                        fs=1.0 / _dt if _dt > 0 else None), 3)
             put_blocking(result_q, {
                 "branch": "marker", "kind": "spectrum", "cam_id": cam_id,
                 "ts": result_t1,  # 尾段记录实际终点，而非虚构的整窗终点
@@ -173,6 +200,8 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
                 "frequency_hz": best["f1"],
                 "frequency_axis": best["axis"],
                 "amplitude_mm": amp,
+                "amplitude_basis": "window_detrended_peak_to_peak_half",
+                "cum_offset_mm": round(cum_offset_mm, 3),
                 "amplitude_threshold_mm": amp_threshold,
                 "deflection_mm": placeholder_deflection,
                 "deflection_placeholder": True,
@@ -241,7 +270,8 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
                     triggered.append("cable_force")
                 parts = []
                 if amp_alarm:
-                    parts.append(f"振幅 {amp:.2f}mm(阈{amp_threshold:.2f})")
+                    parts.append(f"窗内振幅 {amp:.2f}mm(阈{amp_threshold:.2f})"
+                                 f"，累计偏移 {cum_offset_mm:.2f}mm")
                 if defl_alarm:
                     parts.append(f"挠度 {placeholder_deflection:.2f}mm占位"
                                  f"(阈{deflection_threshold:.2f})")
@@ -290,6 +320,7 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
             # 整份透传：新增的 px/frame_id/raw_track_id/continuous 供门控使用，
             # 旧 worker 发来的消息缺字段时用 None 兜底，gate_core 会判 SKIP 或退化。
             buf["samples"].append({
+                **item,
                 "t": float(item["t"]),
                 "dx_mm": float(item["dx_mm"]), "dy_mm": float(item["dy_mm"]),
                 "dx_px": _opt_float(item.get("dx_px")),

@@ -1,0 +1,2043 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>M3单帧召回实证</title><style>body{max-width:1350px;margin:30px auto;background:#f4f6f9;color:#233047;font:16px Microsoft YaHei}section{background:white;padding:24px;margin:20px 0}img{width:100%}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#175da4}</style><section><h1>M3 fid1704 / 85.20秒：单帧专项离线诊断</h1><p>原固定模板原门失败不改写。ECC内部cc来自高斯滤波后的25×25配准优化；外观corr来自重新亚像素裁片、半径8圆域、未高斯滤波像素，二者不是相同指标。gain/bias已在线性回归消除，单纯全局亮度变化不能解释残余相关下降。改变外观半径/更大模板只列诊断，不算原门召回。</p><p>短参考使用上一帧原门可靠实测点，q_t=q_s+u，保留原anchor；禁止用候选更新参考。未来帧仅用于离线反向验证。独立X模型由当前帧原像素拟合，多初值多尺度检查；平滑和插值均未当作真值。</p><p>没有人工中心真值，不能给100%准确认证。模糊/压缩/遮挡原因不能仅靠一张图推断：本报告提供原像素、对比度、梯度能量、Laplacian方差、分半径光度残差；不能单凭方差变化把异常归因于编码或遮挡。新增0.5px约束未经独立标定，尚不可上线，需全12段静止/激励回放、外部真值与污染漂移测试。</p></section><section><h2>81帧回放</h2><img src="dy_81_frames.png"><h2>1700—1710原始像素及三方法定位</h2><img src="raw_roi_and_localizations.png"></section><section><h2>实测汇总</h2><pre>{
+  &quot;anchor&quot;: [
+    1252.8071752920387,
+    425.6171579976685
+  ],
+  &quot;offset&quot;: [
+    -0.32514892671133566,
+    -0.22741597694084703
+  ],
+  &quot;control&quot;: {
+    &quot;fixed&quot;: {
+      &quot;pass&quot;: 80,
+      &quot;lost_original_pass&quot;: 0
+    },
+    &quot;past_short&quot;: {
+      &quot;pass&quot;: 80,
+      &quot;lost_original_pass&quot;: 1
+    },
+    &quot;geometry&quot;: {
+      &quot;pass&quot;: 77,
+      &quot;lost_original_pass&quot;: 3
+    },
+    &quot;selective&quot;: {
+      &quot;pass&quot;: 80,
+      &quot;lost_original_pass&quot;: 0
+    }
+  },
+  &quot;target&quot;: {
+    &quot;frame_id&quot;: 1704,
+    &quot;geometry_difference_px&quot;: 0.3363304239589886,
+    &quot;bidirectional_difference_px&quot;: 0.014481002121730492,
+    &quot;online_diagnostic_candidate&quot;: false,
+    &quot;offline_double_validation&quot;: false
+  },
+  &quot;target_methods&quot;: {
+    &quot;fixed&quot;: {
+      &quot;xy&quot;: [
+        1252.9520051017043,
+        425.25376975733116
+      ],
+      &quot;ok&quot;: false,
+      &quot;ecc&quot;: 0.9168004272158665,
+      &quot;template_rmse&quot;: 16.925198255735307,
+      &quot;template_correlation&quot;: 0.8622631233196041,
+      &quot;failed_gates&quot;: [
+        &quot;template_correlation&quot;
+      ]
+    },
+    &quot;past_short&quot;: {
+      &quot;xy&quot;: [
+        1252.9525670058665,
+        425.22962376672103
+      ],
+      &quot;ok&quot;: true,
+      &quot;ecc&quot;: 0.9372360945033671,
+      &quot;template_rmse&quot;: 15.287923293292675,
+      &quot;template_correlation&quot;: 0.8891390280122038,
+      &quot;failed_gates&quot;: [],
+      &quot;source_fid&quot;: 1703
+    },
+    &quot;future_short_offline_only&quot;: {
+      &quot;xy&quot;: [
+        1252.952698251569,
+        425.2441041740708
+      ],
+      &quot;ok&quot;: true,
+      &quot;ecc&quot;: 0.990413748340203,
+      &quot;template_rmse&quot;: 6.318313461241623,
+      &quot;template_correlation&quot;: 0.9820241477909315,
+      &quot;failed_gates&quot;: [],
+      &quot;source_fid&quot;: 1705
+    },
+    &quot;geometry&quot;: {
+      &quot;xy&quot;: [
+        1252.6890593326605,
+        425.43862582470604
+      ],
+      &quot;ok&quot;: false,
+      &quot;spread&quot;: 2.3260363729645883,
+      &quot;valid&quot;: 17
+    },
+    &quot;selective&quot;: {
+      &quot;ok&quot;: false,
+      &quot;xy&quot;: [
+        1252.9525670058665,
+        425.22962376672103
+      ]
+    }
+  },
+  &quot;healthy_preserved_max_difference&quot;: 0.0
+}</pre><p><a href="per_frame_diagnostics.json">81帧全部原始坐标/门/拟合</a> · <a href="photometric_diagnostics.json">光度与纹理量化</a> · <a href="parameters.json">参数与映射</a> · <a href="hash_verification.json">SHA256保护</a> · <a href="large_template_diagnostics.json">大模板诊断</a></p></section><section><h2>补充：8邻域corner探针（不替代多尺度X失败事实）</h2><p>首帧固定偏置映射到同一anchor，没有按1704调偏置；既有0.5px独立一致性门不变。此分支可提供候选，不等于多尺度X模型一致救援。</p><pre>{
+  &quot;mapping&quot;: &quot;corner_mapped_t = corner_raw_t + (original_anchor - corner_raw_0)，固定首帧映射仅用于独立一致性探针，不能称几何真值&quot;,
+  &quot;reference_corner&quot;: {
+    &quot;xy&quot;: [
+      1253.1346435546875,
+      425.8459167480469
+    ],
+    &quot;ok&quot;: true,
+    &quot;support&quot;: 9,
+    &quot;returned_seed_count&quot;: 0,
+    &quot;cluster_spread&quot;: 0.0028162284288555384,
+    &quot;seeds&quot;: [
+      [
+        1252.0,
+        425.0
+      ],
+      [
+        1253.0,
+        425.0
+      ],
+      [
+        1254.0,
+        425.0
+      ],
+      [
+        1252.0,
+        426.0
+      ],
+      [
+        1253.0,
+        426.0
+      ],
+      [
+        1254.0,
+        426.0
+      ],
+      [
+        1252.0,
+        427.0
+      ],
+      [
+        1253.0,
+        427.0
+      ],
+      [
+        1254.0,
+        427.0
+      ]
+    ],
+    &quot;solutions&quot;: [
+      [
+        1253.13232421875,
+        425.84454345703125
+      ],
+      [
+        1253.1322021484375,
+        425.8445129394531
+      ],
+      [
+        1253.135009765625,
+        425.84619140625
+      ],
+      [
+        1253.1326904296875,
+        425.8447265625
+      ],
+      [
+        1253.135009765625,
+        425.8462219238281
+      ],
+      [
+        1253.1346435546875,
+        425.8459167480469
+      ],
+      [
+        1253.132568359375,
+        425.8446960449219
+      ],
+      [
+        1253.1346435546875,
+        425.8459167480469
+      ],
+      [
+        1253.1346435546875,
+        425.845947265625
+      ]
+    ]
+  },
+  &quot;fixed_mapping_offset&quot;: [
+    -0.32746826264883566,
+    -0.22875875037834703
+  ],
+  &quot;target&quot;: {
+    &quot;frame_id&quot;: 1704,
+    &quot;corner_raw&quot;: {
+      &quot;xy&quot;: [
+        1252.54541015625,
+        425.3647766113281
+      ],
+      &quot;ok&quot;: true,
+      &quot;support&quot;: 9,
+      &quot;returned_seed_count&quot;: 0,
+      &quot;cluster_spread&quot;: 0.0027447163593024015,
+      &quot;seeds&quot;: [
+        [
+          1252.0,
+          424.0
+        ],
+        [
+          1253.0,
+          424.0
+        ],
+        [
+          1254.0,
+          424.0
+        ],
+        [
+          1252.0,
+          425.0
+        ],
+        [
+          1253.0,
+          425.0
+        ],
+        [
+          1254.0,
+          425.0
+        ],
+        [
+          1252.0,
+          426.0
+        ],
+        [
+          1253.0,
+          426.0
+        ],
+        [
+          1254.0,
+          426.0
+        ]
+      ],
+      &quot;solutions&quot;: [
+        [
+          1252.543701171875,
+          425.3628234863281
+        ],
+        [
+          1252.543701171875,
+          425.3628234863281
+        ],
+        [
+          1252.54541015625,
+          425.3647766113281
+        ],
+        [
+          1252.5435791015625,
+          425.36273193359375
+        ],
+        [
+          1252.54541015625,
+          425.3647766113281
+        ],
+        [
+          1252.545654296875,
+          425.36505126953125
+        ],
+        [
+          1252.545654296875,
+          425.3648986816406
+        ],
+        [
+          1252.545654296875,
+          425.36505126953125
+        ],
+        [
+          1252.5455322265625,
+          425.3649597167969
+        ]
+      ]
+    },
+    &quot;corner_reference_mapped_xy&quot;: [
+      1252.2179418936012,
+      425.1360178609498
+    ],
+    &quot;corner_vs_short_difference_px&quot;: 0.7405647312464542,
+    &quot;past_short_candidate&quot;: [
+      1252.9525670058665,
+      425.22962376672103
+    ],
+    &quot;online_candidate&quot;: false,
+    &quot;offline_double_validation&quot;: false
+  },
+  &quot;replay&quot;: {
+    &quot;corner_online_pass&quot;: 70,
+    &quot;corner_offline_pass&quot;: 69,
+    &quot;selective_pass&quot;: 80,
+    &quot;preserved_original_pass&quot;: 80,
+    &quot;healthy_coordinates_unchanged&quot;: true
+  },
+  &quot;neighbors&quot;: [
+    {
+      &quot;frame_id&quot;: 1702,
+      &quot;corner_raw&quot;: {
+        &quot;xy&quot;: [
+          1252.6304931640625,
+          425.2605285644531
+        ],
+        &quot;ok&quot;: true,
+        &quot;support&quot;: 9,
+        &quot;returned_seed_count&quot;: 0,
+        &quot;cluster_spread&quot;: 0.0013179213274270296,
+        &quot;seeds&quot;: [
+          [
+            1252.0,
+            424.0
+          ],
+          [
+            1253.0,
+            424.0
+          ],
+          [
+            1254.0,
+            424.0
+          ],
+          [
+            1252.0,
+            425.0
+          ],
+          [
+            1253.0,
+            425.0
+          ],
+          [
+            1254.0,
+            425.0
+          ],
+          [
+            1252.0,
+            426.0
+          ],
+          [
+            1253.0,
+            426.0
+          ],
+          [
+            1254.0,
+            426.0
+          ]
+        ],
+        &quot;solutions&quot;: [
+          [
+            1252.6297607421875,
+            425.2598571777344
+          ],
+          [
+            1252.6298828125,
+            425.25994873046875
+          ],
+          [
+            1252.6304931640625,
+            425.2605285644531
+          ],
+          [
+            1252.6295166015625,
+            425.2596435546875
+          ],
+          [
+            1252.6304931640625,
+            425.2605285644531
+          ],
+          [
+            1252.630615234375,
+            425.2606201171875
+          ],
+          [
+            1252.6298828125,
+            425.260009765625
+          ],
+          [
+            1252.630615234375,
+            425.2606201171875
+          ],
+          [
+            1252.6304931640625,
+            425.2605285644531
+          ]
+        ]
+      },
+      &quot;corner_reference_mapped_xy&quot;: [
+        1252.3030249014137,
+        425.0317698140748
+      ],
+      &quot;corner_vs_short_difference_px&quot;: 0.46726113714504275,
+      &quot;past_short_candidate&quot;: [
+        1252.7665317602095,
+        425.0908829440482
+      ],
+      &quot;online_candidate&quot;: true,
+      &quot;offline_double_validation&quot;: true
+    },
+    {
+      &quot;frame_id&quot;: 1703,
+      &quot;corner_raw&quot;: {
+        &quot;xy&quot;: [
+          1252.6304931640625,
+          425.2605285644531
+        ],
+        &quot;ok&quot;: true,
+        &quot;support&quot;: 9,
+        &quot;returned_seed_count&quot;: 0,
+        &quot;cluster_spread&quot;: 0.0013179213274270296,
+        &quot;seeds&quot;: [
+          [
+            1252.0,
+            424.0
+          ],
+          [
+            1253.0,
+            424.0
+          ],
+          [
+            1254.0,
+            424.0
+          ],
+          [
+            1252.0,
+            425.0
+          ],
+          [
+            1253.0,
+            425.0
+          ],
+          [
+            1254.0,
+            425.0
+          ],
+          [
+            1252.0,
+            426.0
+          ],
+          [
+            1253.0,
+            426.0
+          ],
+          [
+            1254.0,
+            426.0
+          ]
+        ],
+        &quot;solutions&quot;: [
+          [
+            1252.6297607421875,
+            425.2598571777344
+          ],
+          [
+            1252.6298828125,
+            425.25994873046875
+          ],
+          [
+            1252.6304931640625,
+            425.2605285644531
+          ],
+          [
+            1252.6295166015625,
+            425.2596435546875
+          ],
+          [
+            1252.6304931640625,
+            425.2605285644531
+          ],
+          [
+            1252.630615234375,
+            425.2606201171875
+          ],
+          [
+            1252.6298828125,
+            425.260009765625
+          ],
+          [
+            1252.630615234375,
+            425.2606201171875
+          ],
+          [
+            1252.6304931640625,
+            425.2605285644531
+          ]
+        ]
+      },
+      &quot;corner_reference_mapped_xy&quot;: [
+        1252.3030249014137,
+        425.0317698140748
+      ],
+      &quot;corner_vs_short_difference_px&quot;: 0.46726113714504275,
+      &quot;past_short_candidate&quot;: [
+        1252.7665317602095,
+        425.0908829440482
+      ],
+      &quot;online_candidate&quot;: true,
+      &quot;offline_double_validation&quot;: false
+    },
+    {
+      &quot;frame_id&quot;: 1704,
+      &quot;corner_raw&quot;: {
+        &quot;xy&quot;: [
+          1252.54541015625,
+          425.3647766113281
+        ],
+        &quot;ok&quot;: true,
+        &quot;support&quot;: 9,
+        &quot;returned_seed_count&quot;: 0,
+        &quot;cluster_spread&quot;: 0.0027447163593024015,
+        &quot;seeds&quot;: [
+          [
+            1252.0,
+            424.0
+          ],
+          [
+            1253.0,
+            424.0
+          ],
+          [
+            1254.0,
+            424.0
+          ],
+          [
+            1252.0,
+            425.0
+          ],
+          [
+            1253.0,
+            425.0
+          ],
+          [
+            1254.0,
+            425.0
+          ],
+          [
+            1252.0,
+            426.0
+          ],
+          [
+            1253.0,
+            426.0
+          ],
+          [
+            1254.0,
+            426.0
+          ]
+        ],
+        &quot;solutions&quot;: [
+          [
+            1252.543701171875,
+            425.3628234863281
+          ],
+          [
+            1252.543701171875,
+            425.3628234863281
+          ],
+          [
+            1252.54541015625,
+            425.3647766113281
+          ],
+          [
+            1252.5435791015625,
+            425.36273193359375
+          ],
+          [
+            1252.54541015625,
+            425.3647766113281
+          ],
+          [
+            1252.545654296875,
+            425.36505126953125
+          ],
+          [
+            1252.545654296875,
+            425.3648986816406
+          ],
+          [
+            1252.545654296875,
+            425.36505126953125
+          ],
+          [
+            1252.5455322265625,
+            425.3649597167969
+          ]
+        ]
+      },
+      &quot;corner_reference_mapped_xy&quot;: [
+        1252.2179418936012,
+        425.1360178609498
+      ],
+      &quot;corner_vs_short_difference_px&quot;: 0.7405647312464542,
+      &quot;past_short_candidate&quot;: [
+        1252.9525670058665,
+        425.22962376672103
+      ],
+      &quot;online_candidate&quot;: false,
+      &quot;offline_double_validation&quot;: false
+    },
+    {
+      &quot;frame_id&quot;: 1705,
+      &quot;corner_raw&quot;: {
+        &quot;xy&quot;: [
+          1252.45947265625,
+          425.4702453613281
+        ],
+        &quot;ok&quot;: true,
+        &quot;support&quot;: 9,
+        &quot;returned_seed_count&quot;: 0,
+        &quot;cluster_spread&quot;: 0.0027596058789640665,
+        &quot;seeds&quot;: [
+          [
+            1252.0,
+            424.0
+          ],
+          [
+            1253.0,
+            424.0
+          ],
+          [
+            1254.0,
+            424.0
+          ],
+          [
+            1252.0,
+            425.0
+          ],
+          [
+            1253.0,
+            425.0
+          ],
+          [
+            1254.0,
+            425.0
+          ],
+          [
+            1252.0,
+            426.0
+          ],
+          [
+            1253.0,
+            426.0
+          ],
+          [
+            1254.0,
+            426.0
+          ]
+        ],
+        &quot;solutions&quot;: [
+          [
+            1252.4581298828125,
+            425.4678955078125
+          ],
+          [
+            1252.4581298828125,
+            425.46783447265625
+          ],
+          [
+            1252.45947265625,
+            425.47027587890625
+          ],
+          [
+            1252.4581298828125,
+            425.4678649902344
+          ],
+          [
+            1252.45947265625,
+            425.4702453613281
+          ],
+          [
+            1252.45947265625,
+            425.47021484375
+          ],
+          [
+            1252.45947265625,
+            425.47027587890625
+          ],
+          [
+            1252.4595947265625,
+            425.47039794921875
+          ],
+          [
+            1252.4595947265625,
+            425.4705505371094
+          ]
+        ]
+      },
+      &quot;corner_reference_mapped_xy&quot;: [
+        1252.1320043936012,
+        425.2414866109498
+      ],
+      &quot;corner_vs_short_difference_px&quot;: 0.0,
+      &quot;past_short_candidate&quot;: null,
+      &quot;online_candidate&quot;: false,
+      &quot;offline_double_validation&quot;: false
+    },
+    {
+      &quot;frame_id&quot;: 1706,
+      &quot;corner_raw&quot;: {
+        &quot;xy&quot;: [
+          1252.4315185546875,
+          425.57928466796875
+        ],
+        &quot;ok&quot;: true,
+        &quot;support&quot;: 9,
+        &quot;returned_seed_count&quot;: 0,
+        &quot;cluster_spread&quot;: 0.0023450925946235657,
+        &quot;seeds&quot;: [
+          [
+            1252.0,
+            424.0
+          ],
+          [
+            1253.0,
+            424.0
+          ],
+          [
+            1254.0,
+            424.0
+          ],
+          [
+            1252.0,
+            425.0
+          ],
+          [
+            1253.0,
+            425.0
+          ],
+          [
+            1254.0,
+            425.0
+          ],
+          [
+            1252.0,
+            426.0
+          ],
+          [
+            1253.0,
+            426.0
+          ],
+          [
+            1254.0,
+            426.0
+          ]
+        ],
+        &quot;solutions&quot;: [
+          [
+            1252.430908203125,
+            425.57745361328125
+          ],
+          [
+            1252.4307861328125,
+            425.5770568847656
+          ],
+          [
+            1252.4315185546875,
+            425.57928466796875
+          ],
+          [
+            1252.4307861328125,
+            425.5771484375
+          ],
+          [
+            1252.4315185546875,
+            425.5793151855469
+          ],
+          [
+            1252.4315185546875,
+            425.57928466796875
+          ],
+          [
+            1252.430908203125,
+            425.57757568359375
+          ],
+          [
+            1252.4315185546875,
+            425.57940673828125
+          ],
+          [
+            1252.4315185546875,
+            425.57928466796875
+          ]
+        ]
+      },
+      &quot;corner_reference_mapped_xy&quot;: [
+        1252.1040502920387,
+        425.3505259175904
+      ],
+      &quot;corner_vs_short_difference_px&quot;: 0.7818009873925916,
+      &quot;past_short_candidate&quot;: [
+        1252.8770181204764,
+        425.2333358152423
+      ],
+      &quot;online_candidate&quot;: false,
+      &quot;offline_double_validation&quot;: false
+    }
+  ],
+  &quot;limitations&quot;: &quot;角点探针与X模型冲突不能忽略；corner稳定不等于物理中心无偏。此候选非严格多尺度X一致认证，不能默认上线。仅首帧固定偏置，未使用1704拟合偏置。&quot;
+}</pre><h2>纹理与分半径光度定量</h2><pre>[
+  {
+    &quot;fid&quot;: 0,
+    &quot;lap_var&quot;: 7370.1404518399995,
+    &quot;gradient_energy&quot;: 1899.1264,
+    &quot;std&quot;: 46.841107416456325,
+    &quot;r8&quot;: {
+      &quot;corr&quot;: 0.9999999999999999,
+      &quot;gain&quot;: 0.9999999999999998,
+      &quot;bias&quot;: 6.075070367005385e-16,
+      &quot;rmse&quot;: 1.514576984659897e-14,
+      &quot;raw_rmse&quot;: 0.0,
+      &quot;residual_abs_p95&quot;: 2.842170943040401e-14,
+      &quot;pixels&quot;: 197
+    },
+    &quot;corr_by_radius&quot;: {
+      &quot;4&quot;: 0.9999999999999999,
+      &quot;6&quot;: 1.0,
+      &quot;8&quot;: 0.9999999999999999,
+      &quot;10&quot;: 1.0,
+      &quot;12&quot;: 1.0,
+      &quot;17&quot;: 1.0
+    }
+  },
+  {
+    &quot;fid&quot;: 1700,
+    &quot;lap_var&quot;: 7239.028029440001,
+    &quot;gradient_energy&quot;: 1894.9876,
+    &quot;std&quot;: 45.93640543185764,
+    &quot;r8&quot;: {
+      &quot;corr&quot;: 0.9835786054531795,
+      &quot;gain&quot;: 0.9607527980845958,
+      &quot;bias&quot;: 1.5206286272054026,
+      &quot;rmse&quot;: 7.6222962101034915,
+      &quot;raw_rmse&quot;: 7.838470792538697,
+      &quot;residual_abs_p95&quot;: 15.012583923792329,
+      &quot;pixels&quot;: 197
+    },
+    &quot;corr_by_radius&quot;: {
+      &quot;4&quot;: 0.9891545316109163,
+      &quot;6&quot;: 0.985879828748525,
+      &quot;8&quot;: 0.9835786054531795,
+      &quot;10&quot;: 0.9848713899790209,
+      &quot;12&quot;: 0.9839886078478038,
+      &quot;17&quot;: 0.9865541690526622
+    }
+  },
+  {
+    &quot;fid&quot;: 1701,
+    &quot;lap_var&quot;: 7239.028029440001,
+    &quot;gradient_energy&quot;: 1894.9876,
+    &quot;std&quot;: 45.93640543185764,
+    &quot;r8&quot;: {
+      &quot;corr&quot;: 0.9835786054531795,
+      &quot;gain&quot;: 0.9607527980845958,
+      &quot;bias&quot;: 1.5206286272054026,
+      &quot;rmse&quot;: 7.6222962101034915,
+      &quot;raw_rmse&quot;: 7.838470792538697,
+      &quot;residual_abs_p95&quot;: 15.012583923792329,
+      &quot;pixels&quot;: 197
+    },
+    &quot;corr_by_radius&quot;: {
+      &quot;4&quot;: 0.9891545316109163,
+      &quot;6&quot;: 0.985879828748525,
+      &quot;8&quot;: 0.9835786054531795,
+      &quot;10&quot;: 0.9848713899790209,
+      &quot;12&quot;: 0.9839886078478038,
+      &quot;17&quot;: 0.9865541690526622
+    }
+  },
+  {
+    &quot;fid&quot;: 1702,
+    &quot;lap_var&quot;: 7239.028029440001,
+    &quot;gradient_energy&quot;: 1894.9876,
+    &quot;std&quot;: 45.93640543185764,
+    &quot;r8&quot;: {
+      &quot;corr&quot;: 0.9835786054531795,
+      &quot;gain&quot;: 0.9607527980845958,
+      &quot;bias&quot;: 1.5206286272054026,
+      &quot;rmse&quot;: 7.6222962101034915,
+      &quot;raw_rmse&quot;: 7.838470792538697,
+      &quot;residual_abs_p95&quot;: 15.012583923792329,
+      &quot;pixels&quot;: 197
+    },
+    &quot;corr_by_radius&quot;: {
+      &quot;4&quot;: 0.9891545316109163,
+      &quot;6&quot;: 0.985879828748525,
+      &quot;8&quot;: 0.9835786054531795,
+      &quot;10&quot;: 0.9848713899790209,
+      &quot;12&quot;: 0.9839886078478038,
+      &quot;17&quot;: 0.9865541690526622
+    }
+  },
+  {
+    &quot;fid&quot;: 1703,
+    &quot;lap_var&quot;: 7239.028029440001,
+    &quot;gradient_energy&quot;: 1894.9876,
+    &quot;std&quot;: 45.93640543185764,
+    &quot;r8&quot;: {
+      &quot;corr&quot;: 0.9835786054531795,
+      &quot;gain&quot;: 0.9607527980845958,
+      &quot;bias&quot;: 1.5206286272054026,
+      &quot;rmse&quot;: 7.6222962101034915,
+      &quot;raw_rmse&quot;: 7.838470792538697,
+      &quot;residual_abs_p95&quot;: 15.012583923792329,
+      &quot;pixels&quot;: 197
+    },
+    &quot;corr_by_radius&quot;: {
+      &quot;4&quot;: 0.9891545316109163,
+      &quot;6&quot;: 0.985879828748525,
+      &quot;8&quot;: 0.9835786054531795,
+      &quot;10&quot;: 0.9848713899790209,
+      &quot;12&quot;: 0.9839886078478038,
+      &quot;17&quot;: 0.9865541690526622
+    }
+  },
+  {
+    &quot;fid&quot;: 1704,
+    &quot;lap_var&quot;: 4231.98281216,
+    &quot;gradient_energy&quot;: 1240.938,
+    &quot;std&quot;: 37.051206943904,
+    &quot;r8&quot;: {
+      &quot;corr&quot;: 0.8622631217247525,
+      &quot;gain&quot;: 0.6664605201596285,
+      &quot;bias&quot;: 22.206145349221224,
+      &quot;rmse&quot;: 16.925198346476108,
+      &quot;raw_rmse&quot;: 22.510009054067776,
+      &quot;residual_abs_p95&quot;: 34.722821394203166,
+      &quot;pixels&quot;: 197
+    },
+    &quot;corr_by_radius&quot;: {
+      &quot;4&quot;: 0.900059502106109,
+      &quot;6&quot;: 0.8764754147850876,
+      &quot;8&quot;: 0.8622631217247525,
+      &quot;10&quot;: 0.8793185750948345,
+      &quot;12&quot;: 0.8826520438693689,
+      &quot;17&quot;: 0.901265940248225
+    }
+  },
+  {
+    &quot;fid&quot;: 1705,
+    &quot;lap_var&quot;: 4372.09624576,
+    &quot;gradient_energy&quot;: 1301.6828,
+    &quot;std&quot;: 37.99930441468633,
+    &quot;r8&quot;: {
+      &quot;corr&quot;: 0.8823334554311549,
+      &quot;gain&quot;: 0.7118938953618188,
+      &quot;bias&quot;: 18.257401715421224,
+      &quot;rmse&quot;: 16.417643257338494,
+      &quot;raw_rmse&quot;: 20.71537843133211,
+      &quot;residual_abs_p95&quot;: 33.96357387912587,
+      &quot;pixels&quot;: 197
+    },
+    &quot;corr_by_radius&quot;: {
+      &quot;4&quot;: 0.9141171548474767,
+      &quot;6&quot;: 0.8929368992502756,
+      &quot;8&quot;: 0.8823334554311549,
+      &quot;10&quot;: 0.895093693889879,
+      &quot;12&quot;: 0.8966399792893294,
+      &quot;17&quot;: 0.9140974000078202
+    }
+  },
+  {
+    &quot;fid&quot;: 1706,
+    &quot;lap_var&quot;: 4580.39450624,
+    &quot;gradient_energy&quot;: 1357.5524,
+    &quot;std&quot;: 39.06348146287015,
+    &quot;r8&quot;: {
+      &quot;corr&quot;: 0.9060979390541601,
+      &quot;gain&quot;: 0.7655150883915859,
+      &quot;bias&quot;: 14.291141210853525,
+      &quot;rmse&quot;: 15.454049264083984,
+      &quot;raw_rmse&quot;: 18.518066360338175,
+      &quot;residual_abs_p95&quot;: 31.952424575684933,
+      &quot;pixels&quot;: 197
+    },
+    &quot;corr_by_radius&quot;: {
+      &quot;4&quot;: 0.9223141416844116,
+      &quot;6&quot;: 0.9105563067903314,
+      &quot;8&quot;: 0.9060979390541601,
+      &quot;10&quot;: 0.9129766682987824,
+      &quot;12&quot;: 0.9146966898928227,
+      &quot;17&quot;: 0.9266477352292026
+    }
+  },
+  {
+    &quot;fid&quot;: 1707,
+    &quot;lap_var&quot;: 5338.33373184,
+    &quot;gradient_energy&quot;: 1486.4484,
+    &quot;std&quot;: 40.906898579090544,
+    &quot;r8&quot;: {
+      &quot;corr&quot;: 0.9427481227053391,
+      &quot;gain&quot;: 0.8346578894236529,
+      &quot;bias&quot;: 9.972255307293924,
+      &quot;rmse&quot;: 12.766429558642507,
+      &quot;raw_rmse&quot;: 14.648504367444673,
+      &quot;residual_abs_p95&quot;: 28.30892110173865,
+      &quot;pixels&quot;: 197
+    },
+    &quot;corr_by_radius&quot;: {
+      &quot;4&quot;: 0.9625464731862918,
+      &quot;6&quot;: 0.9545050492521436,
+      &quot;8&quot;: 0.9427481227053391,
+      &quot;10&quot;: 0.945206304301852,
+      &quot;12&quot;: 0.9465645600722493,
+      &quot;17&quot;: 0.9537010769191301
+    }
+  },
+  {
+    &quot;fid&quot;: 1708,
+    &quot;lap_var&quot;: 4890.728995840001,
+    &quot;gradient_energy&quot;: 1427.8748,
+    &quot;std&quot;: 41.61578949581517,
+    &quot;r8&quot;: {
+      &quot;corr&quot;: 0.9328219029511527,
+      &quot;gain&quot;: 0.7917922484282084,
+      &quot;bias&quot;: 10.401375794992784,
+      &quot;rmse&quot;: 13.22439432678858,
+      &quot;raw_rmse&quot;: 16.048309049562008,
+      &quot;residual_abs_p95&quot;: 25.560368066621443,
+      &quot;pixels&quot;: 197
+    },
+    &quot;corr_by_radius&quot;: {
+      &quot;4&quot;: 0.948581427874469,
+      &quot;6&quot;: 0.937790943992759,
+      &quot;8&quot;: 0.9328219029511527,
+      &quot;10&quot;: 0.9355224030619832,
+      &quot;12&quot;: 0.9369071975634947,
+      &quot;17&quot;: 0.9487020792128985
+    }
+  },
+  {
+    &quot;fid&quot;: 1709,
+    &quot;lap_var&quot;: 5456.3848960000005,
+    &quot;gradient_energy&quot;: 1553.3663999999999,
+    &quot;std&quot;: 43.25769226207057,
+    &quot;r8&quot;: {
+      &quot;corr&quot;: 0.9501917134600608,
+      &quot;gain&quot;: 0.8734810823226418,
+      &quot;bias&quot;: 6.485555754222201,
+      &quot;rmse&quot;: 12.387544596609095,
+      &quot;raw_rmse&quot;: 13.555301283756146,
+      &quot;residual_abs_p95&quot;: 23.78848998979241,
+      &quot;pixels&quot;: 197
+    },
+    &quot;corr_by_radius&quot;: {
+      &quot;4&quot;: 0.9648029315356056,
+      &quot;6&quot;: 0.95756903622165,
+      &quot;8&quot;: 0.9501917134600608,
+      &quot;10&quot;: 0.9504334111620585,
+      &quot;12&quot;: 0.9499888116851444,
+      &quot;17&quot;: 0.958772723251313
+    }
+  },
+  {
+    &quot;fid&quot;: 1710,
+    &quot;lap_var&quot;: 5897.309823999999,
+    &quot;gradient_energy&quot;: 1659.46,
+    &quot;std&quot;: 44.046419325071135,
+    &quot;r8&quot;: {
+      &quot;corr&quot;: 0.9506740033440669,
+      &quot;gain&quot;: 0.8892728199882827,
+      &quot;bias&quot;: 5.752300292332175,
+      &quot;rmse&quot;: 12.545477475476172,
+      &quot;raw_rmse&quot;: 13.43569002684499,
+      &quot;residual_abs_p95&quot;: 24.876848991922067,
+      &quot;pixels&quot;: 197
+    },
+    &quot;corr_by_radius&quot;: {
+      &quot;4&quot;: 0.957251338006801,
+      &quot;6&quot;: 0.9570747990873046,
+      &quot;8&quot;: 0.9506740033440669,
+      &quot;10&quot;: 0.9519157443386678,
+      &quot;12&quot;: 0.9542896786164679,
+      &quot;17&quot;: 0.963983248410842
+    }
+  }
+]</pre></section><section><h2>补充：8邻域corner探针（不替代多尺度X失败事实）</h2><p>首帧固定偏置映射到同一anchor，没有按1704调偏置；既有0.5px独立一致性门不变。此分支可提供候选，不等于多尺度X模型一致救援。</p><pre>{
+  &quot;mapping&quot;: &quot;corner_mapped_t = corner_raw_t + (original_anchor - corner_raw_0)，固定首帧映射仅用于独立一致性探针，不能称几何真值&quot;,
+  &quot;reference_corner&quot;: {
+    &quot;xy&quot;: [
+      1253.1346435546875,
+      425.8459167480469
+    ],
+    &quot;ok&quot;: true,
+    &quot;support&quot;: 9,
+    &quot;returned_seed_count&quot;: 0,
+    &quot;cluster_spread&quot;: 0.0028162284288555384,
+    &quot;seeds&quot;: [
+      [
+        1252.0,
+        425.0
+      ],
+      [
+        1253.0,
+        425.0
+      ],
+      [
+        1254.0,
+        425.0
+      ],
+      [
+        1252.0,
+        426.0
+      ],
+      [
+        1253.0,
+        426.0
+      ],
+      [
+        1254.0,
+        426.0
+      ],
+      [
+        1252.0,
+        427.0
+      ],
+      [
+        1253.0,
+        427.0
+      ],
+      [
+        1254.0,
+        427.0
+      ]
+    ],
+    &quot;solutions&quot;: [
+      [
+        1253.13232421875,
+        425.84454345703125
+      ],
+      [
+        1253.1322021484375,
+        425.8445129394531
+      ],
+      [
+        1253.135009765625,
+        425.84619140625
+      ],
+      [
+        1253.1326904296875,
+        425.8447265625
+      ],
+      [
+        1253.135009765625,
+        425.8462219238281
+      ],
+      [
+        1253.1346435546875,
+        425.8459167480469
+      ],
+      [
+        1253.132568359375,
+        425.8446960449219
+      ],
+      [
+        1253.1346435546875,
+        425.8459167480469
+      ],
+      [
+        1253.1346435546875,
+        425.845947265625
+      ]
+    ]
+  },
+  &quot;fixed_mapping_offset&quot;: [
+    -0.32746826264883566,
+    -0.22875875037834703
+  ],
+  &quot;target&quot;: {
+    &quot;frame_id&quot;: 1704,
+    &quot;corner_raw&quot;: {
+      &quot;xy&quot;: [
+        1252.54541015625,
+        425.3647766113281
+      ],
+      &quot;ok&quot;: true,
+      &quot;support&quot;: 9,
+      &quot;returned_seed_count&quot;: 0,
+      &quot;cluster_spread&quot;: 0.0027447163593024015,
+      &quot;seeds&quot;: [
+        [
+          1252.0,
+          424.0
+        ],
+        [
+          1253.0,
+          424.0
+        ],
+        [
+          1254.0,
+          424.0
+        ],
+        [
+          1252.0,
+          425.0
+        ],
+        [
+          1253.0,
+          425.0
+        ],
+        [
+          1254.0,
+          425.0
+        ],
+        [
+          1252.0,
+          426.0
+        ],
+        [
+          1253.0,
+          426.0
+        ],
+        [
+          1254.0,
+          426.0
+        ]
+      ],
+      &quot;solutions&quot;: [
+        [
+          1252.543701171875,
+          425.3628234863281
+        ],
+        [
+          1252.543701171875,
+          425.3628234863281
+        ],
+        [
+          1252.54541015625,
+          425.3647766113281
+        ],
+        [
+          1252.5435791015625,
+          425.36273193359375
+        ],
+        [
+          1252.54541015625,
+          425.3647766113281
+        ],
+        [
+          1252.545654296875,
+          425.36505126953125
+        ],
+        [
+          1252.545654296875,
+          425.3648986816406
+        ],
+        [
+          1252.545654296875,
+          425.36505126953125
+        ],
+        [
+          1252.5455322265625,
+          425.3649597167969
+        ]
+      ]
+    },
+    &quot;corner_reference_mapped_xy&quot;: [
+      1252.2179418936012,
+      425.1360178609498
+    ],
+    &quot;corner_vs_short_difference_px&quot;: 0.7405647312464542,
+    &quot;past_short_candidate&quot;: [
+      1252.9525670058665,
+      425.22962376672103
+    ],
+    &quot;online_candidate&quot;: false,
+    &quot;offline_double_validation&quot;: false
+  },
+  &quot;replay&quot;: {
+    &quot;corner_online_pass&quot;: 70,
+    &quot;corner_offline_pass&quot;: 69,
+    &quot;selective_pass&quot;: 80,
+    &quot;preserved_original_pass&quot;: 80,
+    &quot;healthy_coordinates_unchanged&quot;: true
+  },
+  &quot;neighbors&quot;: [
+    {
+      &quot;frame_id&quot;: 1702,
+      &quot;corner_raw&quot;: {
+        &quot;xy&quot;: [
+          1252.6304931640625,
+          425.2605285644531
+        ],
+        &quot;ok&quot;: true,
+        &quot;support&quot;: 9,
+        &quot;returned_seed_count&quot;: 0,
+        &quot;cluster_spread&quot;: 0.0013179213274270296,
+        &quot;seeds&quot;: [
+          [
+            1252.0,
+            424.0
+          ],
+          [
+            1253.0,
+            424.0
+          ],
+          [
+            1254.0,
+            424.0
+          ],
+          [
+            1252.0,
+            425.0
+          ],
+          [
+            1253.0,
+            425.0
+          ],
+          [
+            1254.0,
+            425.0
+          ],
+          [
+            1252.0,
+            426.0
+          ],
+          [
+            1253.0,
+            426.0
+          ],
+          [
+            1254.0,
+            426.0
+          ]
+        ],
+        &quot;solutions&quot;: [
+          [
+            1252.6297607421875,
+            425.2598571777344
+          ],
+          [
+            1252.6298828125,
+            425.25994873046875
+          ],
+          [
+            1252.6304931640625,
+            425.2605285644531
+          ],
+          [
+            1252.6295166015625,
+            425.2596435546875
+          ],
+          [
+            1252.6304931640625,
+            425.2605285644531
+          ],
+          [
+            1252.630615234375,
+            425.2606201171875
+          ],
+          [
+            1252.6298828125,
+            425.260009765625
+          ],
+          [
+            1252.630615234375,
+            425.2606201171875
+          ],
+          [
+            1252.6304931640625,
+            425.2605285644531
+          ]
+        ]
+      },
+      &quot;corner_reference_mapped_xy&quot;: [
+        1252.3030249014137,
+        425.0317698140748
+      ],
+      &quot;corner_vs_short_difference_px&quot;: 0.46726113714504275,
+      &quot;past_short_candidate&quot;: [
+        1252.7665317602095,
+        425.0908829440482
+      ],
+      &quot;online_candidate&quot;: true,
+      &quot;offline_double_validation&quot;: true
+    },
+    {
+      &quot;frame_id&quot;: 1703,
+      &quot;corner_raw&quot;: {
+        &quot;xy&quot;: [
+          1252.6304931640625,
+          425.2605285644531
+        ],
+        &quot;ok&quot;: true,
+        &quot;support&quot;: 9,
+        &quot;returned_seed_count&quot;: 0,
+        &quot;cluster_spread&quot;: 0.0013179213274270296,
+        &quot;seeds&quot;: [
+          [
+            1252.0,
+            424.0
+          ],
+          [
+            1253.0,
+            424.0
+          ],
+          [
+            1254.0,
+            424.0
+          ],
+          [
+            1252.0,
+            425.0
+          ],
+          [
+            1253.0,
+            425.0
+          ],
+          [
+            1254.0,
+            425.0
+          ],
+          [
+            1252.0,
+            426.0
+          ],
+          [
+            1253.0,
+            426.0
+          ],
+          [
+            1254.0,
+            426.0
+          ]
+        ],
+        &quot;solutions&quot;: [
+          [
+            1252.6297607421875,
+            425.2598571777344
+          ],
+          [
+            1252.6298828125,
+            425.25994873046875
+          ],
+          [
+            1252.6304931640625,
+            425.2605285644531
+          ],
+          [
+            1252.6295166015625,
+            425.2596435546875
+          ],
+          [
+            1252.6304931640625,
+            425.2605285644531
+          ],
+          [
+            1252.630615234375,
+            425.2606201171875
+          ],
+          [
+            1252.6298828125,
+            425.260009765625
+          ],
+          [
+            1252.630615234375,
+            425.2606201171875
+          ],
+          [
+            1252.6304931640625,
+            425.2605285644531
+          ]
+        ]
+      },
+      &quot;corner_reference_mapped_xy&quot;: [
+        1252.3030249014137,
+        425.0317698140748
+      ],
+      &quot;corner_vs_short_difference_px&quot;: 0.46726113714504275,
+      &quot;past_short_candidate&quot;: [
+        1252.7665317602095,
+        425.0908829440482
+      ],
+      &quot;online_candidate&quot;: true,
+      &quot;offline_double_validation&quot;: false
+    },
+    {
+      &quot;frame_id&quot;: 1704,
+      &quot;corner_raw&quot;: {
+        &quot;xy&quot;: [
+          1252.54541015625,
+          425.3647766113281
+        ],
+        &quot;ok&quot;: true,
+        &quot;support&quot;: 9,
+        &quot;returned_seed_count&quot;: 0,
+        &quot;cluster_spread&quot;: 0.0027447163593024015,
+        &quot;seeds&quot;: [
+          [
+            1252.0,
+            424.0
+          ],
+          [
+            1253.0,
+            424.0
+          ],
+          [
+            1254.0,
+            424.0
+          ],
+          [
+            1252.0,
+            425.0
+          ],
+          [
+            1253.0,
+            425.0
+          ],
+          [
+            1254.0,
+            425.0
+          ],
+          [
+            1252.0,
+            426.0
+          ],
+          [
+            1253.0,
+            426.0
+          ],
+          [
+            1254.0,
+            426.0
+          ]
+        ],
+        &quot;solutions&quot;: [
+          [
+            1252.543701171875,
+            425.3628234863281
+          ],
+          [
+            1252.543701171875,
+            425.3628234863281
+          ],
+          [
+            1252.54541015625,
+            425.3647766113281
+          ],
+          [
+            1252.5435791015625,
+            425.36273193359375
+          ],
+          [
+            1252.54541015625,
+            425.3647766113281
+          ],
+          [
+            1252.545654296875,
+            425.36505126953125
+          ],
+          [
+            1252.545654296875,
+            425.3648986816406
+          ],
+          [
+            1252.545654296875,
+            425.36505126953125
+          ],
+          [
+            1252.5455322265625,
+            425.3649597167969
+          ]
+        ]
+      },
+      &quot;corner_reference_mapped_xy&quot;: [
+        1252.2179418936012,
+        425.1360178609498
+      ],
+      &quot;corner_vs_short_difference_px&quot;: 0.7405647312464542,
+      &quot;past_short_candidate&quot;: [
+        1252.9525670058665,
+        425.22962376672103
+      ],
+      &quot;online_candidate&quot;: false,
+      &quot;offline_double_validation&quot;: false
+    },
+    {
+      &quot;frame_id&quot;: 1705,
+      &quot;corner_raw&quot;: {
+        &quot;xy&quot;: [
+          1252.45947265625,
+          425.4702453613281
+        ],
+        &quot;ok&quot;: true,
+        &quot;support&quot;: 9,
+        &quot;returned_seed_count&quot;: 0,
+        &quot;cluster_spread&quot;: 0.0027596058789640665,
+        &quot;seeds&quot;: [
+          [
+            1252.0,
+            424.0
+          ],
+          [
+            1253.0,
+            424.0
+          ],
+          [
+            1254.0,
+            424.0
+          ],
+          [
+            1252.0,
+            425.0
+          ],
+          [
+            1253.0,
+            425.0
+          ],
+          [
+            1254.0,
+            425.0
+          ],
+          [
+            1252.0,
+            426.0
+          ],
+          [
+            1253.0,
+            426.0
+          ],
+          [
+            1254.0,
+            426.0
+          ]
+        ],
+        &quot;solutions&quot;: [
+          [
+            1252.4581298828125,
+            425.4678955078125
+          ],
+          [
+            1252.4581298828125,
+            425.46783447265625
+          ],
+          [
+            1252.45947265625,
+            425.47027587890625
+          ],
+          [
+            1252.4581298828125,
+            425.4678649902344
+          ],
+          [
+            1252.45947265625,
+            425.4702453613281
+          ],
+          [
+            1252.45947265625,
+            425.47021484375
+          ],
+          [
+            1252.45947265625,
+            425.47027587890625
+          ],
+          [
+            1252.4595947265625,
+            425.47039794921875
+          ],
+          [
+            1252.4595947265625,
+            425.4705505371094
+          ]
+        ]
+      },
+      &quot;corner_reference_mapped_xy&quot;: [
+        1252.1320043936012,
+        425.2414866109498
+      ],
+      &quot;corner_vs_short_difference_px&quot;: 0.0,
+      &quot;past_short_candidate&quot;: null,
+      &quot;online_candidate&quot;: false,
+      &quot;offline_double_validation&quot;: false
+    },
+    {
+      &quot;frame_id&quot;: 1706,
+      &quot;corner_raw&quot;: {
+        &quot;xy&quot;: [
+          1252.4315185546875,
+          425.57928466796875
+        ],
+        &quot;ok&quot;: true,
+        &quot;support&quot;: 9,
+        &quot;returned_seed_count&quot;: 0,
+        &quot;cluster_spread&quot;: 0.0023450925946235657,
+        &quot;seeds&quot;: [
+          [
+            1252.0,
+            424.0
+          ],
+          [
+            1253.0,
+            424.0
+          ],
+          [
+            1254.0,
+            424.0
+          ],
+          [
+            1252.0,
+            425.0
+          ],
+          [
+            1253.0,
+            425.0
+          ],
+          [
+            1254.0,
+            425.0
+          ],
+          [
+            1252.0,
+            426.0
+          ],
+          [
+            1253.0,
+            426.0
+          ],
+          [
+            1254.0,
+            426.0
+          ]
+        ],
+        &quot;solutions&quot;: [
+          [
+            1252.430908203125,
+            425.57745361328125
+          ],
+          [
+            1252.4307861328125,
+            425.5770568847656
+          ],
+          [
+            1252.4315185546875,
+            425.57928466796875
+          ],
+          [
+            1252.4307861328125,
+            425.5771484375
+          ],
+          [
+            1252.4315185546875,
+            425.5793151855469
+          ],
+          [
+            1252.4315185546875,
+            425.57928466796875
+          ],
+          [
+            1252.430908203125,
+            425.57757568359375
+          ],
+          [
+            1252.4315185546875,
+            425.57940673828125
+          ],
+          [
+            1252.4315185546875,
+            425.57928466796875
+          ]
+        ]
+      },
+      &quot;corner_reference_mapped_xy&quot;: [
+        1252.1040502920387,
+        425.3505259175904
+      ],
+      &quot;corner_vs_short_difference_px&quot;: 0.7818009873925916,
+      &quot;past_short_candidate&quot;: [
+        1252.8770181204764,
+        425.2333358152423
+      ],
+      &quot;online_candidate&quot;: false,
+      &quot;offline_double_validation&quot;: false
+    }
+  ],
+  &quot;limitations&quot;: &quot;角点探针与X模型冲突不能忽略；corner稳定不等于物理中心无偏。此候选非严格多尺度X一致认证，不能默认上线。仅首帧固定偏置，未使用1704拟合偏置。&quot;
+}</pre><h2>纹理与分半径光度定量</h2><pre>[
+  {
+    &quot;fid&quot;: 0,
+    &quot;lap_var&quot;: 7370.1404518399995,
+    &quot;gradient_energy&quot;: 1899.1264,
+    &quot;std&quot;: 46.841107416456325,
+    &quot;r8&quot;: {
+      &quot;corr&quot;: 0.9999999999999999,
+      &quot;gain&quot;: 0.9999999999999998,
+      &quot;bias&quot;: 6.075070367005385e-16,
+      &quot;rmse&quot;: 1.514576984659897e-14,
+      &quot;raw_rmse&quot;: 0.0,
+      &quot;residual_abs_p95&quot;: 2.842170943040401e-14,
+      &quot;pixels&quot;: 197
+    },
+    &quot;corr_by_radius&quot;: {
+      &quot;4&quot;: 0.9999999999999999,
+      &quot;6&quot;: 1.0,
+      &quot;8&quot;: 0.9999999999999999,
+      &quot;10&quot;: 1.0,
+      &quot;12&quot;: 1.0,
+      &quot;17&quot;: 1.0
+    }
+  },
+  {
+    &quot;fid&quot;: 1700,
+    &quot;lap_var&quot;: 7239.028029440001,
+    &quot;gradient_energy&quot;: 1894.9876,
+    &quot;std&quot;: 45.93640543185764,
+    &quot;r8&quot;: {
+      &quot;corr&quot;: 0.9835786054531795,
+      &quot;gain&quot;: 0.9607527980845958,
+      &quot;bias&quot;: 1.5206286272054026,
+      &quot;rmse&quot;: 7.6222962101034915,
+      &quot;raw_rmse&quot;: 7.838470792538697,
+      &quot;residual_abs_p95&quot;: 15.012583923792329,
+      &quot;pixels&quot;: 197
+    },
+    &quot;corr_by_radius&quot;: {
+      &quot;4&quot;: 0.9891545316109163,
+      &quot;6&quot;: 0.985879828748525,
+      &quot;8&quot;: 0.9835786054531795,
+      &quot;10&quot;: 0.9848713899790209,
+      &quot;12&quot;: 0.9839886078478038,
+      &quot;17&quot;: 0.9865541690526622
+    }
+  },
+  {
+    &quot;fid&quot;: 1701,
+    &quot;lap_var&quot;: 7239.028029440001,
+    &quot;gradient_energy&quot;: 1894.9876,
+    &quot;std&quot;: 45.93640543185764,
+    &quot;r8&quot;: {
+      &quot;corr&quot;: 0.9835786054531795,
+      &quot;gain&quot;: 0.9607527980845958,
+      &quot;bias&quot;: 1.5206286272054026,
+      &quot;rmse&quot;: 7.6222962101034915,
+      &quot;raw_rmse&quot;: 7.838470792538697,
+      &quot;residual_abs_p95&quot;: 15.012583923792329,
+      &quot;pixels&quot;: 197
+    },
+    &quot;corr_by_radius&quot;: {
+      &quot;4&quot;: 0.9891545316109163,
+      &quot;6&quot;: 0.985879828748525,
+      &quot;8&quot;: 0.9835786054531795,
+      &quot;10&quot;: 0.9848713899790209,
+      &quot;12&quot;: 0.9839886078478038,
+      &quot;17&quot;: 0.9865541690526622
+    }
+  },
+  {
+    &quot;fid&quot;: 1702,
+    &quot;lap_var&quot;: 7239.028029440001,
+    &quot;gradient_energy&quot;: 1894.9876,
+    &quot;std&quot;: 45.93640543185764,
+    &quot;r8&quot;: {
+      &quot;corr&quot;: 0.9835786054531795,
+      &quot;gain&quot;: 0.9607527980845958,
+      &quot;bias&quot;: 1.5206286272054026,
+      &quot;rmse&quot;: 7.6222962101034915,
+      &quot;raw_rmse&quot;: 7.838470792538697,
+      &quot;residual_abs_p95&quot;: 15.012583923792329,
+      &quot;pixels&quot;: 197
+    },
+    &quot;corr_by_radius&quot;: {
+      &quot;4&quot;: 0.9891545316109163,
+      &quot;6&quot;: 0.985879828748525,
+      &quot;8&quot;: 0.9835786054531795,
+      &quot;10&quot;: 0.9848713899790209,
+      &quot;12&quot;: 0.9839886078478038,
+      &quot;17&quot;: 0.9865541690526622
+    }
+  },
+  {
+    &quot;fid&quot;: 1703,
+    &quot;lap_var&quot;: 7239.028029440001,
+    &quot;gradient_energy&quot;: 1894.9876,
+    &quot;std&quot;: 45.93640543185764,
+    &quot;r8&quot;: {
+      &quot;corr&quot;: 0.9835786054531795,
+      &quot;gain&quot;: 0.9607527980845958,
+      &quot;bias&quot;: 1.5206286272054026,
+      &quot;rmse&quot;: 7.6222962101034915,
+      &quot;raw_rmse&quot;: 7.838470792538697,
+      &quot;residual_abs_p95&quot;: 15.012583923792329,
+      &quot;pixels&quot;: 197
+    },
+    &quot;corr_by_radius&quot;: {
+      &quot;4&quot;: 0.9891545316109163,
+      &quot;6&quot;: 0.985879828748525,
+      &quot;8&quot;: 0.9835786054531795,
+      &quot;10&quot;: 0.9848713899790209,
+      &quot;12&quot;: 0.9839886078478038,
+      &quot;17&quot;: 0.9865541690526622
+    }
+  },
+  {
+    &quot;fid&quot;: 1704,
+    &quot;lap_var&quot;: 4231.98281216,
+    &quot;gradient_energy&quot;: 1240.938,
+    &quot;std&quot;: 37.051206943904,
+    &quot;r8&quot;: {
+      &quot;corr&quot;: 0.8622631217247525,
+      &quot;gain&quot;: 0.6664605201596285,
+      &quot;bias&quot;: 22.206145349221224,
+      &quot;rmse&quot;: 16.925198346476108,
+      &quot;raw_rmse&quot;: 22.510009054067776,
+      &quot;residual_abs_p95&quot;: 34.722821394203166,
+      &quot;pixels&quot;: 197
+    },
+    &quot;corr_by_radius&quot;: {
+      &quot;4&quot;: 0.900059502106109,
+      &quot;6&quot;: 0.8764754147850876,
+      &quot;8&quot;: 0.8622631217247525,
+      &quot;10&quot;: 0.8793185750948345,
+      &quot;12&quot;: 0.8826520438693689,
+      &quot;17&quot;: 0.901265940248225
+    }
+  },
+  {
+    &quot;fid&quot;: 1705,
+    &quot;lap_var&quot;: 4372.09624576,
+    &quot;gradient_energy&quot;: 1301.6828,
+    &quot;std&quot;: 37.99930441468633,
+    &quot;r8&quot;: {
+      &quot;corr&quot;: 0.8823334554311549,
+      &quot;gain&quot;: 0.7118938953618188,
+      &quot;bias&quot;: 18.257401715421224,
+      &quot;rmse&quot;: 16.417643257338494,
+      &quot;raw_rmse&quot;: 20.71537843133211,
+      &quot;residual_abs_p95&quot;: 33.96357387912587,
+      &quot;pixels&quot;: 197
+    },
+    &quot;corr_by_radius&quot;: {
+      &quot;4&quot;: 0.9141171548474767,
+      &quot;6&quot;: 0.8929368992502756,
+      &quot;8&quot;: 0.8823334554311549,
+      &quot;10&quot;: 0.895093693889879,
+      &quot;12&quot;: 0.8966399792893294,
+      &quot;17&quot;: 0.9140974000078202
+    }
+  },
+  {
+    &quot;fid&quot;: 1706,
+    &quot;lap_var&quot;: 4580.39450624,
+    &quot;gradient_energy&quot;: 1357.5524,
+    &quot;std&quot;: 39.06348146287015,
+    &quot;r8&quot;: {
+      &quot;corr&quot;: 0.9060979390541601,
+      &quot;gain&quot;: 0.7655150883915859,
+      &quot;bias&quot;: 14.291141210853525,
+      &quot;rmse&quot;: 15.454049264083984,
+      &quot;raw_rmse&quot;: 18.518066360338175,
+      &quot;residual_abs_p95&quot;: 31.952424575684933,
+      &quot;pixels&quot;: 197
+    },
+    &quot;corr_by_radius&quot;: {
+      &quot;4&quot;: 0.9223141416844116,
+      &quot;6&quot;: 0.9105563067903314,
+      &quot;8&quot;: 0.9060979390541601,
+      &quot;10&quot;: 0.9129766682987824,
+      &quot;12&quot;: 0.9146966898928227,
+      &quot;17&quot;: 0.9266477352292026
+    }
+  },
+  {
+    &quot;fid&quot;: 1707,
+    &quot;lap_var&quot;: 5338.33373184,
+    &quot;gradient_energy&quot;: 1486.4484,
+    &quot;std&quot;: 40.906898579090544,
+    &quot;r8&quot;: {
+      &quot;corr&quot;: 0.9427481227053391,
+      &quot;gain&quot;: 0.8346578894236529,
+      &quot;bias&quot;: 9.972255307293924,
+      &quot;rmse&quot;: 12.766429558642507,
+      &quot;raw_rmse&quot;: 14.648504367444673,
+      &quot;residual_abs_p95&quot;: 28.30892110173865,
+      &quot;pixels&quot;: 197
+    },
+    &quot;corr_by_radius&quot;: {
+      &quot;4&quot;: 0.9625464731862918,
+      &quot;6&quot;: 0.9545050492521436,
+      &quot;8&quot;: 0.9427481227053391,
+      &quot;10&quot;: 0.945206304301852,
+      &quot;12&quot;: 0.9465645600722493,
+      &quot;17&quot;: 0.9537010769191301
+    }
+  },
+  {
+    &quot;fid&quot;: 1708,
+    &quot;lap_var&quot;: 4890.728995840001,
+    &quot;gradient_energy&quot;: 1427.8748,
+    &quot;std&quot;: 41.61578949581517,
+    &quot;r8&quot;: {
+      &quot;corr&quot;: 0.9328219029511527,
+      &quot;gain&quot;: 0.7917922484282084,
+      &quot;bias&quot;: 10.401375794992784,
+      &quot;rmse&quot;: 13.22439432678858,
+      &quot;raw_rmse&quot;: 16.048309049562008,
+      &quot;residual_abs_p95&quot;: 25.560368066621443,
+      &quot;pixels&quot;: 197
+    },
+    &quot;corr_by_radius&quot;: {
+      &quot;4&quot;: 0.948581427874469,
+      &quot;6&quot;: 0.937790943992759,
+      &quot;8&quot;: 0.9328219029511527,
+      &quot;10&quot;: 0.9355224030619832,
+      &quot;12&quot;: 0.9369071975634947,
+      &quot;17&quot;: 0.9487020792128985
+    }
+  },
+  {
+    &quot;fid&quot;: 1709,
+    &quot;lap_var&quot;: 5456.3848960000005,
+    &quot;gradient_energy&quot;: 1553.3663999999999,
+    &quot;std&quot;: 43.25769226207057,
+    &quot;r8&quot;: {
+      &quot;corr&quot;: 0.9501917134600608,
+      &quot;gain&quot;: 0.8734810823226418,
+      &quot;bias&quot;: 6.485555754222201,
+      &quot;rmse&quot;: 12.387544596609095,
+      &quot;raw_rmse&quot;: 13.555301283756146,
+      &quot;residual_abs_p95&quot;: 23.78848998979241,
+      &quot;pixels&quot;: 197
+    },
+    &quot;corr_by_radius&quot;: {
+      &quot;4&quot;: 0.9648029315356056,
+      &quot;6&quot;: 0.95756903622165,
+      &quot;8&quot;: 0.9501917134600608,
+      &quot;10&quot;: 0.9504334111620585,
+      &quot;12&quot;: 0.9499888116851444,
+      &quot;17&quot;: 0.958772723251313
+    }
+  },
+  {
+    &quot;fid&quot;: 1710,
+    &quot;lap_var&quot;: 5897.309823999999,
+    &quot;gradient_energy&quot;: 1659.46,
+    &quot;std&quot;: 44.046419325071135,
+    &quot;r8&quot;: {
+      &quot;corr&quot;: 0.9506740033440669,
+      &quot;gain&quot;: 0.8892728199882827,
+      &quot;bias&quot;: 5.752300292332175,
+      &quot;rmse&quot;: 12.545477475476172,
+      &quot;raw_rmse&quot;: 13.43569002684499,
+      &quot;residual_abs_p95&quot;: 24.876848991922067,
+      &quot;pixels&quot;: 197
+    },
+    &quot;corr_by_radius&quot;: {
+      &quot;4&quot;: 0.957251338006801,
+      &quot;6&quot;: 0.9570747990873046,
+      &quot;8&quot;: 0.9506740033440669,
+      &quot;10&quot;: 0.9519157443386678,
+      &quot;12&quot;: 0.9542896786164679,
+      &quot;17&quot;: 0.963983248410842
+    }
+  }
+]</pre></section><section><h2>最终实证结论</h2><ol><li>原固定模板原门仍不能召回1704：cc=0.916800，外观corr=0.862263&lt;0.88；扩大模板半径16/20/24仍失败。</li><li>在线过去1703短模板可给真实图像候选(1252.952567,425.229624)，cc=0.937236、corr=0.889139，沿用原光度门通过。1705反向短参考(1252.952698,425.244104)，差0.014481px，但仅能作为离线证据。</li><li>不能认证条件召回：多尺度多初值X模型17/20拟合门通过，但位置散布2.326px；独立鞍点跨尺度散布1.968px。corner九种子收敛散布0.002745px看似稳定，首帧固定映射后与短参考相差0.740565px，同样不通过预设0.5px独立门。不能因其稳定就认为物理中心正确。</li><li>81帧固定模板80通过，短参考80通过但另外伤1个原PASS（1705无可靠1704短模板）；严格选择保留原PASS，因此仍80/81且原通过帧坐标完全不动。不是已实证81/81召回。</li><li>1704较1703原整数ROI Laplacian方差下降41.54%，梯度能量下降34.52%，对比度std下降19.34%；仿射光度补偿后RMSE仍16.925，说明不仅全局增益/偏置变化。与局部高频损失及纹理改变相符，不能区分真实失焦、运动模糊、压缩重建或遮挡；不作因果猜测。</li><li>半径4/12外观corr=0.900060/0.882652，而半径8=0.862263，门对空间支持域敏感；改变半径是新规则，不是原门恢复。没有真值，不能称半径8假拒绝。</li><li>最终建议不变：原box PASS保留，失败同帧NCC重试；本帧短参考结果只作为候选/人工复核或后续专项标定样本。不上线未经全12段静止/激励验证的新救援门，不把缺帧插值当真实定位。</li></ol><p>全部新产物仅在本实验目录；hash_verification.json给出受保护源视频、受跟踪文件、旧per_frame与配置前后相等。未找到明确“4日日志”目标路径，为避免越权修改项目文档，只保存此追加实验记录，父代理可将实际结论追加到用户指定日志。</p></section></html>

@@ -48,6 +48,7 @@ DEFAULTS: dict[str, Any] = {
     "g2_cv_max": 0.08,          # G2 CV 上限（8%）
     "g3_factor": 2.0,           # G3 f1 > g3_factor / T
     "f1_min_hz": 0.0,           # G3 附加绝对下限
+    "f1_max_hz": 3.0,           # G3 附加绝对上限（视觉生产链路；高于此值只可能是谐波/伪峰）
     "n_peaks": 6,               # 输出显著峰个数
     "peak_min_ratio": 3.0,      # 各阶峰相对谱中位数的最小倍数
     "min_samples": 32,          # 少于该样本数的窗不参与判定
@@ -739,7 +740,8 @@ def analyze_window(seg: int, t: np.ndarray, y: np.ndarray, fs: float,
 
 
 # ---------------------------------------------------------------- 总入口
-def analyze_text(text: str, filename: str, params: dict | None) -> dict[str, Any]:
+def analyze_text(text: str, filename: str, params: dict | None,
+                 cache: dict | None = None) -> dict[str, Any]:
     p = merge_params(params)
     header, data = parse_table(text)
     cols = numeric_columns(header, data)
@@ -786,6 +788,15 @@ def analyze_text(text: str, filename: str, params: dict | None) -> dict[str, Any
     nf = (float(p["noise_floor_mg"]) if p["noise_floor_mg"] > 0
           else float(np.percentile(rms_all, 10)) if rms_all else float(np.std(y)))
     nf = max(nf, 1e-9)
+
+    # 供 /api/analyze_range 复用：缓存解析后的等间隔序列与本次分析参数。
+    # 只放 numpy 数组与参数，不缓存原始文本，两小时单轴约几 MB。
+    if cache is not None:
+        cache.update({
+            "t": t, "y": y, "fs": float(fs), "unit": unit, "params": dict(p),
+            "noise_floor": float(nf), "other_axes": other_series,
+            "axis": axis, "filename": filename,
+        })
 
     windows = [analyze_window(seg, t[idx] - t0, y[idx], fs, p, nf,
                               {tag: s2[idx] for tag, s2 in other_series.items()}
@@ -844,6 +855,76 @@ def analyze_text(text: str, filename: str, params: dict | None) -> dict[str, Any
         "series": {"t": td, "y": yd},
         "windows": windows,
         "state": state,
+    }
+
+
+def analyze_range_series(t: np.ndarray, y: np.ndarray, fs: float,
+                         p: dict[str, Any], noise_floor: float,
+                         other_axes: dict[str, np.ndarray] | None,
+                         r0: float, r1: float) -> dict[str, Any]:
+    """对已构建的等间隔序列按 [r0, r1]（相对序列起点的秒）重新分窗分析。
+
+    区间内仍按 window_s 固定不重叠分窗，逐窗复用 analyze_window，
+    预处理、四门阈值、本底口径与全段分析完全一致。
+    返回的 state 只描述区间内统计，不参与全局索力状态量。
+    """
+    t = np.asarray(t, dtype=float)
+    y = np.asarray(y, dtype=float)
+    rel = t - float(t[0])
+    a, b = (float(r0), float(r1)) if r0 <= r1 else (float(r1), float(r0))
+    mask = (rel >= a) & (rel <= b)
+    n_in = int(mask.sum())
+    if n_in < int(p["min_samples"]):
+        raise ValueError(f"区间样本不足：{n_in} < {p['min_samples']} 点，请扩大框选范围")
+
+    tt = rel[mask]
+    yy = y[mask]
+    other: dict[str, np.ndarray] = {}
+    if other_axes:
+        for tag, arr in other_axes.items():
+            arr = np.asarray(arr, dtype=float)
+            if len(arr) == len(t):
+                other[tag] = arr[mask]
+
+    seg_ids = np.floor((tt - tt[0]) / float(p["window_s"])).astype(int)
+    groups = [(int(s), np.where(seg_ids == s)[0])
+              for s in sorted(set(seg_ids.tolist()))]
+    windows = [analyze_window(seg, tt[idx] - tt[0], yy[idx], fs, p, noise_floor,
+                              {tag: v[idx] for tag, v in other.items()} if other else None)
+               for seg, idx in groups]
+
+    last_valid: dict[str, Any] | None = None
+    valid_count = 0
+    for w in windows:
+        if w["skipped"]:
+            w["state"] = "SKIPPED"
+            w["cable_current"] = dict(last_valid) if last_valid else None
+            continue
+        if w["valid"]:
+            valid_count += 1
+            last_valid = {"idx": w["idx"], "t1": w["t1"], "f1_hz": w["f1_hz"],
+                          "cable_force_idx": w["cable_force_idx"],
+                          "cable_force_n": w["cable_force_n"]}
+        w["state"] = "VALID" if w["valid"] else "INVALID"
+        w["cable_current"] = dict(last_valid) if last_valid else None
+
+    evaluated = sum(1 for w in windows if not w["skipped"])
+    status = ("VALID" if windows and windows[-1]["state"] == "VALID"
+              else "STALE" if last_valid else "NO_VALID")
+    return {
+        "range": {
+            "t0": round(float(tt[0]), 3),
+            "t1": round(float(tt[-1]), 3),
+            "span_s": round(float(tt[-1] - tt[0]) + 1.0 / fs, 3),
+            "n_samples": n_in,
+        },
+        "noise_floor": round(float(noise_floor), 4),
+        "windows": windows,
+        "state": {
+            "total_windows": len(windows), "evaluated": evaluated,
+            "valid_count": valid_count, "last_valid": last_valid,
+            "status": status, "has_output": last_valid is not None,
+        },
     }
 
 

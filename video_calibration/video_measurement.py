@@ -91,6 +91,13 @@ def measure_video(video_path: str, settings: dict[str, Any] | None = None,
     if not loc_cfg:
         raise ValueError("config.yaml 缺少 marker.localization 亚像素参数")
 
+    ecc_cfg = loc_cfg.get("ecc") or {}
+    continuous_localizer = None
+    if ecc_cfg.get("enabled", True):
+        from marker_subpixel_tracker.continuous_localization import ContinuousLocalizer
+
+        continuous_localizer = ContinuousLocalizer(cfg=ecc_cfg)
+
     def emit(stage: str, done: int, total: int, msg: str) -> None:
         if progress:
             try:
@@ -122,6 +129,38 @@ def measure_video(video_path: str, settings: dict[str, Any] | None = None,
     processed = 0
     n_det = 0
     n_located = 0
+
+    def append_sample(rid: int, result: dict[str, Any], frame_id: int) -> None:
+        st = states[rid]
+        center = result["center"]
+        if center is None or not st["ready"] or st["mm_per_px"] is None:
+            return
+        xy = np.asarray(center, dtype=float)
+        if st["ref"] is None:
+            if continuous_localizer is not None and not result["measurement_valid"]:
+                return
+            st["ref"] = xy.copy()
+        dx_px = float(xy[0] - st["ref"][0])
+        dy_px = float(xy[1] - st["ref"][1])
+        mmp = float(st["mm_per_px"])
+        pid = f"T{rid}"
+        samples.setdefault(pid, []).append({
+            **{key: value for key, value in result.items() if key != "center"},
+            "ts": frame_id / src_fps,
+            "frame_id": frame_id,
+            "pid": pid,
+            "raw_track_id": rid,
+            "cx_px": float(xy[0]), "cy_px": float(xy[1]),
+            "dx_px": dx_px, "dy_px": dy_px,
+            "cum_dx_mm": dx_px * mmp, "cum_dy_mm": dy_px * mmp,
+            "mm_per_px": mmp,
+            "source": result["source"],
+            "quality": result["quality"],
+            "measurement_valid": bool(result["measurement_valid"]),
+            "continuous": bool(result["continuous"]),
+            "held_frames": int(result.get("held_frames", 0)),
+        })
+
     try:
         while True:
             ok, frame = cap.read()
@@ -137,17 +176,46 @@ def measure_video(video_path: str, settings: dict[str, Any] | None = None,
             res = engine.predict([frame])[0]
             dets = tracker_update(bt, res, frame)
             n_det += len(dets)
+            gray = (cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+                    if continuous_localizer is not None else None)
+            seen: set[int] = set()
             for det in dets:
                 rid = int(det["id"])
+                if rid in seen:
+                    continue
+                seen.add(rid)
                 st = states.setdefault(rid, {
                     "tried": 0, "diams": [], "mm_per_px": None,
                     "ready": False, "ref": None,
                     "prev_center": None, "prev_box": None,
+                    "prev_frame": None,
                 })
-                center, _lm, continuous = localize_one(
+                # 上一有效帧距今超过一个步长 -> 重捕获态，放宽残差门槛（滞回）
+                recapture = (st["prev_center"] is not None
+                             and st["prev_frame"] is not None
+                             and (cur_fid - st["prev_frame"]) > frame_stride)
+                baseline_center, _lm, baseline_continuous = localize_one(
                     frame, det["box"], loc_cfg,
-                    st["prev_center"], st["prev_box"])
-                st["prev_box"] = det["box"]
+                    st["prev_center"], st["prev_box"], recapture)
+                # baseline 独立维护可靠锚点，ECC / 保持点不得反向污染。
+                if baseline_continuous and baseline_center is not None:
+                    st["prev_center"] = np.asarray(baseline_center, dtype=float).copy()
+                    st["prev_box"] = det["box"]
+                    st["prev_frame"] = cur_fid
+                elif baseline_center is None:
+                    st["prev_center"] = None
+                    st["prev_frame"] = None
+                if continuous_localizer is not None:
+                    result = continuous_localizer.resolve(
+                        f"T{rid}", gray, det["box"], baseline_center,
+                        baseline_continuous, cur_fid, rid)
+                else:
+                    result = {
+                        "center": baseline_center, "source": "baseline",
+                        "quality": "reliable" if baseline_continuous else "degraded",
+                        "measurement_valid": bool(baseline_continuous),
+                        "continuous": bool(baseline_continuous), "held_frames": 0,
+                    }
                 # 亚像素外圈直径自标定：前 calib_frames 帧尝试，满 min_frames 次即就绪
                 if not st["ready"] and st["tried"] < calib_frames:
                     st["tried"] += 1
@@ -157,31 +225,13 @@ def measure_video(video_path: str, settings: dict[str, Any] | None = None,
                         if len(st["diams"]) >= calib_min:
                             st["mm_per_px"] = real_mm / float(np.mean(st["diams"]))
                             st["ready"] = True
-                if center is None:
-                    st["prev_center"] = None
-                    continue
-                n_located += 1
-                xy = np.asarray(center, dtype=float)
-                st["prev_center"] = xy.copy()
-                if not st["ready"] or st["mm_per_px"] is None:
-                    continue
-                if st["ref"] is None:
-                    st["ref"] = xy.copy()
-                dx_px = float(xy[0] - st["ref"][0])
-                dy_px = float(xy[1] - st["ref"][1])
-                mmp = float(st["mm_per_px"])
-                pid = f"T{rid}"
-                samples.setdefault(pid, []).append({
-                    "ts": cur_fid / src_fps,
-                    "frame_id": cur_fid,
-                    "pid": pid,
-                    "raw_track_id": rid,
-                    "cx_px": float(xy[0]), "cy_px": float(xy[1]),
-                    "dx_px": dx_px, "dy_px": dy_px,
-                    "cum_dx_mm": dx_px * mmp, "cum_dy_mm": dy_px * mmp,
-                    "mm_per_px": mmp,
-                    "continuous": bool(continuous),
-                })
+                if result["center"] is not None:
+                    n_located += 1
+                append_sample(rid, result, cur_fid)
+            if continuous_localizer is not None:
+                for rid in states.keys() - seen:
+                    result = continuous_localizer.hold(f"T{rid}", cur_fid, "no_detection")
+                    append_sample(rid, result, cur_fid)
             if progress and (processed % 10 == 0 or processed == limit):
                 emit("decode", processed, limit or 1,
                      f"已处理 {processed}/{limit} 帧，检出 {n_det} 框，定位 {n_located} 次")
@@ -276,8 +326,14 @@ def extract_frequencies(measurement: dict[str, Any], *,
                 need_span = (0.0 if is_tail else min(float(min_span_s), W))
                 if gate_cfg:
                     # 标定模式：判定在 px 域、输出幅值在 mm 域，两序列必须分传
+                    # 质量门使用原始样本；插值补齐不能伪造连续性或帧完整性。
+                    meta = {
+                        key: [s[key] for s in win]
+                        for key in ("frame_id", "raw_track_id", "continuous")
+                        if all(key in s for s in win)
+                    }
                     r = evaluate_window(tu, y_px, y_mm, float(snr), cfg=gate_cfg,
-                                        window_s=W, min_samples=need_n,
+                                        meta=meta, window_s=W, min_samples=need_n,
                                         min_span_s=need_span)
                     if r is not None and r.get("n", 0) < 4:
                         r = None

@@ -131,7 +131,7 @@ class MarkerTrackRegistry:
             for r in range(n_det, N):                # 虚拟 det 行只认虚拟候选(0)
                 for k in range(n_cand, N):
                     cost[r, k] = 0.0
-            _, colsol, _ = lap.lapjv(cost)           # 满方阵纯最优指派
+            _, _, colsol = lap.lapjv(cost)           # 返回(cost, row->col, col->row)，这里按候选列反查检测行
             colsol = np.atleast_1d(colsol)           # 方阵时 lap 可能返回标量，统一成数组
             # colsol[j] = 候选列 j 分到的 det 行；遍历候选（列），反查 det。
             for j, pid in enumerate(candidates):

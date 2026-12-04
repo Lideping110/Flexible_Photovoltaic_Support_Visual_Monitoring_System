@@ -61,9 +61,16 @@ def clear_run_outputs(cfg: dict, refresh_init: bool = False) -> None:
             cam_dir / ".rec_done",
             cam_dir / ".export_failed",
             cam_dir / "init" / "init_state.json",
+            cam_dir / "init" / "init_state.json.tmp",
             cam_dir / "init" / "init_frame.jpg",
         ]
-        
+        if branch == "marker":
+            # 仅清理由固定模板协议拥有的文件，保留 init 下其他用户文件。
+            import re
+            for path in (cam_dir / "init").glob("ecc_fixed*"):
+                if re.fullmatch(r"ecc_fixed(?:\.json|_[A-Za-z0-9_-]+\.(?:npy|png))(?:\.tmp)?", path.name):
+                    targets.append(path)
+
         for path in targets:
             try:
                 path.unlink()

@@ -1,0 +1,23 @@
+{
+  "target": "M3 fid1704 85.20s",
+  "replay": [
+    1664,
+    1744
+  ],
+  "fixed_gates": {
+    "ecc_gt": 0.85,
+    "translation_lt": 7,
+    "rmse_lt": 24,
+    "correlation_gt": 0.88,
+    "gradient_condition_lt": 30
+  },
+  "short_mapping": "c_t=c_s+u; q_t=q_s+u=c_t+(q_s-c_s), c_s=q_s-original_offset；不在短参考重新归零",
+  "short_source": "仅上一帧原固定模板box或ncc PASS，绝不使用救援候选更新短模板；年龄1帧",
+  "rescue_predeclared_diagnostic_gates": {
+    "short_original_quality": true,
+    "geometry_distance_lt_px": 0.5,
+    "geometry_multistart_multiscale_spread_lt_px": 0.5,
+    "backward_mapping_distance_lt_px": 0.5
+  },
+  "warning": "附加0.5px为预设诊断约束，未经独立标定，不是上线阈值；未来帧只用于离线验证；所有位置为图像实测，不用插值冒充测量"
+}

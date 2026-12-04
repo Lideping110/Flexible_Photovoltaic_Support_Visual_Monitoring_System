@@ -1,0 +1,18 @@
+{
+  "video": "53：50-54：20.mp4",
+  "command": [
+    "D:\\Flexible_Photovoltaic_Support_Visual_Monitoring_System\\.venv\\Scripts\\python.exe",
+    "-B",
+    "D:\\Flexible_Photovoltaic_Support_Visual_Monitoring_System\\main.py",
+    "--config",
+    "D:\\Flexible_Photovoltaic_Support_Visual_Monitoring_System\\output\\main_all_video_dy_20261204_093337\\53：50-54：20\\config.yaml",
+    "--refresh-init",
+    "--no-dashboard"
+  ],
+  "source_frame_count": 600,
+  "source_fps": 20.0,
+  "baseline_reused": false,
+  "started_at": "2026-12-04T09:50:08.404445+08:00",
+  "returncode": 0,
+  "finished_at": "2026-12-04T09:50:56.233920+08:00"
+}
