@@ -1,0 +1,51 @@
+[config] 相机开关关闭，本次运行剔除: ['pole_cam_01', 'pole_cam_02', 'marker_cam_02']
+[config] 相机开关关闭，本次运行剔除: ['pole_cam_01', 'pole_cam_02', 'marker_cam_02']
+[recorder] 启动，输出目录 D:\Flexible_Photovoltaic_Support_Visual_Monitoring_System\output\main_all_video_dy_1203_20261204_141558\back\capture_20261203_145224\main_output
+[capture-marker] 启动，摄像头: ['marker_cam_01']
+[capture-marker] 等待推理进程预热（模型编译）就绪…
+[supervisor] 靶标门控标定已加载: D:\Flexible_Photovoltaic_Support_Visual_Monitoring_System\video_calibration\marker_cam_01_calib.json (verdict=READY)
+[supervisor] 已启动 4 个进程: ['recorder', 'marker_capture', 'marker_inference', 'spectrum']
+[spectrum] 启动，窗口 30.0s, SNR>=5.0, 最少 32 样本, 最小跨度 10s, 门控=calibrated(标定=D:\Flexible_Photovoltaic_Support_Visual_Monitoring_System\video_calibration\marker_cam_01_calib.json), 振幅报警阈值=5mm
+[spectrum] [标定告警] 采样率 0.050Hz ≠ 标定 20.000Hz（G0/G1/G2 阈值失效）
+[marker-inf] 模型: D:\Flexible_Photovoltaic_Support_Visual_Monitoring_System\models\marker26s_det_openvino_model
+Loading D:\Flexible_Photovoltaic_Support_Visual_Monitoring_System\models\marker26s_det_openvino_model for OpenVINO inference...
+Using OpenVINO LATENCY mode for batch=1 inference on GPU.0...
+[marker-inf] 预热完成，已通知 capture 开始抽帧
+[marker-inf] 启动，摄像头: ['marker_cam_01']
+[capture-marker] 推理就绪，开始抽帧
+[capture-marker] marker_cam_01 去畸变=False
+[capture-marker_cam_01] marker_cam_01 摄像头已连接（realtime=False, 源FPS≈20.0）: D:\Flexible_Photovoltaic_Support_Visual_Monitoring_System\babiao\1203\back\capture_20261203_145224.mp4
+[marker-inf] marker_cam_01 M1 mm/px=2.729258
+[recorder] [marker/marker_cam_01] 重置 displacement.jsonl（本次运行结果，覆盖上次遗留）
+[marker-inf] marker_cam_01 M3 mm/px=2.913753
+[marker-inf] marker_cam_01 M2 mm/px=2.880184
+[marker-inf] marker_cam_01 M4 mm/px=3.063726
+[capture-marker_cam_01] marker_cam_01 已取流 100 帧（realtime=False）
+[capture-marker_cam_01] marker_cam_01 已取流 200 帧（realtime=False）
+[capture-marker_cam_01] marker_cam_01 已取流 300 帧（realtime=False）
+[capture-marker_cam_01] marker_cam_01 已取流 400 帧（realtime=False）
+[capture-marker_cam_01] marker_cam_01 已取流 500 帧（realtime=False）
+[capture-marker_cam_01] marker_cam_01 已取流 600 帧（realtime=False）
+[recorder] [marker/marker_cam_01] 重置 spectrum.jsonl（本次运行结果，覆盖上次遗留）
+[capture-marker_cam_01] marker_cam_01 已取流 700 帧（realtime=False）
+[capture-marker_cam_01] marker_cam_01 已取流 800 帧（realtime=False）
+[clip-retention] [振动留存] marker_cam_01 marker_cam_01_M1_w0 源=file 原文件=/media/output/vibration/0.0_30.0_original.mp4 可播副本=/media/output/vibration/0.0_30.0_original_h264.mp4 状态=ok
+[clip-retention] [振动留存] marker_cam_01 marker_cam_01_M2_w0 源=file 原文件=/media/output/vibration/0.0_30.0_original.mp4 可播副本=/media/output/vibration/0.0_30.0_original_h264.mp4 状态=ok
+[supervisor] 振动留存完成，共 2 个窗口片段/分析
+[capture-marker_cam_01] marker_cam_01 已取流 900 帧（realtime=False）
+[capture-marker_cam_01] marker_cam_01 已取流 1000 帧（realtime=False）
+[capture-marker_cam_01] marker_cam_01 已取流 1100 帧（realtime=False）
+[capture-marker_cam_01] marker_cam_01 已取流 1200 帧（realtime=False）
+[capture-marker_cam_01] 视频结束: D:\Flexible_Photovoltaic_Support_Visual_Monitoring_System\babiao\1203\back\capture_20261203_145224.mp4
+[capture-marker] 退出
+[marker-inf] marker_cam_01 下线（剩余 []）
+[marker-inf] marker_cam_01 推理完成，已发 camera_done 事件
+[recorder] [marker/marker_cam_01] 已写 .rec_done（该路结果全部落盘）
+[marker-inf] 退出
+[spectrum] 退出
+[export] marker_cam_01 标注视频去畸变=False (cam.undistort=False, pole_mode=image_relative)
+[supervisor] [即时标注视频] marker_cam_01 → D:\Flexible_Photovoltaic_Support_Visual_Monitoring_System\output\main_all_video_dy_1203_20261204_141558\back\capture_20261203_145224\main_output\marker\marker_cam_01\marker_cam_01_annotated.mp4 (h264=True, 已标注帧=1276)
+[recorder] 退出
+[export] marker_cam_01 标注视频去畸变=False (cam.undistort=False, pole_mode=image_relative)
+[supervisor] [标注视频] marker_cam_01 → D:\Flexible_Photovoltaic_Support_Visual_Monitoring_System\output\main_all_video_dy_1203_20261204_141558\back\capture_20261203_145224\main_output\marker\marker_cam_01\marker_cam_01_annotated.mp4 (h264=True, 已标注帧=1276)
+[supervisor] 正常收尾完成

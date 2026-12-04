@@ -1,1 +1,0 @@
-{"cam_id": "cam", "targets": {"M1": {"preview_sha256": "c4e437189e543e62183dc65456a7148bfea9905870092f97e66091aa399b40dc", "reference": {"box_center": [64.0, 64.0], "center": [65.0, 64.0], "frame_id": 0, "raw_id": 1}, "sha256": "efc8e8c1dff72c83e59190a814923324a4f25bda250054369be552a5582fb41a"}}, "version": 1}

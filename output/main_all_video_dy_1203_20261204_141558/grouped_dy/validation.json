@@ -1,0 +1,787 @@
+{
+  "real_main_runs": 30,
+  "source_frames": 38809,
+  "displacement_rows": 128840,
+  "protected_unchanged": true,
+  "groups": {
+    "back": {
+      "video_count": 10,
+      "pids_plotted": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "image": "D:\\Flexible_Photovoltaic_Support_Visual_Monitoring_System\\output\\main_all_video_dy_1203_20261204_141558\\grouped_dy\\back_dy_overview.png",
+      "image_size": [
+        3660,
+        4725
+      ],
+      "records": 51028
+    },
+    "back2": {
+      "video_count": 5,
+      "pids_plotted": [
+        "M1",
+        "M2"
+      ],
+      "image": "D:\\Flexible_Photovoltaic_Support_Visual_Monitoring_System\\output\\main_all_video_dy_1203_20261204_141558\\grouped_dy\\back2_dy_overview.png",
+      "image_size": [
+        1830,
+        2475
+      ],
+      "records": 13016
+    },
+    "front": {
+      "video_count": 10,
+      "pids_plotted": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "image": "D:\\Flexible_Photovoltaic_Support_Visual_Monitoring_System\\output\\main_all_video_dy_1203_20261204_141558\\grouped_dy\\front_dy_overview.png",
+      "image_size": [
+        3660,
+        4725
+      ],
+      "records": 51416
+    },
+    "front2": {
+      "video_count": 5,
+      "pids_plotted": [
+        "M1",
+        "M2"
+      ],
+      "image": "D:\\Flexible_Photovoltaic_Support_Visual_Monitoring_System\\output\\main_all_video_dy_1203_20261204_141558\\grouped_dy\\front2_dy_overview.png",
+      "image_size": [
+        1830,
+        2475
+      ],
+      "records": 13380
+    }
+  },
+  "videos": [
+    {
+      "video": "back/capture_20261203_144000.mp4",
+      "initialized_pids": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_frames": 1289,
+      "records": 5156,
+      "missing_initialized_target_frames": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "nonfinite_dy": [],
+      "templates_npy_png_verified": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5152
+      }
+    },
+    {
+      "video": "back/capture_20261203_144149.mp4",
+      "initialized_pids": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_frames": 1274,
+      "records": 5096,
+      "missing_initialized_target_frames": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "nonfinite_dy": [],
+      "templates_npy_png_verified": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5092
+      }
+    },
+    {
+      "video": "back/capture_20261203_144316.mp4",
+      "initialized_pids": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_frames": 1273,
+      "records": 5092,
+      "missing_initialized_target_frames": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "nonfinite_dy": [],
+      "templates_npy_png_verified": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5088
+      }
+    },
+    {
+      "video": "back/capture_20261203_144501.mp4",
+      "initialized_pids": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_frames": 1181,
+      "records": 4724,
+      "missing_initialized_target_frames": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "nonfinite_dy": [],
+      "templates_npy_png_verified": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 4720
+      }
+    },
+    {
+      "video": "back/capture_20261203_144622.mp4",
+      "initialized_pids": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_frames": 1335,
+      "records": 5340,
+      "missing_initialized_target_frames": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "nonfinite_dy": [],
+      "templates_npy_png_verified": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5336
+      }
+    },
+    {
+      "video": "back/capture_20261203_144745.mp4",
+      "initialized_pids": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_frames": 1272,
+      "records": 5088,
+      "missing_initialized_target_frames": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "nonfinite_dy": [],
+      "templates_npy_png_verified": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5084
+      }
+    },
+    {
+      "video": "back/capture_20261203_144904.mp4",
+      "initialized_pids": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_frames": 1303,
+      "records": 5212,
+      "missing_initialized_target_frames": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "nonfinite_dy": [],
+      "templates_npy_png_verified": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5208
+      }
+    },
+    {
+      "video": "back/capture_20261203_145224.mp4",
+      "initialized_pids": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_frames": 1276,
+      "records": 5104,
+      "missing_initialized_target_frames": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "nonfinite_dy": [
+        {
+          "frame_id": 0,
+          "pid": "M4",
+          "source": "bootstrap_degraded"
+        }
+      ],
+      "templates_npy_png_verified": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_counts": {
+        "baseline_initial": 4,
+        "bootstrap_degraded": 1,
+        "ecc_fixed": 4988,
+        "ecc_ncc": 111
+      }
+    },
+    {
+      "video": "back/capture_20261203_145443.mp4",
+      "initialized_pids": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_frames": 1266,
+      "records": 5064,
+      "missing_initialized_target_frames": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "nonfinite_dy": [],
+      "templates_npy_png_verified": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5060
+      }
+    },
+    {
+      "video": "back/capture_20261203_145559.mp4",
+      "initialized_pids": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_frames": 1288,
+      "records": 5152,
+      "missing_initialized_target_frames": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "nonfinite_dy": [],
+      "templates_npy_png_verified": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5148
+      }
+    },
+    {
+      "video": "back2/capture_20261203_152504.mp4",
+      "initialized_pids": [
+        "M1",
+        "M2"
+      ],
+      "source_frames": 1306,
+      "records": 2612,
+      "missing_initialized_target_frames": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "nonfinite_dy": [],
+      "templates_npy_png_verified": [
+        "M1",
+        "M2"
+      ],
+      "source_counts": {
+        "baseline_initial": 2,
+        "ecc_fixed": 2610
+      }
+    },
+    {
+      "video": "back2/capture_20261203_152625.mp4",
+      "initialized_pids": [
+        "M1",
+        "M2"
+      ],
+      "source_frames": 1307,
+      "records": 2614,
+      "missing_initialized_target_frames": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "nonfinite_dy": [],
+      "templates_npy_png_verified": [
+        "M1",
+        "M2"
+      ],
+      "source_counts": {
+        "baseline_initial": 2,
+        "ecc_fixed": 2612
+      }
+    },
+    {
+      "video": "back2/capture_20261203_152746.mp4",
+      "initialized_pids": [
+        "M1",
+        "M2"
+      ],
+      "source_frames": 1310,
+      "records": 2620,
+      "missing_initialized_target_frames": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "nonfinite_dy": [],
+      "templates_npy_png_verified": [
+        "M1",
+        "M2"
+      ],
+      "source_counts": {
+        "baseline_initial": 2,
+        "ecc_fixed": 2618
+      }
+    },
+    {
+      "video": "back2/capture_20261203_152858.mp4",
+      "initialized_pids": [
+        "M1",
+        "M2"
+      ],
+      "source_frames": 1287,
+      "records": 2574,
+      "missing_initialized_target_frames": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "nonfinite_dy": [],
+      "templates_npy_png_verified": [
+        "M1",
+        "M2"
+      ],
+      "source_counts": {
+        "baseline_initial": 2,
+        "ecc_fixed": 2572
+      }
+    },
+    {
+      "video": "back2/capture_20261203_153009.mp4",
+      "initialized_pids": [
+        "M1",
+        "M2"
+      ],
+      "source_frames": 1298,
+      "records": 2596,
+      "missing_initialized_target_frames": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "nonfinite_dy": [],
+      "templates_npy_png_verified": [
+        "M1",
+        "M2"
+      ],
+      "source_counts": {
+        "baseline_initial": 2,
+        "ecc_fixed": 2594
+      }
+    },
+    {
+      "video": "front/capture_20261203_142155.mp4",
+      "initialized_pids": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_frames": 1151,
+      "records": 4604,
+      "missing_initialized_target_frames": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "nonfinite_dy": [],
+      "templates_npy_png_verified": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 4600
+      }
+    },
+    {
+      "video": "front/capture_20261203_142322.mp4",
+      "initialized_pids": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_frames": 1370,
+      "records": 5480,
+      "missing_initialized_target_frames": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "nonfinite_dy": [],
+      "templates_npy_png_verified": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5476
+      }
+    },
+    {
+      "video": "front/capture_20261203_142505.mp4",
+      "initialized_pids": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_frames": 1054,
+      "records": 4216,
+      "missing_initialized_target_frames": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "nonfinite_dy": [],
+      "templates_npy_png_verified": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 4212
+      }
+    },
+    {
+      "video": "front/capture_20261203_142722.mp4",
+      "initialized_pids": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_frames": 1378,
+      "records": 5512,
+      "missing_initialized_target_frames": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "nonfinite_dy": [],
+      "templates_npy_png_verified": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5508
+      }
+    },
+    {
+      "video": "front/capture_20261203_142902.mp4",
+      "initialized_pids": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_frames": 1350,
+      "records": 5400,
+      "missing_initialized_target_frames": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "nonfinite_dy": [],
+      "templates_npy_png_verified": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5396
+      }
+    },
+    {
+      "video": "front/capture_20261203_143033.mp4",
+      "initialized_pids": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_frames": 1306,
+      "records": 5224,
+      "missing_initialized_target_frames": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "nonfinite_dy": [],
+      "templates_npy_png_verified": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5220
+      }
+    },
+    {
+      "video": "front/capture_20261203_143206.mp4",
+      "initialized_pids": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_frames": 1311,
+      "records": 5244,
+      "missing_initialized_target_frames": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "nonfinite_dy": [],
+      "templates_npy_png_verified": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5240
+      }
+    },
+    {
+      "video": "front/capture_20261203_143332.mp4",
+      "initialized_pids": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_frames": 1357,
+      "records": 5428,
+      "missing_initialized_target_frames": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "nonfinite_dy": [],
+      "templates_npy_png_verified": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5424
+      }
+    },
+    {
+      "video": "front/capture_20261203_143458.mp4",
+      "initialized_pids": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_frames": 1291,
+      "records": 5164,
+      "missing_initialized_target_frames": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "nonfinite_dy": [],
+      "templates_npy_png_verified": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5160
+      }
+    },
+    {
+      "video": "front/capture_20261203_143627.mp4",
+      "initialized_pids": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_frames": 1286,
+      "records": 5144,
+      "missing_initialized_target_frames": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "nonfinite_dy": [],
+      "templates_npy_png_verified": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5140
+      }
+    },
+    {
+      "video": "front2/capture_20261203_151241.mp4",
+      "initialized_pids": [
+        "M1",
+        "M2"
+      ],
+      "source_frames": 1384,
+      "records": 2768,
+      "missing_initialized_target_frames": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "nonfinite_dy": [],
+      "templates_npy_png_verified": [
+        "M1",
+        "M2"
+      ],
+      "source_counts": {
+        "baseline_initial": 2,
+        "ecc_fixed": 2766
+      }
+    },
+    {
+      "video": "front2/capture_20261203_151418.mp4",
+      "initialized_pids": [
+        "M1",
+        "M2"
+      ],
+      "source_frames": 1304,
+      "records": 2608,
+      "missing_initialized_target_frames": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "nonfinite_dy": [],
+      "templates_npy_png_verified": [
+        "M1",
+        "M2"
+      ],
+      "source_counts": {
+        "baseline_initial": 2,
+        "ecc_fixed": 2606
+      }
+    },
+    {
+      "video": "front2/capture_20261203_151548.mp4",
+      "initialized_pids": [
+        "M1",
+        "M2"
+      ],
+      "source_frames": 1450,
+      "records": 2900,
+      "missing_initialized_target_frames": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "nonfinite_dy": [],
+      "templates_npy_png_verified": [
+        "M1",
+        "M2"
+      ],
+      "source_counts": {
+        "baseline_initial": 2,
+        "ecc_fixed": 2898
+      }
+    },
+    {
+      "video": "front2/capture_20261203_151745.mp4",
+      "initialized_pids": [
+        "M1",
+        "M2"
+      ],
+      "source_frames": 1283,
+      "records": 2566,
+      "missing_initialized_target_frames": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "nonfinite_dy": [],
+      "templates_npy_png_verified": [
+        "M1",
+        "M2"
+      ],
+      "source_counts": {
+        "baseline_initial": 2,
+        "ecc_fixed": 2564
+      }
+    },
+    {
+      "video": "front2/capture_20261203_151909.mp4",
+      "initialized_pids": [
+        "M1",
+        "M2"
+      ],
+      "source_frames": 1269,
+      "records": 2538,
+      "missing_initialized_target_frames": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "nonfinite_dy": [],
+      "templates_npy_png_verified": [
+        "M1",
+        "M2"
+      ],
+      "source_counts": {
+        "baseline_initial": 2,
+        "ecc_fixed": 2536
+      }
+    }
+  ],
+  "missing_initialized_target_frames": 0,
+  "nonfinite_dy_count": 1,
+  "note": "按init_state已初始化目标核查，不假定每段四目标；无人工标注，不能证明图像中不存在未检目标。旧summary固定四目标计数只作原始记录，本报告为修正后的完整性口径。"
+}

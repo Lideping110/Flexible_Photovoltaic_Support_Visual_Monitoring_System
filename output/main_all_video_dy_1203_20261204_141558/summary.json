@@ -1,0 +1,568 @@
+{
+  "status": "COMPLETED_WITH_DATA_WARNINGS",
+  "finished_at": "2026-12-04T15:09:25.745180+08:00",
+  "real_main_runs": 30,
+  "source_frames": 38809,
+  "displacement_rows": 128840,
+  "source_counts": {
+    "baseline_initial": 100,
+    "ecc_fixed": 128628,
+    "bootstrap_degraded": 1,
+    "ecc_ncc": 111
+  },
+  "quality_counts": {
+    "reliable": 128839,
+    "degraded": 1
+  },
+  "protected_unchanged": true,
+  "image": "all_videos_dy_overview.png",
+  "image_size": [
+    3750,
+    13050
+  ],
+  "videos": [
+    {
+      "video": "back/capture_20261203_144000.mp4",
+      "folder": "back/capture_20261203_144000",
+      "source_frames": 1289,
+      "fps": 20.0,
+      "displacement_rows": 5156,
+      "missing_count": 0,
+      "extra_count": 0,
+      "nonfinite_count": 0,
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5152
+      },
+      "quality_counts": {
+        "reliable": 5156
+      },
+      "passed": true
+    },
+    {
+      "video": "back/capture_20261203_144149.mp4",
+      "folder": "back/capture_20261203_144149",
+      "source_frames": 1274,
+      "fps": 20.0,
+      "displacement_rows": 5096,
+      "missing_count": 0,
+      "extra_count": 0,
+      "nonfinite_count": 0,
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5092
+      },
+      "quality_counts": {
+        "reliable": 5096
+      },
+      "passed": true
+    },
+    {
+      "video": "back/capture_20261203_144316.mp4",
+      "folder": "back/capture_20261203_144316",
+      "source_frames": 1273,
+      "fps": 20.0,
+      "displacement_rows": 5092,
+      "missing_count": 0,
+      "extra_count": 0,
+      "nonfinite_count": 0,
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5088
+      },
+      "quality_counts": {
+        "reliable": 5092
+      },
+      "passed": true
+    },
+    {
+      "video": "back/capture_20261203_144501.mp4",
+      "folder": "back/capture_20261203_144501",
+      "source_frames": 1181,
+      "fps": 20.0,
+      "displacement_rows": 4724,
+      "missing_count": 0,
+      "extra_count": 0,
+      "nonfinite_count": 0,
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 4720
+      },
+      "quality_counts": {
+        "reliable": 4724
+      },
+      "passed": true
+    },
+    {
+      "video": "back/capture_20261203_144622.mp4",
+      "folder": "back/capture_20261203_144622",
+      "source_frames": 1335,
+      "fps": 20.0,
+      "displacement_rows": 5340,
+      "missing_count": 0,
+      "extra_count": 0,
+      "nonfinite_count": 0,
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5336
+      },
+      "quality_counts": {
+        "reliable": 5340
+      },
+      "passed": true
+    },
+    {
+      "video": "back/capture_20261203_144745.mp4",
+      "folder": "back/capture_20261203_144745",
+      "source_frames": 1272,
+      "fps": 20.0,
+      "displacement_rows": 5088,
+      "missing_count": 0,
+      "extra_count": 0,
+      "nonfinite_count": 0,
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5084
+      },
+      "quality_counts": {
+        "reliable": 5088
+      },
+      "passed": true
+    },
+    {
+      "video": "back/capture_20261203_144904.mp4",
+      "folder": "back/capture_20261203_144904",
+      "source_frames": 1303,
+      "fps": 20.0,
+      "displacement_rows": 5212,
+      "missing_count": 0,
+      "extra_count": 0,
+      "nonfinite_count": 0,
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5208
+      },
+      "quality_counts": {
+        "reliable": 5212
+      },
+      "passed": true
+    },
+    {
+      "video": "back/capture_20261203_145224.mp4",
+      "folder": "back/capture_20261203_145224",
+      "source_frames": 1276,
+      "fps": 20.0,
+      "displacement_rows": 5104,
+      "missing_count": 0,
+      "extra_count": 0,
+      "nonfinite_count": 1,
+      "source_counts": {
+        "baseline_initial": 4,
+        "bootstrap_degraded": 1,
+        "ecc_fixed": 4988,
+        "ecc_ncc": 111
+      },
+      "quality_counts": {
+        "reliable": 5103,
+        "degraded": 1
+      },
+      "passed": false
+    },
+    {
+      "video": "back/capture_20261203_145443.mp4",
+      "folder": "back/capture_20261203_145443",
+      "source_frames": 1266,
+      "fps": 20.0,
+      "displacement_rows": 5064,
+      "missing_count": 0,
+      "extra_count": 0,
+      "nonfinite_count": 0,
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5060
+      },
+      "quality_counts": {
+        "reliable": 5064
+      },
+      "passed": true
+    },
+    {
+      "video": "back/capture_20261203_145559.mp4",
+      "folder": "back/capture_20261203_145559",
+      "source_frames": 1288,
+      "fps": 20.0,
+      "displacement_rows": 5152,
+      "missing_count": 0,
+      "extra_count": 0,
+      "nonfinite_count": 0,
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5148
+      },
+      "quality_counts": {
+        "reliable": 5152
+      },
+      "passed": true
+    },
+    {
+      "video": "back2/capture_20261203_152504.mp4",
+      "folder": "back2/capture_20261203_152504",
+      "source_frames": 1306,
+      "fps": 20.0,
+      "displacement_rows": 2612,
+      "missing_count": 2612,
+      "extra_count": 0,
+      "nonfinite_count": 0,
+      "source_counts": {
+        "baseline_initial": 2,
+        "ecc_fixed": 2610
+      },
+      "quality_counts": {
+        "reliable": 2612
+      },
+      "passed": false
+    },
+    {
+      "video": "back2/capture_20261203_152625.mp4",
+      "folder": "back2/capture_20261203_152625",
+      "source_frames": 1307,
+      "fps": 20.0,
+      "displacement_rows": 2614,
+      "missing_count": 2614,
+      "extra_count": 0,
+      "nonfinite_count": 0,
+      "source_counts": {
+        "baseline_initial": 2,
+        "ecc_fixed": 2612
+      },
+      "quality_counts": {
+        "reliable": 2614
+      },
+      "passed": false
+    },
+    {
+      "video": "back2/capture_20261203_152746.mp4",
+      "folder": "back2/capture_20261203_152746",
+      "source_frames": 1310,
+      "fps": 20.0,
+      "displacement_rows": 2620,
+      "missing_count": 2620,
+      "extra_count": 0,
+      "nonfinite_count": 0,
+      "source_counts": {
+        "baseline_initial": 2,
+        "ecc_fixed": 2618
+      },
+      "quality_counts": {
+        "reliable": 2620
+      },
+      "passed": false
+    },
+    {
+      "video": "back2/capture_20261203_152858.mp4",
+      "folder": "back2/capture_20261203_152858",
+      "source_frames": 1287,
+      "fps": 20.0,
+      "displacement_rows": 2574,
+      "missing_count": 2574,
+      "extra_count": 0,
+      "nonfinite_count": 0,
+      "source_counts": {
+        "baseline_initial": 2,
+        "ecc_fixed": 2572
+      },
+      "quality_counts": {
+        "reliable": 2574
+      },
+      "passed": false
+    },
+    {
+      "video": "back2/capture_20261203_153009.mp4",
+      "folder": "back2/capture_20261203_153009",
+      "source_frames": 1298,
+      "fps": 20.0,
+      "displacement_rows": 2596,
+      "missing_count": 2596,
+      "extra_count": 0,
+      "nonfinite_count": 0,
+      "source_counts": {
+        "baseline_initial": 2,
+        "ecc_fixed": 2594
+      },
+      "quality_counts": {
+        "reliable": 2596
+      },
+      "passed": false
+    },
+    {
+      "video": "front/capture_20261203_142155.mp4",
+      "folder": "front/capture_20261203_142155",
+      "source_frames": 1151,
+      "fps": 20.0,
+      "displacement_rows": 4604,
+      "missing_count": 0,
+      "extra_count": 0,
+      "nonfinite_count": 0,
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 4600
+      },
+      "quality_counts": {
+        "reliable": 4604
+      },
+      "passed": true
+    },
+    {
+      "video": "front/capture_20261203_142322.mp4",
+      "folder": "front/capture_20261203_142322",
+      "source_frames": 1370,
+      "fps": 20.0,
+      "displacement_rows": 5480,
+      "missing_count": 0,
+      "extra_count": 0,
+      "nonfinite_count": 0,
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5476
+      },
+      "quality_counts": {
+        "reliable": 5480
+      },
+      "passed": true
+    },
+    {
+      "video": "front/capture_20261203_142505.mp4",
+      "folder": "front/capture_20261203_142505",
+      "source_frames": 1054,
+      "fps": 20.0,
+      "displacement_rows": 4216,
+      "missing_count": 0,
+      "extra_count": 0,
+      "nonfinite_count": 0,
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 4212
+      },
+      "quality_counts": {
+        "reliable": 4216
+      },
+      "passed": true
+    },
+    {
+      "video": "front/capture_20261203_142722.mp4",
+      "folder": "front/capture_20261203_142722",
+      "source_frames": 1378,
+      "fps": 20.0,
+      "displacement_rows": 5512,
+      "missing_count": 0,
+      "extra_count": 0,
+      "nonfinite_count": 0,
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5508
+      },
+      "quality_counts": {
+        "reliable": 5512
+      },
+      "passed": true
+    },
+    {
+      "video": "front/capture_20261203_142902.mp4",
+      "folder": "front/capture_20261203_142902",
+      "source_frames": 1350,
+      "fps": 20.0,
+      "displacement_rows": 5400,
+      "missing_count": 0,
+      "extra_count": 0,
+      "nonfinite_count": 0,
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5396
+      },
+      "quality_counts": {
+        "reliable": 5400
+      },
+      "passed": true
+    },
+    {
+      "video": "front/capture_20261203_143033.mp4",
+      "folder": "front/capture_20261203_143033",
+      "source_frames": 1306,
+      "fps": 20.0,
+      "displacement_rows": 5224,
+      "missing_count": 0,
+      "extra_count": 0,
+      "nonfinite_count": 0,
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5220
+      },
+      "quality_counts": {
+        "reliable": 5224
+      },
+      "passed": true
+    },
+    {
+      "video": "front/capture_20261203_143206.mp4",
+      "folder": "front/capture_20261203_143206",
+      "source_frames": 1311,
+      "fps": 20.0,
+      "displacement_rows": 5244,
+      "missing_count": 0,
+      "extra_count": 0,
+      "nonfinite_count": 0,
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5240
+      },
+      "quality_counts": {
+        "reliable": 5244
+      },
+      "passed": true
+    },
+    {
+      "video": "front/capture_20261203_143332.mp4",
+      "folder": "front/capture_20261203_143332",
+      "source_frames": 1357,
+      "fps": 20.0,
+      "displacement_rows": 5428,
+      "missing_count": 0,
+      "extra_count": 0,
+      "nonfinite_count": 0,
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5424
+      },
+      "quality_counts": {
+        "reliable": 5428
+      },
+      "passed": true
+    },
+    {
+      "video": "front/capture_20261203_143458.mp4",
+      "folder": "front/capture_20261203_143458",
+      "source_frames": 1291,
+      "fps": 20.0,
+      "displacement_rows": 5164,
+      "missing_count": 0,
+      "extra_count": 0,
+      "nonfinite_count": 0,
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5160
+      },
+      "quality_counts": {
+        "reliable": 5164
+      },
+      "passed": true
+    },
+    {
+      "video": "front/capture_20261203_143627.mp4",
+      "folder": "front/capture_20261203_143627",
+      "source_frames": 1286,
+      "fps": 20.0,
+      "displacement_rows": 5144,
+      "missing_count": 0,
+      "extra_count": 0,
+      "nonfinite_count": 0,
+      "source_counts": {
+        "baseline_initial": 4,
+        "ecc_fixed": 5140
+      },
+      "quality_counts": {
+        "reliable": 5144
+      },
+      "passed": true
+    },
+    {
+      "video": "front2/capture_20261203_151241.mp4",
+      "folder": "front2/capture_20261203_151241",
+      "source_frames": 1384,
+      "fps": 20.0,
+      "displacement_rows": 2768,
+      "missing_count": 2768,
+      "extra_count": 0,
+      "nonfinite_count": 0,
+      "source_counts": {
+        "baseline_initial": 2,
+        "ecc_fixed": 2766
+      },
+      "quality_counts": {
+        "reliable": 2768
+      },
+      "passed": false
+    },
+    {
+      "video": "front2/capture_20261203_151418.mp4",
+      "folder": "front2/capture_20261203_151418",
+      "source_frames": 1304,
+      "fps": 20.0,
+      "displacement_rows": 2608,
+      "missing_count": 2608,
+      "extra_count": 0,
+      "nonfinite_count": 0,
+      "source_counts": {
+        "baseline_initial": 2,
+        "ecc_fixed": 2606
+      },
+      "quality_counts": {
+        "reliable": 2608
+      },
+      "passed": false
+    },
+    {
+      "video": "front2/capture_20261203_151548.mp4",
+      "folder": "front2/capture_20261203_151548",
+      "source_frames": 1450,
+      "fps": 20.0,
+      "displacement_rows": 2900,
+      "missing_count": 2900,
+      "extra_count": 0,
+      "nonfinite_count": 0,
+      "source_counts": {
+        "baseline_initial": 2,
+        "ecc_fixed": 2898
+      },
+      "quality_counts": {
+        "reliable": 2900
+      },
+      "passed": false
+    },
+    {
+      "video": "front2/capture_20261203_151745.mp4",
+      "folder": "front2/capture_20261203_151745",
+      "source_frames": 1283,
+      "fps": 20.0,
+      "displacement_rows": 2566,
+      "missing_count": 2566,
+      "extra_count": 0,
+      "nonfinite_count": 0,
+      "source_counts": {
+        "baseline_initial": 2,
+        "ecc_fixed": 2564
+      },
+      "quality_counts": {
+        "reliable": 2566
+      },
+      "passed": false
+    },
+    {
+      "video": "front2/capture_20261203_151909.mp4",
+      "folder": "front2/capture_20261203_151909",
+      "source_frames": 1269,
+      "fps": 20.0,
+      "displacement_rows": 2538,
+      "missing_count": 2538,
+      "extra_count": 0,
+      "nonfinite_count": 0,
+      "source_counts": {
+        "baseline_initial": 2,
+        "ecc_fixed": 2536
+      },
+      "quality_counts": {
+        "reliable": 2538
+      },
+      "passed": false
+    }
+  ]
+}

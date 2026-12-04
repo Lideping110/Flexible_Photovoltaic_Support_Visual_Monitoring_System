@@ -1,0 +1,21 @@
+{
+  "video": "back/capture_20261203_145559.mp4",
+  "folder": "back/capture_20261203_145559",
+  "source_frames": 1288,
+  "fps": 20.0,
+  "displacement_rows": 5152,
+  "missing_count": 0,
+  "extra_count": 0,
+  "nonfinite_count": 0,
+  "source_counts": {
+    "baseline_initial": 4,
+    "ecc_fixed": 5148
+  },
+  "quality_counts": {
+    "reliable": 5152
+  },
+  "passed": true,
+  "missing": [],
+  "extra": [],
+  "nonfinite": []
+}

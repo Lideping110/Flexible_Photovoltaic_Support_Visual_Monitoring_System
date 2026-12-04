@@ -1,0 +1,29 @@
+{
+  "video": "back/capture_20261203_145224.mp4",
+  "folder": "back/capture_20261203_145224",
+  "source_frames": 1276,
+  "fps": 20.0,
+  "displacement_rows": 5104,
+  "missing_count": 0,
+  "extra_count": 0,
+  "nonfinite_count": 1,
+  "source_counts": {
+    "baseline_initial": 4,
+    "bootstrap_degraded": 1,
+    "ecc_fixed": 4988,
+    "ecc_ncc": 111
+  },
+  "quality_counts": {
+    "reliable": 5103,
+    "degraded": 1
+  },
+  "passed": false,
+  "missing": [],
+  "extra": [],
+  "nonfinite": [
+    [
+      0,
+      "M4"
+    ]
+  ]
+}
