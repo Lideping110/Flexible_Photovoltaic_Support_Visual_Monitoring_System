@@ -131,11 +131,19 @@ def window_amplitude_mm(y_mm, *, detrend=True, highpass_hz=0.3,
 
 def _spectrum(t, y, p, noise_floor):
     """预处理器 + Welch + 峰提取。返回 (f, power, x, f1_raw, f1, ratio, med, rms)。"""
-    fs = 1.0 / float(np.median(np.diff(np.asarray(t, dtype=float))))
+    fs = float(p.get("_source_fs") or (1.0 / float(np.median(np.diff(np.asarray(t, dtype=float))))))
     lo = max(0.0, float(p["f_lo"]))
     hi = min(float(p["f_hi"]), fs / 2.0 - 1e-6)
     nperseg = int(float(p["nperseg_s"]) * fs)
-    x, n_spike = fg.preprocess_window(np.asarray(y, dtype=float), fs, p)
+    # Small gaps use a regular source-time grid; missing-frame quality is still
+    # assessed on ORIGINAL frame ids by _drop_gate, never on interpolated samples.
+    t = np.asarray(t, dtype=float)
+    size = int(round((t[-1] - t[0]) * fs)) + 1
+    if size > max(10000, 2 * len(t)):
+        return None  # Never interpolate across an outage or allocate an unbounded grid.
+    grid = np.arange(size) / fs + t[0]
+    y = np.interp(grid, t, np.asarray(y, dtype=float))
+    x, n_spike = fg.preprocess_window(y, fs, p)
     rms = float(np.sqrt(np.mean(x * x)))
     wr = fg.welch_psd(x, fs, nperseg)
     if wr is None:
@@ -174,8 +182,16 @@ def evaluate_window(t, y_px, y_mm, snr_min, *, cfg=None, meta=None,
     if n < 4:
         result["reason"] = "样本不足"
         return result
+    timing_basis = "input_timestamps"
+    if meta and meta.get("frame_id") and meta.get("source_fps"):
+        ids = np.asarray(meta["frame_id"], dtype=float)
+        rate = float(meta["source_fps"])
+        if len(ids) == len(t) and np.isfinite(rate) and rate > 0 and np.all(np.diff(ids) > 0):
+            t = t[0] + (ids - ids[0]) / rate
+            timing_basis = "source_frame_clock_cfr_assumed"
+    result["time_basis"] = timing_basis
     dt = float(np.median(np.diff(t)))
-    if dt <= 0:
+    if dt <= 0 or not np.all(np.diff(t) > 0):
         result["reason"] = "时间戳异常"
         return result
     result["dt"] = dt
@@ -184,7 +200,17 @@ def evaluate_window(t, y_px, y_mm, snr_min, *, cfg=None, meta=None,
 
     if cfg is None:
         # ---- legacy：完全沿用旧 _segment_spectrum（保证无标定时零行为变化）----
-        z = y_mm - y_mm.mean()
+        size = int(round((t[-1] - t[0]) / dt)) + 1
+        if size > max(10000, 2 * len(t)):
+            result["reason"] = "采样间断过大"
+            return result
+        grid = np.arange(size) * dt + t[0]
+        regular_y = np.interp(grid, t, y_mm)
+        z = regular_y - regular_y.mean()
+        if np.max(np.abs(z)) < 1e-12:
+            result["reason"] = "无交流振动能量"
+            return result
+        n = len(z)
         spec = np.abs(np.fft.rfft(z)) ** 2
         freqs = np.fft.rfftfreq(n, d=dt)
         if len(spec) < 3:
@@ -208,7 +234,11 @@ def evaluate_window(t, y_px, y_mm, snr_min, *, cfg=None, meta=None,
         return result
 
     # ---- 标定模式：px 域六门 ----
+    ref_window = float((cfg.get("fingerprint") or {}).get("window_s") or window_s or 30)
+    result["calibration_window_match"] = window_s is None or abs(float(window_s)-ref_window) < 1e-6
     p = dict(cfg["params"])
+    if timing_basis == "source_frame_clock_cfr_assumed":
+        p["_source_fs"] = rate
     min_n = int(min_samples if min_samples is not None else p.get("min_samples", 32))
     need = (float(min_span_s) if min_span_s is not None
             else float(p.get("min_span_s", 10.0)))

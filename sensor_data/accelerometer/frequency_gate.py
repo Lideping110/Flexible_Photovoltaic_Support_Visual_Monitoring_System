@@ -31,6 +31,11 @@ from typing import Any
 
 import numpy as np
 
+_PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+if _PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, _PROJECT_ROOT)
+from utils.cable_force import load_force_config, frequency_force_kN
+
 # ---------------------------------------------------------------- 默认参数
 DEFAULTS: dict[str, Any] = {
     "axis": "",                 # 空 = 自动选含「加速度Z」的列
@@ -53,8 +58,8 @@ DEFAULTS: dict[str, Any] = {
     "peak_min_ratio": 3.0,      # 各阶峰相对谱中位数的最小倍数
     "min_samples": 32,          # 少于该样本数的窗不参与判定
     "min_span_s": 10.0,         # 窗实际跨度不足则跳过
-    "L_m": 33.3,                # 索跨长（绝对索力用，需现场标定）
-    "mu_kg_m": 1.0,             # 线密度 kg/m（绝对索力用，需现场标定）
+    "L_m": 16.81379,                # 索跨长（绝对索力用，需现场标定）
+    "mu_kg_m": 16.09,             # 线密度 kg/m（绝对索力用，需现场标定）
     "f1_ref_hz": 1.979,         # 基准一阶频率（相对索力指数用）
     # ---- AZV 吸收增强（2026-11-13）----
     "despike": True,            # 去尖峰：滚动中值 + MAD 稳健 σ
@@ -181,6 +186,10 @@ def merge_params(raw: dict | None) -> dict[str, Any]:
         except Exception as exc:
             p["_calib"] = {"error": f"标定加载失败：{exc}",
                            "warnings": [str(exc)], "runtime_warnings": []}
+    # Physical parameters do not belong to old noise calibration defaults.
+    # Shared cable_force.yaml wins over old calibration L/mu; explicit UI wins last.
+    physical = load_force_config()
+    p.update({"L_m": physical["L_m"], "mu_kg_m": physical["mu_kg_m"]})
     if not raw:
         return p
     for k, v in raw.items():
@@ -735,11 +744,30 @@ def analyze_window(seg: int, t: np.ndarray, y: np.ndarray, fs: float,
 
     if rec["valid"] and f1:
         rec["cable_force_idx"] = round(100.0 * (f1 / p["f1_ref_hz"]) ** 2, 2)
-        rec["cable_force_n"] = round(4.0 * p["L_m"] ** 2 * p["mu_kg_m"] * f1 ** 2, 1)
+        rec["cable_force_kN"] = frequency_force_kN(f1, p["L_m"], p["mu_kg_m"])
+        rec["cable_force_n"] = round(rec["cable_force_kN"] * 1000.0, 1)
+        rec["force_source"] = "frequency_model"
+        rec["mode_verified"] = False
+        rec["force_model_estimate"] = True
     return rec
 
 
 # ---------------------------------------------------------------- 总入口
+def _apply_force_hold(windows):
+    """No static displacement from accelerometers: retain frequency or assumed initial force."""
+    initial = load_force_config()["initial_force_kN"]
+    current = {"cable_force_kN": initial, "cable_force_n": initial * 1000,
+               "force_source": "initial_assumed", "mode_verified": False, "t1": 0.0}
+    for w in windows:
+        if w.get("valid") and w.get("cable_force_kN") is not None:
+            current = dict(w.get("cable_current") or {}, cable_force_kN=w["cable_force_kN"],
+                           cable_force_n=w["cable_force_n"], force_source="frequency_model",
+                           mode_verified=False, t1=w.get("t1", 0))
+        w["cable_current"] = dict(current)
+        w["force_held"] = not bool(w.get("valid"))
+        w["force_age_s"] = max(0.0, float(w.get("t1", 0)) - float(current["t1"]))
+
+
 def analyze_text(text: str, filename: str, params: dict | None,
                  cache: dict | None = None) -> dict[str, Any]:
     p = merge_params(params)
@@ -816,10 +844,13 @@ def analyze_text(text: str, filename: str, params: dict | None,
             valid_count += 1
             last_valid = {"idx": w["idx"], "t1": w["t1"], "f1_hz": w["f1_hz"],
                           "cable_force_idx": w["cable_force_idx"],
-                          "cable_force_n": w["cable_force_n"]}
+                          "cable_force_n": w["cable_force_n"],
+                          "cable_force_kN": w["cable_force_kN"],
+                          "force_source": "frequency_model", "mode_verified": False}
         w["state"] = "VALID" if w["valid"] else "INVALID"
         w["cable_current"] = dict(last_valid) if last_valid else None
 
+    _apply_force_hold(windows)
     # 「当前」必须是最后一个已评估的窗，不能是被跳过的尾部短窗
     last = next((w for w in reversed(windows) if not w["skipped"]), None)
     age_s = None
@@ -904,10 +935,13 @@ def analyze_range_series(t: np.ndarray, y: np.ndarray, fs: float,
             valid_count += 1
             last_valid = {"idx": w["idx"], "t1": w["t1"], "f1_hz": w["f1_hz"],
                           "cable_force_idx": w["cable_force_idx"],
-                          "cable_force_n": w["cable_force_n"]}
+                          "cable_force_n": w["cable_force_n"],
+                          "cable_force_kN": w["cable_force_kN"],
+                          "force_source": "frequency_model", "mode_verified": False}
         w["state"] = "VALID" if w["valid"] else "INVALID"
         w["cable_current"] = dict(last_valid) if last_valid else None
 
+    _apply_force_hold(windows)
     evaluated = sum(1 for w in windows if not w["skipped"])
     status = ("VALID" if windows and windows[-1]["state"] == "VALID"
               else "STALE" if last_valid else "NO_VALID")

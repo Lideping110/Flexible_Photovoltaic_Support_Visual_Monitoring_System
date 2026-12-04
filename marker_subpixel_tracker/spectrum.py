@@ -67,7 +67,7 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
                           placeholder_cable_force=100.0,
                           realtime_cam_ids=None, clip_q=None,
                           output_dir="output", file_sources=None,
-                          gate_config=None):
+                          gate_config=None, force_config_path="cable_force.yaml"):
     """主频分析进程入口。gate_config=load_gate_config() 返回值；None 走 legacy。"""
     tag = "spectrum"
     window = float(window_s)
@@ -81,13 +81,16 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
     # (cam_id, pid) -> {"samples": [dict], "last_seg": int}
     # sample dict: t, dx_mm, dy_mm, dx_px, dy_px, frame_id, raw_track_id, continuous
     buffers = {}
+    from utils.cable_force import ForceEstimator, load_force_config
+    force_params = load_force_config(force_config_path)
+    force_states = {}
     _gate_mode = "calibrated" if gate_config else "legacy"
     log(tag, f"启动，窗口 {window}s, SNR>={snr_min}, 最少 {min_samples} 样本"
              f", 最小跨度 {span_need:g}s, 门控={_gate_mode}"
              f"(标定={gate_config.get('path') if gate_config else '无，走 legacy'})"
              f", 振幅报警阈值={amp_threshold:g}mm")
     if gate_config:
-        for w in check_fingerprint(gate_config, 1.0 / max(
+        for w in check_fingerprint(gate_config, max(
                 float(gate_config.get("fingerprint", {}).get("rate_hz") or 25.0), 1.0)):
             log(tag, f"[标定告警] {w}")
 
@@ -101,6 +104,9 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
         if not samples:
             return
         cam_id, pid = key
+        rate = float(samples[0].get("source_fps") or 0)
+        actual_span = samples[-1]["t"] - samples[0]["t"] + (1/rate if rate else 0)
+        complete_window = actual_span >= window - 1e-6
         # 真实振动幅值（mm）：窗内去趋势/慢漂后的峰峰值一半。
         # 不能用 max(|cum_*|)：cum_* 相对整段 session 首帧且不重置，跟踪中心
         # 的静态偏移会永久留在数值里（实测 M4 稳定 30mm），导致每窗必报。
@@ -118,6 +124,7 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
         # 主频取 SNR 更高的轴（legacy）或第一个通过四门的轴（calibrated）。
         best = {"axis": None, "f1": None, "snr": -1.0}
         best_gates = None
+        physical = {}
         # 原始频谱文件保留两个方向；Dashboard 展示层固定选择 dy（上下振动）。
         for axis, k_mm, k_px in (("dx", "dx_mm", "dx_px"), ("dy", "dy_mm", "dy_px")):
             ts = [s["t"] for s in samples]
@@ -135,7 +142,10 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
                 continue
             meta = {"frame_id": [s.get("frame_id") for s in samples],
                     "raw_track_id": [s.get("raw_track_id") for s in samples],
-                    "continuous": [s.get("continuous") for s in samples]}
+                    "continuous": [s.get("continuous") for s in samples],
+                    "source_fps": samples[0].get("source_fps")}
+            if gate_config:
+                gate_config["params"]["window_s"] = window
             r = _segment_spectrum(ts, ys_px, snr_min, cfg=gate_config, meta=meta,
                                   window_s=window, min_samples=min_samples,
                                   min_span_s=span_need)
@@ -164,6 +174,15 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
                 data["max_amp_mm"] = round(
                     window_amplitude_mm(ys_mm,
                                         fs=1.0 / _dt if _dt > 0 else None), 3)
+            if axis == "dy":
+                state = force_states.setdefault(key, ForceEstimator(force_params))
+                physical = state.update(f1, samples, result_t1,
+                                        allow_static=(not allow_partial or complete_window))
+                data.update(physical)
+                data["time_basis"] = samples[0].get("time_basis", "input_timestamps")
+                data["window_s"] = window
+                data["calibration_window_match"] = bool(not gate_config or
+                    abs(float(gate_config.get("fingerprint", {}).get("window_s", window)) - window) < 1e-6)
             put_blocking(result_q, {
                 "branch": "marker", "kind": "spectrum", "cam_id": cam_id,
                 "ts": result_t1,  # 尾段记录实际终点，而非虚构的整窗终点
@@ -176,8 +195,14 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
         # 振幅为真实量；挠度/索力物理模型未定，保留占位值并显式标注。
         # 三个阈值沿用振幅约定（>0 启用，<=0 关闭）。任一条件触发即在该窗口
         # 留存报警数据（事件 + 振动分析 + 视频片段），片段在窗口内共享。
-        defl_alarm = deflection_threshold > 0 and placeholder_deflection >= deflection_threshold
-        cable_alarm = cable_force_threshold > 0 and placeholder_cable_force >= cable_force_threshold
+        state = force_states.get(key)
+        physical = physical if state is not None else {}
+        deflection = physical.get("deflection_mm")
+        defl_alarm = (deflection_threshold > 0 and deflection is not None
+                      and deflection >= deflection_threshold)
+        # Legacy relative-index alarm thresholds cannot be reinterpreted as kN.
+        # output/sanity remain commented out as requested; no force alarm here.
+        cable_alarm = False
         any_alarm = amp_alarm or defl_alarm or cable_alarm
         if any_alarm:
             # 振动报警事件：全局事件日志（events.jsonl）承载"报警"语义；
@@ -203,11 +228,8 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
                 "amplitude_basis": "window_detrended_peak_to_peak_half",
                 "cum_offset_mm": round(cum_offset_mm, 3),
                 "amplitude_threshold_mm": amp_threshold,
-                "deflection_mm": placeholder_deflection,
-                "deflection_placeholder": True,
+                **physical,
                 "deflection_threshold_mm": deflection_threshold,
-                "cable_force_idx": placeholder_cable_force,
-                "cable_force_placeholder": True,
                 "cable_force_threshold_idx": cable_force_threshold,
                 "source": source,
                 "clip": clip_url,
@@ -273,7 +295,7 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
                     parts.append(f"窗内振幅 {amp:.2f}mm(阈{amp_threshold:.2f})"
                                  f"，累计偏移 {cum_offset_mm:.2f}mm")
                 if defl_alarm:
-                    parts.append(f"挠度 {placeholder_deflection:.2f}mm占位"
+                    parts.append(f"相对下沉 {deflection:.2f}mm"
                                  f"(阈{deflection_threshold:.2f})")
                 if cable_alarm:
                     parts.append(f"索力 {placeholder_cable_force:.2f}占位"

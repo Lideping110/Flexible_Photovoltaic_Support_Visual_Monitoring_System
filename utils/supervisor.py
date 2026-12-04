@@ -385,6 +385,7 @@ def run(config_path: str, refresh_init: bool = False) -> int:
                 "output_dir": str(runtime["output_dir"]),
                 "file_sources": file_marker_sources,
                 "gate_config": gate_cfg,
+                "force_config_path": cfg.get("marker", {}).get("cable_force_config", "cable_force.yaml"),
             })
 
     log("supervisor", f"已启动 {len(procs)} 个进程: "

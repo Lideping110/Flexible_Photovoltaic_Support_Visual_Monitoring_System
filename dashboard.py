@@ -659,7 +659,7 @@ def _marker_window(mdir: Path, t=None, window_s: float = 30.0,
                 "max_amp_mm": amp,             # 真实：窗口内最大垂向位移幅值
                 "f1_hz": sp["f1_hz"],          # 真实：窗口 FFT 主频（同主链路算法）
                 "snr": (round(sp["snr"], 1)
-                        if sp["snr"] != float("inf") else None),
+                        if sp["snr"] is not None and math.isfinite(sp["snr"]) else None),
                 "n_samples": len(win),
                 "span_s": round(span, 2),
                 "axis": "dy",
@@ -681,6 +681,27 @@ def _marker_window(mdir: Path, t=None, window_s: float = 30.0,
                 "cable_force_idx": _MARKER_PH["cable_force_idx"],
                 "placeholder": True, "reliable": False,
             }
+    # Stateful force estimates MUST come from production, never recomputed from
+    # only the displayed window (would reset held/sag history on every request).
+    physical_rows = load_spectrum_rows(mdir / "spectrum.jsonl")
+    for pid, values in analysis.items():
+        matches = [r for r in physical_rows if r.get("pid") == pid
+                   and r.get("axis") == "dy" and "cable_force_kN" in r
+                   and abs(float(r.get("t0", -1)) - t0) < 1e-5
+                   and float(r.get("t1", 1e30)) <= t1 + 0.1]
+        if matches:
+            row = matches[-1]
+            for key in ("deflection_mm", "signed_offset_mm", "cable_force_kN",
+                        "force_source", "force_reason", "force_held", "force_age_s",
+                        "mode_verified", "initial_sag_mm", "force_model_estimate",
+                        "calibration_window_match", "time_basis"):
+                values[key] = row.get(key)
+            values["placeholder"] = False
+            if row.get("calibration_window_match") is False:
+                values["gate_reason"] = (values.get("gate_reason", "") + "；窗口与标定不匹配，需重标")
+        else:
+            values.update(deflection_mm=None, cable_force_kN=None,
+                          force_source="pending_production", placeholder=False)
     fft_ready = bool(spectra)
     floor_s = round(need_s, 1)
     if not analysis:
@@ -713,12 +734,12 @@ def _marker_window(mdir: Path, t=None, window_s: float = 30.0,
 # 冒充挠度、用主频平方比 (f1/f1_ref)²×100 冒充索力"，数字看着像真的却无法解释。
 # 现改为直接显示配置里的占位值，不做任何计算；真实输出就绪后再接进来。
 # 由 apply_marker_placeholder(cfg) 在启动时按 config.marker.placeholder 覆盖。
-_MARKER_PH = {"enabled": True, "deflection_mm": 0.0, "cable_force_idx": 100.0}
+_MARKER_PH = {"enabled": False, "deflection_mm": None, "cable_force_idx": None}
 
 
 def apply_marker_placeholder(cfg):
     """按配置刷新挠度/索力占位值（dashboard 启动时调用一次）。"""
-    ph = ((cfg or {}).get("marker", {}) or {}).get("placeholder") or {}
+    ph = {}  # Old placeholder values must never reappear as real measurements.
     for k in ("enabled", "deflection_mm", "cable_force_idx"):
         if k in ph and ph[k] is not None:
             _MARKER_PH[k] = ph[k]
@@ -758,6 +779,15 @@ def _marker_analysis(spec_rows, recent, f1_ref):
             "cable_force_idx": _MARKER_PH["cable_force_idx"],
             "placeholder": True,
         }
+    from utils.cable_force import load_force_config
+    initial = load_force_config()
+    for pid, values in analysis.items():
+        best = latest_spec.get(pid) or {}
+        values.update(deflection_mm=0.0, cable_force_kN=initial["initial_force_kN"],
+                      force_source="initial_assumed", placeholder=False)
+        if "cable_force_kN" in best:
+            values.update({k: best.get(k) for k in ("deflection_mm", "cable_force_kN",
+                           "force_source", "force_age_s", "mode_verified")})
     return analysis
 
 
@@ -862,7 +892,13 @@ def _marker_init_analysis(mdir: Path, window_s: float = 30.0):
     """某测振相机的首窗分析，与实时分析使用同一 f1_ref 口径。"""
     spec_rows = load_spectrum_rows(mdir / "spectrum.jsonl")
     f1_ref = _marker_f1_ref(spec_rows)
-    return _build_init_analysis(mdir, spec_rows, f1_ref, window_s=window_s)
+    from utils.cable_force import load_force_config
+    params = load_force_config()
+    init = load_json(mdir / "init" / "init_state.json") or {}
+    return {item["pid"]: {"deflection_mm": 0.0,
+            "cable_force_kN": params["initial_force_kN"],
+            "force_source": "initial_assumed", "placeholder": False}
+            for item in init.get("targets", []) if item.get("pid")}
 
 
 def _fft_values(fft_cfg):
@@ -961,8 +997,7 @@ def _marker_camera_state(output_dir, cid, cam_info, fft_cfg):
             for pid, t in targets.items()
         },
         "analysis": win["analysis"],
-        "init_analysis": _build_init_analysis(mdir, spec_rows, f1_ref,
-                                               window_s=window_s),
+        "init_analysis": _marker_init_analysis(mdir, window_s=window_s),
         "analysis_updated": win["analysis_updated"],
         "series": series,
         "curve_t0": win.get("curve_t0"), "curve_t1": win.get("curve_t1"),
@@ -1768,8 +1803,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       <div class="viewpane" data-panel="marker" data-view="init">
         <div class="sec-bar"><label>选择相机：</label><select id="markerInitSel" class="camsel"></select></div>
         <div class="media-box"><img id="markerInitFrame" alt="初始帧可视化"></div>
-        <div class="sec-title">各目标初始挠度与索力（<span class="ph">占位值 · 模型未定，暂不计算</span>）</div>
-        <table id="markerInitTbl"><thead><tr><th>目标</th><th>初始挠度(mm)<span class="ph">占位</span></th><th>初始索力(相对)<span class="ph">占位</span></th></tr></thead><tbody></tbody></table>
+        <div class="sec-title">各目标初始挠度与索力（<span class="ph">初始索力为设定值；当前索力为模型估算</span>）</div>
+        <table id="markerInitTbl"><thead><tr><th>目标</th><th>初始相对下沉(mm)</th><th>初始索力(kN，设定)</th></tr></thead><tbody></tbody></table>
       </div>
       <!-- 实时分析界面：裸播录制/拉流 + 时移曲线 + 振动分析 -->
       <div class="viewpane" data-panel="marker" data-view="live" style="display:none">
@@ -1782,7 +1817,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         </div>
         <div class="sec-title">垂向频谱 dy（每__MARKER_WINDOW_S__s更新）</div>
         <div class="sec-title">上下振动分析（主频基于 dy · 每__MARKER_WINDOW_S__s更新 · <span id="anaTime"></span>）</div>
-        <table id="markerAnaTbl"><thead><tr><th>目标</th><th>最大振幅(mm)</th><th>上下振动主频率 dy (Hz)</th><th>挠度(mm)<span class="ph">占位</span></th><th>索力(相对)<span class="ph">占位</span></th></tr></thead><tbody></tbody></table>
+        <table id="markerAnaTbl"><thead><tr><th>目标</th><th>最大振幅(mm)</th><th>上下振动主频率 dy (Hz)</th><th>相对下沉(mm)</th><th>索力(kN，模型估算/振型待确认)</th></tr></thead><tbody></tbody></table>
       </div>
     </div>
   </div>
@@ -1978,7 +2013,7 @@ function renderMarkerInitView(){
       // 同上：占位值，不加真实口径后缀
       h+=`<tr><td><span style="display:inline-block;width:10px;height:3px;background:${c};vertical-align:middle;margin-right:5px"></span>${pid}</td>`+
         `<td class="ph">${fmt(v.deflection_mm,3)}</td>`+
-        `<td class="ph">${fmt(v.cable_force_idx,1)}</td></tr>`;
+        `<td class="ph">${fmt(v.cable_force_kN,2)} <small>${({frequency_model:'频率估算',sag_model:'下沉估算',held:'保持',initial_assumed:'初始设定',pending_production:'等待结算'})[v.force_source]||'未建立'}${v.force_age_s!=null?' / '+fmt(v.force_age_s,0)+'s':''}${v.calibration_window_match===false?' / 窗口需重标':''}</small></td></tr>`;
     }
     iit.innerHTML=h;
   }
@@ -2108,7 +2143,7 @@ function renderMarkerAna(ana, label, pids){
     // 挠度/索力为占位值（未计算），只显示数值，不再缀"(首帧=100)"这类真实口径说明
     at.innerHTML+=`<tr><td>${dot}${pid}</td><td>${fmt(v.max_amp_mm,3)}</td>
       <td>${fmt(v.f1_hz,4)}</td><td class="ph">${fmt(v.deflection_mm,3)}</td>
-      <td class="ph">${fmt(v.cable_force_idx,1)}</td></tr>`;
+      <td class="ph">${fmt(v.cable_force_kN,2)} <small>${({frequency_model:'频率估算',sag_model:'下沉估算',held:'保持',initial_assumed:'初始设定',pending_production:'等待结算'})[v.force_source]||'未建立'}${v.force_age_s!=null?' / '+fmt(v.force_age_s,0)+'s':''}${v.calibration_window_match===false?' / 窗口需重标':''}</small></td></tr>`;
   }
   const el=document.getElementById("anaTime");
   if(el) el.textContent = label||"—";
@@ -2567,7 +2602,7 @@ function showDetail(id){
     h+=`<div>主频</div><div>${a.frequency_hz!=null?fmt(a.frequency_hz,3)+" Hz":"—"}${a.frequency_axis?(" ("+a.frequency_axis+")"):""}</div>`;
     h+=`<div>位移幅值</div><div>${a.amplitude_mm!=null?fmt(a.amplitude_mm,3)+" mm":"—"}（阈值 ${a.amplitude_threshold_mm!=null?fmt(a.amplitude_threshold_mm,2):"?"} mm）</div>`;
     h+=`<div>挠度</div><div>${a.deflection_mm!=null?fmt(a.deflection_mm,2)+" mm":"—"}${a.deflection_placeholder?"（占位）":""}（阈值 ${a.deflection_threshold_mm!=null?fmt(a.deflection_threshold_mm,2):"?"} mm）</div>`;
-    h+=`<div>索力</div><div>${a.cable_force_idx!=null?fmt(a.cable_force_idx,2):"—"}${a.cable_force_placeholder?"（占位）":""}（阈值 ${a.cable_force_threshold_idx!=null?fmt(a.cable_force_threshold_idx,2):"?"}）</div>`;
+    h+=`<div>索力</div><div>${a.cable_force_kN!=null?fmt(a.cable_force_kN,2)+' kN（模型估算）':"—"}${a.cable_force_placeholder?"（占位）":""}（阈值 ${a.cable_force_threshold_idx!=null?fmt(a.cable_force_threshold_idx,2):"?"}）</div>`;
     h+=`<div>窗口</div><div>${a.t0!=null?fmt(a.t0,1):"?"} ~ ${a.t1!=null?fmt(a.t1,1):"?"} s（#${a.window!=null?a.window:"?"}）</div>`;
     h+='</div>';
   } else {

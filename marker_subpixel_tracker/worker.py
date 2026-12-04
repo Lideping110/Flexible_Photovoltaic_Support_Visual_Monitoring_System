@@ -264,6 +264,7 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                 and record.get("cx") is not None):
             record["dx_px"] = float(record["cx"] - previous["cx"])
             record["dy_px"] = float(record["cy"] - previous["cy"])
+        record.update({k: msg.get(k) for k in ("source_fps", "time_basis", "arrival_t")})
         record = _json_value(record)
         session.output_previous[pid] = record.copy()
         session.last_outputs[pid] = record.copy()

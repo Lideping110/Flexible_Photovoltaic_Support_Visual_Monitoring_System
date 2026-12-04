@@ -1,0 +1,122 @@
+{
+  "source": "D:\\Flexible_Photovoltaic_Support_Visual_Monitoring_System\\babiao\\1202\\04：50-06：50.mp4",
+  "frames": 600,
+  "fps": 20.0,
+  "runs": [
+    {
+      "index": 1,
+      "returncode": 0,
+      "files": {
+        "ecc_fixed.json": {
+          "sha256": "e43f1a531f40c7185ea79ba8f04eae44e09dd443ac1a93fdeb5b533c853ebfdf",
+          "mtime_ns": 1796374576684104000
+        },
+        "ecc_fixed_M1.npy": {
+          "sha256": "1c29b4bbd67f8f477bd3178cbc600d42e95d4f1fe379dbe5b71422e4e8722feb",
+          "mtime_ns": 1796374576551247200
+        },
+        "ecc_fixed_M1.png": {
+          "sha256": "6284a93e646bc1d2185456bf98501eb456fd049783fe12bc53729c44e3b7da0e",
+          "mtime_ns": 1796374576586589000
+        },
+        "ecc_fixed_M2.npy": {
+          "sha256": "7e11df1bbe9ea44b9ea3658a015039d7538910bba9ee489b640d080215ae543d",
+          "mtime_ns": 1796374576656880500
+        },
+        "ecc_fixed_M2.png": {
+          "sha256": "d582138535fa10329ff7c1d7314cc94327436d023c83c406bdd55a9880f51790",
+          "mtime_ns": 1796374576666883400
+        },
+        "ecc_fixed_M3.npy": {
+          "sha256": "437572aa0245f1abc6461c2e03117ef920e2b2b9a0b30e86f3652097b483c50f",
+          "mtime_ns": 1796374576613510700
+        },
+        "ecc_fixed_M3.png": {
+          "sha256": "2c9fa6376734d2f71579622a3b5f11d1b31e778b22d7f1a093b1ace56b3398fb",
+          "mtime_ns": 1796374576630495700
+        },
+        "ecc_fixed_M4.npy": {
+          "sha256": "50e4580fcd470a4f56c60406f77c5574b40d837f0169985b948dcc1603e192d3",
+          "mtime_ns": 1796374576473160100
+        },
+        "ecc_fixed_M4.png": {
+          "sha256": "972b5f20514f53ad8277bddaca0887a554a37a0002733c95557024d62181a358",
+          "mtime_ns": 1796374576494523900
+        },
+        "init_frame.jpg": {
+          "sha256": "9c31053986463069607457ac0263d6e2562308325cd871c9bfdadc746f097876",
+          "mtime_ns": 1796374597634873700
+        },
+        "init_state.json": {
+          "sha256": "25b7da1f389f16f5a29ad6b04e7f206bd7252b6328ed198b9992b9bb52204b3e",
+          "mtime_ns": 1796374597636384500
+        }
+      },
+      "rows": 2400,
+      "first_frame_sources": [
+        "baseline_initial",
+        "baseline_initial",
+        "baseline_initial",
+        "baseline_initial"
+      ]
+    },
+    {
+      "index": 2,
+      "returncode": 0,
+      "files": {
+        "ecc_fixed.json": {
+          "sha256": "e43f1a531f40c7185ea79ba8f04eae44e09dd443ac1a93fdeb5b533c853ebfdf",
+          "mtime_ns": 1796374576684104000
+        },
+        "ecc_fixed_M1.npy": {
+          "sha256": "1c29b4bbd67f8f477bd3178cbc600d42e95d4f1fe379dbe5b71422e4e8722feb",
+          "mtime_ns": 1796374576551247200
+        },
+        "ecc_fixed_M1.png": {
+          "sha256": "6284a93e646bc1d2185456bf98501eb456fd049783fe12bc53729c44e3b7da0e",
+          "mtime_ns": 1796374576586589000
+        },
+        "ecc_fixed_M2.npy": {
+          "sha256": "7e11df1bbe9ea44b9ea3658a015039d7538910bba9ee489b640d080215ae543d",
+          "mtime_ns": 1796374576656880500
+        },
+        "ecc_fixed_M2.png": {
+          "sha256": "d582138535fa10329ff7c1d7314cc94327436d023c83c406bdd55a9880f51790",
+          "mtime_ns": 1796374576666883400
+        },
+        "ecc_fixed_M3.npy": {
+          "sha256": "437572aa0245f1abc6461c2e03117ef920e2b2b9a0b30e86f3652097b483c50f",
+          "mtime_ns": 1796374576613510700
+        },
+        "ecc_fixed_M3.png": {
+          "sha256": "2c9fa6376734d2f71579622a3b5f11d1b31e778b22d7f1a093b1ace56b3398fb",
+          "mtime_ns": 1796374576630495700
+        },
+        "ecc_fixed_M4.npy": {
+          "sha256": "50e4580fcd470a4f56c60406f77c5574b40d837f0169985b948dcc1603e192d3",
+          "mtime_ns": 1796374576473160100
+        },
+        "ecc_fixed_M4.png": {
+          "sha256": "972b5f20514f53ad8277bddaca0887a554a37a0002733c95557024d62181a358",
+          "mtime_ns": 1796374576494523900
+        },
+        "init_frame.jpg": {
+          "sha256": "9c31053986463069607457ac0263d6e2562308325cd871c9bfdadc746f097876",
+          "mtime_ns": 1796374597634873700
+        },
+        "init_state.json": {
+          "sha256": "25b7da1f389f16f5a29ad6b04e7f206bd7252b6328ed198b9992b9bb52204b3e",
+          "mtime_ns": 1796374597636384500
+        }
+      },
+      "rows": 2400,
+      "first_frame_sources": [
+        "ecc_fixed",
+        "ecc_fixed",
+        "ecc_fixed",
+        "ecc_fixed"
+      ]
+    }
+  ],
+  "passed": true
+}

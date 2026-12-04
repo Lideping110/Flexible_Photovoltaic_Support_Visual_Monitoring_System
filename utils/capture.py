@@ -206,6 +206,8 @@ def _camera_loop(cam, out_q, result_q, stop_event, branch, sample_fps,
             "event": evt, "ts": now_ts(), "detail": detail,
         })
 
+    frame_counter = 0
+    source_offset = 0.0
     while not stop_event.is_set():
         cap = open_camera(url)
         if cap is None:
@@ -217,11 +219,21 @@ def _camera_loop(cam, out_q, result_q, stop_event, branch, sample_fps,
             stop_event.wait(reconnect_s)
             continue
 
-        src_fps = float(cap.get(cv2.CAP_PROP_FPS) or 0.0) or 25.0
+        reported_fps = float(cap.get(cv2.CAP_PROP_FPS) or 0.0)
+        configured_fps = float(cam.get("source_fps") or 0.0)
+        src_fps = configured_fps or reported_fps
+        if not np.isfinite(src_fps) or src_fps <= 0:
+            if branch == "marker":
+                cap.release()
+                _event("camera_open_failed", "缺少可信源帧率：请配置 cameras[].source_fps；禁止猜25Hz用于索力")
+                out_q.put(SENTINEL)
+                return
+            src_fps = 25.0
         _event("camera_connected")
         log(tag, f"{cam_id} 摄像头已连接（realtime={realtime}, 源FPS≈{src_fps:.1f}）: {url}")
 
-        frame_id = 0
+        frame_id = frame_counter
+        connection_first_id = frame_id
         sample_period = (1.0 / max(1e-6, float(sample_fps))
                          if sample_fps is not None else None)
         next_sample_t = 0.0
@@ -244,7 +256,7 @@ def _camera_loop(cam, out_q, result_q, stop_event, branch, sample_fps,
                     return
                 continue
 
-            source_t = frame_id / src_fps if src_fps > 0 else 0.0
+            source_t = source_offset + (frame_id - connection_first_id) / src_fps
             if (sample_fps is not None and source_t + 1e-9 < next_sample_t):
                 frame_id += 1
                 continue  # 抽帧：只 grab 不 retrieve
@@ -252,11 +264,17 @@ def _camera_loop(cam, out_q, result_q, stop_event, branch, sample_fps,
             ok, frame = cap.retrieve()
             if not ok or frame is None:
                 fail_count += 1
+                frame_id += 1  # grab consumed a source frame; retain its missing identity
                 continue
             fail_count = 0
 
-            ts = (time.perf_counter() - started) if realtime else source_t
+            arrival_t = time.perf_counter() - started
+            # CFR source clock, NOT receive/decode scheduling intervals. PTS remains
+            # preferable for VFR streams or unknown upstream loss.
+            ts = source_t if branch == "marker" else (arrival_t if realtime else source_t)
             msg = {"cam_id": cam_id, "frame_id": frame_id, "ts": ts,
+                   "source_fps": src_fps, "arrival_t": arrival_t,
+                   "time_basis": "source_frame_clock_cfr_assumed",
                    "frame": und(frame)}
             # 实时流滚动缓冲：把同源 ts 的帧推入缓冲，供振动报警切窗复用
             if rolling is not None:
@@ -277,6 +295,14 @@ def _camera_loop(cam, out_q, result_q, stop_event, branch, sample_fps,
             if frame_id % 100 == 0:
                 log(tag, f"{cam_id} 已取流 {frame_id} 帧（realtime={realtime}）")
 
+        frame_counter = frame_id
+        # Keep time and frame ids monotonic across reconnect; leave an explicit
+        # large gap so spectrum windows cannot bridge the disconnected interval.
+        elapsed = time.perf_counter() - started
+        decoded_s = (frame_id - connection_first_id) / src_fps
+        gap_frames = max(1, int(round((max(0.0, elapsed - decoded_s) + reconnect_s) * src_fps)))
+        frame_counter += gap_frames
+        source_offset += (frame_id - connection_first_id + gap_frames) / src_fps
         cap.release()
         if realtime and not stop_event.is_set():
             stop_event.wait(reconnect_s)  # 断线重连循环

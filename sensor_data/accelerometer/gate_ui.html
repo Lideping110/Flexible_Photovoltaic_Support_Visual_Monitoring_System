@@ -187,6 +187,9 @@ function makeAnalyzer(side, info){
       <details class="params">
         <summary>高级参数（标定已自动填充，一般无需改动）</summary>
         <fieldset><legend>分窗与采样</legend>
+          <div class="row"><label>索跨长 L (m)</label><input type="number" id="${pfx}_L_m" step="any" min="0.001"></div>
+          <div class="row"><label>单索有效线密度 (kg/m)</label><input type="number" id="${pfx}_mu_kg_m" step="any" min="0.001"></div>
+          <div class="meta">修改窗口需匹配标定档；索力是模型估算，振型尚未认证。无频率时不能用加速度反算静态下沉。</div>
           <div class="row"><label>窗长 window_s <span class="hint">s</span></label><input type="number" id="${pfx}_window_s" step="1"></div>
           <div class="row"><label>采样率 fs <span class="hint">0=自动</span></label><input type="number" id="${pfx}_fs" step="any"></div>
           <div class="row"><label>单位换算 <span class="hint">0=自动</span></label><input type="number" id="${pfx}_unit_scale" step="any"></div>
@@ -260,7 +263,7 @@ function makeAnalyzer(side, info){
           <button class="btn" id="${pfx}_rRun" disabled>提取区间主频</button>
           <button class="btn ghost" id="${pfx}_rClear" disabled>清除框选</button>
         </div>
-        <div class="msg" id="${pfx}_rMsg">在时程曲线上按住并拖拽选择区间，松开后点「提取区间主频」。区间内仍按 30s 分窗，四门口径与全段一致。</div>
+        <div class="msg" id="${pfx}_rMsg">在时程曲线上按住并拖拽选择区间，松开后点「提取区间主频」。区间内仍按所设 window_s 分窗，四门口径与全段一致。</div>
         <div class="cards" style="margin-top:8px">
           <div class="kpi"><div class="k">区间时长</div><div class="v" id="${pfx}_rSpan">—</div><div class="s" id="${pfx}_rSamples">—</div></div>
           <div class="kpi"><div class="k">VALID 窗</div><div class="v" id="${pfx}_rValid">—</div><div class="s" id="${pfx}_rWindows">—</div></div>
@@ -281,7 +284,7 @@ function makeAnalyzer(side, info){
         <div class="wrap"><table id="${pfx}_tbl"><thead><tr>
           <th>窗</th><th>区间 s</th><th>n</th><th>RMS</th><th>G0阈</th><th>G0</th>
           <th>峰/底</th><th>G1</th><th>子窗主频 Hz</th><th>CV%</th><th>G2</th>
-          <th>f1 Hz</th><th>k/T</th><th>G3</th><th>判定</th><th>多轴</th>
+          <th>f1 Hz</th><th>索力 kN（模型/振型待确认）</th><th>k/T</th><th>G3</th><th>判定</th><th>多轴</th>
         </tr></thead><tbody></tbody></table></div></div>
       <div class="card"><h3>当前窗显著峰 <small id="${pfx}_peakTitle">—</small></h3>
         <div class="peaks" id="${pfx}_peaks"><span class="meta">尚未分析</span></div>
@@ -308,6 +311,7 @@ function makeAnalyzer(side, info){
 
   function fillForm(d){
     const pct = v => (v*100).toFixed(3).replace(/\.?0+$/,"");
+    $("L_m").value=d.L_m; $("mu_kg_m").value=d.mu_kg_m;
     $("window_s").value=d.window_s; $("fs").value=d.fs; $("unit_scale").value=d.unit_scale;
     $("detrend").checked=!!d.detrend; $("min_samples").value=d.min_samples; $("min_span_s").value=d.min_span_s;
     $("noise_floor_mg").value=d.noise_floor_mg; $("g0_rms_factor").value=d.g0_rms_factor;
@@ -327,6 +331,7 @@ function makeAnalyzer(side, info){
 
   function collect(){
     return {
+      L_m:num("L_m"), mu_kg_m:num("mu_kg_m"),
       window_s:num("window_s"), fs:num("fs"), unit_scale:num("unit_scale"),
       detrend:$("detrend").checked, min_samples:num("min_samples"), min_span_s:num("min_span_s"),
       noise_floor_mg:num("noise_floor_mg"), g0_rms_factor:num("g0_rms_factor"),
@@ -629,6 +634,7 @@ function makeAnalyzer(side, info){
         tr.appendChild(cell(w.cv==null?"—":(w.cv*100).toFixed(1)));
         tr.appendChild(cell(tag(w.g2)));
         tr.appendChild(cell(w.f1_hz==null?"—":w.f1_hz.toFixed(3)));
+        tr.appendChild(cell(w.cable_current?.cable_force_kN!=null?w.cable_current.cable_force_kN.toFixed(3)+(w.valid?'':'（保持）'):(w.cable_force_kN==null?'—':w.cable_force_kN.toFixed(3))));
         tr.appendChild(cell(w.g3_threshold_hz.toFixed(3)));
         tr.appendChild(cell(tag(w.g3)));
         tr.appendChild(cell('<span class="tag '+(w.valid?"valid":"invalid")+'">'+w.state+'</span>'));
@@ -677,7 +683,7 @@ function makeAnalyzer(side, info){
     $("rTitle").textContent="未框选";
     $("rRun").disabled=true; $("rClear").disabled=true;
     $("rMsg").className="msg";
-    $("rMsg").textContent="在时程曲线上按住并拖拽选择区间，松开后点「提取区间主频」。区间内仍按 30s 分窗，四门口径与全段一致。";
+    $("rMsg").textContent="在时程曲线上按住并拖拽选择区间，松开后点「提取区间主频」。区间内仍按所设 window_s 分窗，四门口径与全段一致。";
     ["rSpan","rValid","rF1","rState"].forEach(k=>$(k).textContent="—");
     ["rSamples","rWindows","rF1Sub","rStateSub"].forEach(k=>$(k).textContent="—");
     $("rTbl").querySelector("tbody").innerHTML="";
@@ -895,7 +901,7 @@ function makeAnalyzer(side, info){
     $("rTitle").textContent="未框选";
     $("rRun").disabled=true; $("rClear").disabled=true;
     $("rMsg").className="msg";
-    $("rMsg").textContent="在时程曲线上按住并拖拽选择区间，松开后点「提取区间主频」。区间内仍按 30s 分窗，四门口径与全段一致。";
+    $("rMsg").textContent="在时程曲线上按住并拖拽选择区间，松开后点「提取区间主频」。区间内仍按所设 window_s 分窗，四门口径与全段一致。";
     ["rSpan","rValid","rF1","rState"].forEach(k=>$(k).textContent="—");
     ["rSamples","rWindows","rF1Sub","rStateSub"].forEach(k=>$(k).textContent="—");
     $("rTbl").querySelector("tbody").innerHTML="";
