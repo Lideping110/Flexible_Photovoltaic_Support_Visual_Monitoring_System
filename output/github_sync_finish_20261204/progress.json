@@ -1,0 +1,19 @@
+{
+  "base": "9c11ce38f340b9373e77e237aade2c1f3a9b244a",
+  "files": 837,
+  "deletes": 271,
+  "batches": 1,
+  "items": [
+    {
+      "index": 1,
+      "commit": "85c69e2ebc7670c40673d683706c50674f2d224e",
+      "files": 837,
+      "pushed": true
+    }
+  ],
+  "done": true,
+  "remote_tip": "85c69e2ebc7670c40673d683706c50674f2d224e",
+  "local_tip": "85c69e2ebc7670c40673d683706c50674f2d224e",
+  "deletes_synced": 258,
+  "files_unchanged": true
+}
