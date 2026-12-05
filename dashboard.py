@@ -702,6 +702,10 @@ def _marker_window(mdir: Path, t=None, window_s: float = 30.0,
         else:
             values.update(deflection_mm=None, cable_force_kN=None,
                           force_source="pending_production", placeholder=False)
+    for row in physical_rows:
+        if (row.get("axis") == "joint" and abs(float(row.get("t0", -1))-t0) < 1e-5
+                and float(row.get("t1", 1e30)) <= t1+0.1):
+            analysis[row["pid"]] = dict(row)
     fft_ready = bool(spectra)
     floor_s = round(need_s, 1)
     if not analysis:
@@ -783,11 +787,14 @@ def _marker_analysis(spec_rows, recent, f1_ref):
     initial = load_force_config()
     for pid, values in analysis.items():
         best = latest_spec.get(pid) or {}
-        values.update(deflection_mm=0.0, cable_force_kN=initial["initial_force_kN"],
+        values.update(deflection_mm=0.0, cable_force_kN=(None if initial["paired_spans"] else initial["initial_force_kN"]),
                       force_source="initial_assumed", placeholder=False)
         if "cable_force_kN" in best:
             values.update({k: best.get(k) for k in ("deflection_mm", "cable_force_kN",
                            "force_source", "force_age_s", "mode_verified")})
+    for row in spec_rows:
+        if row.get("axis") == "joint":
+            analysis[row["pid"]] = dict(row)
     return analysis
 
 
@@ -895,6 +902,12 @@ def _marker_init_analysis(mdir: Path, window_s: float = 30.0):
     from utils.cable_force import load_force_config
     params = load_force_config()
     init = load_json(mdir / "init" / "init_state.json") or {}
+    if params["paired_spans"]:
+        return {s["id"]: {"deflection_mm": 0.0,
+                "cable_force_kN": params["paired_model"]["initial_force_kN"],
+                "parameters_status": "pending_confirmation",
+                "force_source": "initial_assumed", "placeholder": False}
+                for s in params["paired_spans"]}
     return {item["pid"]: {"deflection_mm": 0.0,
             "cable_force_kN": params["initial_force_kN"],
             "force_source": "initial_assumed", "placeholder": False}
@@ -1817,7 +1830,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         </div>
         <div class="sec-title">垂向频谱 dy（每__MARKER_WINDOW_S__s更新）</div>
         <div class="sec-title">上下振动分析（主频基于 dy · 每__MARKER_WINDOW_S__s更新 · <span id="anaTime"></span>）</div>
-        <table id="markerAnaTbl"><thead><tr><th>目标</th><th>最大振幅(mm)</th><th>上下振动主频率 dy (Hz)</th><th>相对下沉(mm)</th><th>索力(kN，模型估算/振型待确认)</th></tr></thead><tbody></tbody></table>
+        <table id="markerAnaTbl"><thead><tr><th>目标</th><th>最大振幅(mm)</th><th>上下振动主频率 dy (Hz)</th><th>相对下沉(mm)</th><th>跨级整体等效索力(kN，模型估算；120/25待确认)</th></tr></thead><tbody></tbody></table>
       </div>
     </div>
   </div>
@@ -2013,7 +2026,7 @@ function renderMarkerInitView(){
       // 同上：占位值，不加真实口径后缀
       h+=`<tr><td><span style="display:inline-block;width:10px;height:3px;background:${c};vertical-align:middle;margin-right:5px"></span>${pid}</td>`+
         `<td class="ph">${fmt(v.deflection_mm,3)}</td>`+
-        `<td class="ph">${fmt(v.cable_force_kN,2)} <small>${({frequency_model:'频率估算',sag_model:'下沉估算',held:'保持',initial_assumed:'初始设定',pending_production:'等待结算'})[v.force_source]||'未建立'}${v.force_age_s!=null?' / '+fmt(v.force_age_s,0)+'s':''}${v.calibration_window_match===false?' / 窗口需重标':''}</small></td></tr>`;
+        `<td class="ph">${fmt(v.cable_force_kN,2)} <small>${({frequency_model:'频率估算',sag_model:'下沉估算',held:'保持',initial_assumed:'初始设定',pending_production:'等待结算'})[v.force_source]||'未建立'}${v.force_age_s!=null?' / '+fmt(v.force_age_s,0)+'s':''}${v.calibration_window_match===false?' / 窗口需重标':''}${v.parameters_status==='pending_confirmation'?' / 120kN、25mm待确认':''}${v.calibration_status==='pending_joint_calibration'?' / 联合门控待标定':''}${v.differential_offset_mm!=null?' / 低减高 '+fmt(v.differential_offset_mm,2)+'mm':''}${v.asymmetry_warning?' / 两侧不对称':''}</small></td></tr>`;
     }
     iit.innerHTML=h;
   }
@@ -2143,7 +2156,7 @@ function renderMarkerAna(ana, label, pids){
     // 挠度/索力为占位值（未计算），只显示数值，不再缀"(首帧=100)"这类真实口径说明
     at.innerHTML+=`<tr><td>${dot}${pid}</td><td>${fmt(v.max_amp_mm,3)}</td>
       <td>${fmt(v.f1_hz,4)}</td><td class="ph">${fmt(v.deflection_mm,3)}</td>
-      <td class="ph">${fmt(v.cable_force_kN,2)} <small>${({frequency_model:'频率估算',sag_model:'下沉估算',held:'保持',initial_assumed:'初始设定',pending_production:'等待结算'})[v.force_source]||'未建立'}${v.force_age_s!=null?' / '+fmt(v.force_age_s,0)+'s':''}${v.calibration_window_match===false?' / 窗口需重标':''}</small></td></tr>`;
+      <td class="ph">${fmt(v.cable_force_kN,2)} <small>${({frequency_model:'频率估算',sag_model:'下沉估算',held:'保持',initial_assumed:'初始设定',pending_production:'等待结算'})[v.force_source]||'未建立'}${v.force_age_s!=null?' / '+fmt(v.force_age_s,0)+'s':''}${v.calibration_window_match===false?' / 窗口需重标':''}${v.parameters_status==='pending_confirmation'?' / 120kN、25mm待确认':''}${v.calibration_status==='pending_joint_calibration'?' / 联合门控待标定':''}${v.differential_offset_mm!=null?' / 低减高 '+fmt(v.differential_offset_mm,2)+'mm':''}${v.asymmetry_warning?' / 两侧不对称':''}</small></td></tr>`;
   }
   const el=document.getElementById("anaTime");
   if(el) el.textContent = label||"—";

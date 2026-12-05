@@ -84,6 +84,36 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
     from utils.cable_force import ForceEstimator, load_force_config
     force_params = load_force_config(force_config_path)
     force_states = {}
+    from utils.cable_force import PairedForceEstimator
+    from .gate_core import evaluate_pair
+    pair_buffers, pair_states = {}, {}
+
+    def flush_pairs(cid, boundary_reached=False):
+        bucket = pair_buffers.pop(cid, None)
+        if not bucket:
+            return
+        seg, rows = bucket["seg"], bucket["rows"]
+        all_rows = [s for samples in rows.values() for s in samples]
+        observed_end = max((float(s["t"]) + 1 / float(s["source_fps"])
+                            if s.get("source_fps", 0) else float(s["t"])
+                            for s in all_rows), default=seg*window)
+        complete = boundary_reached or observed_end >= (seg+1)*window - 1e-6
+        result_t1 = (seg+1)*window if complete else observed_end
+        for span in force_params["paired_spans"]:
+            low, high = rows.get(span["low"], []), rows.get(span["high"], [])
+            joint = evaluate_pair(low, high, force_params["paired_model"], window,
+                                  complete=complete)
+            joint["complete_window"] = complete
+            state_key = (cid, span["id"])
+            if state_key not in pair_states:
+                pair_states[state_key] = PairedForceEstimator(force_params, span)
+            physical = pair_states[state_key].update(joint, result_t1)
+            data = dict(joint, **physical, pid=span["id"], span_id=span["id"],
+                        low_pid=span["low"], high_pid=span["high"], axis="joint",
+                        t0=seg*window, t1=result_t1, window_s=window,
+                        time_basis="source_frame_clock_cfr_assumed")
+            put_blocking(result_q, {"branch": "marker", "kind": "spectrum",
+                                   "cam_id": cid, "ts": data["t1"], "data": data})
     _gate_mode = "calibrated" if gate_config else "legacy"
     log(tag, f"启动，窗口 {window}s, SNR>={snr_min}, 最少 {min_samples} 样本"
              f", 最小跨度 {span_need:g}s, 门控={_gate_mode}"
@@ -174,7 +204,7 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
                 data["max_amp_mm"] = round(
                     window_amplitude_mm(ys_mm,
                                         fs=1.0 / _dt if _dt > 0 else None), 3)
-            if axis == "dy":
+            if axis == "dy" and not force_params["paired_spans"]:
                 state = force_states.setdefault(key, ForceEstimator(force_params))
                 physical = state.update(f1, samples, result_t1,
                                         allow_static=(not allow_partial or complete_window))
@@ -197,6 +227,18 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
         # 留存报警数据（事件 + 振动分析 + 视频片段），片段在窗口内共享。
         state = force_states.get(key)
         physical = physical if state is not None else {}
+        if force_params["paired_spans"]:
+            # Keep per-marker displacement alarms; only force moves to span level.
+            good = [float(s["dy_mm"]) for s in samples
+                    if s.get("measurement_valid") is True
+                    and s.get("continuous") is True and s.get("source") != "hold"
+                    and np.isfinite(s["dy_mm"])]
+            expected = max(len(samples), round(window*rate))
+            if ((not allow_partial or complete_window) and len(good) >= 32
+                    and len(good)/max(1, expected) >= force_params["min_valid_fraction"]):
+                physical = {"deflection_mm": max(0.0, float(np.mean(good))),
+                            "deflection_basis": "relative_to_persisted_initial_frame",
+                            "deflection_placeholder": False}
         deflection = physical.get("deflection_mm")
         defl_alarm = (deflection_threshold > 0 and deflection is not None
                       and deflection >= deflection_threshold)
@@ -323,6 +365,7 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
             if item.get("kind") == "camera_done":
                 # 单路文件 EOF 不必等待其他相机（尤其是永不结束的 RTSP）。
                 cid = item["cam_id"]
+                flush_pairs(cid)
                 for key in [key for key in buffers if key[0] == cid]:
                     _finalize(key, buffers[key]["last_seg"], allow_partial=True)
                     buffers.pop(key, None)
@@ -331,6 +374,17 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
                     "cam_id": cid, "ts": item.get("ts"),
                 })
                 continue
+            cid = item["cam_id"]
+            pair_seg = int(float(item["t"]) // window)
+            if cid in pair_buffers and pair_seg > pair_buffers[cid]["seg"]:
+                previous_seg = pair_buffers[cid]["seg"]
+                flush_pairs(cid, boundary_reached=True)
+                for missing_seg in range(previous_seg + 1, pair_seg):
+                    pair_buffers[cid] = {"seg": missing_seg, "rows": {}}
+                    flush_pairs(cid, boundary_reached=True)
+            bucket = pair_buffers.setdefault(cid, {"seg": pair_seg, "rows": {}})
+            if pair_seg == bucket["seg"]:
+                bucket["rows"].setdefault(item["pid"], []).append(dict(item))
             key = (item["cam_id"], item["pid"])
             buf = buffers.setdefault(key, {"samples": [], "last_seg": -1})
             seg = int(float(item["t"]) // window)
@@ -352,6 +406,8 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
                 "continuous": item.get("continuous"),
             })
     finally:
+        for cid in list(pair_buffers):
+            flush_pairs(cid)
         # 冲刷所有已结束窗口
         for key in list(buffers.keys()):
             buf = buffers[key]

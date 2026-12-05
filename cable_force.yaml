@@ -17,7 +17,7 @@
 #   误差传递：ΔT/T ≈ Δμ/μ + 2·ΔL/L + 2·Δf/f
 #
 #   注意：f₁ 必须是该索「一阶同向竖向弯曲」频率，不是功率谱峰值；
-#         双排索的反向（相对/扭转）模态频率高但基本不反映索力，禁止代入。
+#         反向/扭转模态也受结构刚度影响，但不可直接代入本版同向等效弦公式。
 # =============================================================================
 
 # 当前需提供的现场参数（先按理想弦模型准备，不代表主线已接入）：
@@ -35,10 +35,35 @@
 #             用于 calibration；没有标定时，理论估算不能当作经过认证的实测索力。
 #   当前不必优先填写：温度归算、E/A/EI 修正及 output/sanity 阈值。
 #                     若需启用相应扩展模型，再补充材料、截面和温度/约束数据。
-#   当前：已接入共享计算；L/μ为用户提供，60kN/25mm暂定；振型未认证。
-#   下沉法固定初始锚点：T=60*25/(25+相对下沉mm)，不代表静力平衡精确反算。
+#   当前：视频按S1/S2跨级联合计算，μ总=32.18kg/m，120kN/25mm待确认。
+#   下沉法为两侧固定初始锚点之和，不代表静力平衡精确反算；振型未认证。
+#   accelerometer保留单索16.09kg/m、60kN接口，不自动升级为双索联合模型。
 
-schema_version: "cable_force/v1"
+schema_version: "cable_force/v2"
+
+# 视频按跨联合计算；下列判据为试运行值，待联合通道现场标定。
+paired_spans:
+  - {id: S1, low: M1, high: M2, L_m: 16.81379}
+  - {id: S2, low: M3, high: M4, L_m: 16.81379}
+paired_model:
+  mu_total_kg_m: 32.18
+  initial_force_kN: 120.0  # 待确认：非实测张力
+  initial_sag_mm: 25.0    # 待确认：两侧均为暂定垂度
+  parameters_status: pending_confirmation
+  calibration_status: pending_joint_calibration
+  coherence_min: 0.8
+  phase_max_deg: 25.0
+  amplitude_ratio_max: 1.5
+  peak_ratio_min: 8.5
+  min_rms_mm: 0.2  # 暂定单侧振动RMS下限，必须现场重标
+  f_min_hz: 1.23
+  f_max_hz: 3.0
+  nperseg_s: 8.0
+  stability_cv_max: 0.08
+  min_valid_fraction: 0.95
+  max_gap_frames: 2
+  static_deadband_mm: 0.5
+  asymmetry_warning_mm: 2.0  # 暂定诊断阈值，不是安全限值
 
 # 总开关：false = 仅存档参数，不参与任何计算与告警
 enabled: true
@@ -89,13 +114,13 @@ structure:
   #   double_row_parallel          两排平行承重索，各排独立承担自己那排组件
   #   double_row_shared_purlin     两排索通过檩条共同托同一片组件（按支承反力分摊）
   #   bearing_plus_stabilizer      承重索 + 稳定索（上下弦），稳定索只受预张力
-  topology: double_row_parallel
+  topology: double_row_shared_purlin
 
   # μ 的分摊方式（必须与 topology 一致）：
   #   per_row                    每根索算自己那排的组件+檩条，不要除以索根数
   #   shared_by_reaction         两索共担，等间距时近似各 50%
   #   full_on_bearing            组件质量全部记在承重索，稳定索只算自重
-  load_sharing: per_row
+  load_sharing: shared_by_reaction  # 14.991kg/m组件质量已分摊到单索，禁止再除2
 
   cable_gap_B: null             # 索间距，m。两索共担同一片组件时必填；各排独立可空
   incline_deg: null             # 索倾角，deg（重力分量影响垂度，水平索填 0）
@@ -108,10 +133,10 @@ structure:
       type: interior            # interior 中跨 | end 端跨
       L: 16.81379                   # 计算长度，m（锚固点或立柱间距，例 21.9）
       note: null
-    # - id: S2
-    #   type: end
-    #   L: null
-    #   note: null
+    - id: S2
+      type: interior
+      L: 16.81379
+      note: "M3低侧/M4高侧；边界形式待现场核实"
 
 
 # -----------------------------------------------------------------------------

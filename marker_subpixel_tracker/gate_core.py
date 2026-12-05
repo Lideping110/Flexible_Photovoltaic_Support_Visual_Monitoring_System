@@ -334,6 +334,125 @@ def evaluate_window(t, y_px, y_mm, snr_min, *, cfg=None, meta=None,
     return result
 
 
+def evaluate_pair(low, high, params, window_s, *, complete=True):
+    """Joint Welch/CSD candidate verification. Thresholds are provisional, not calibrated."""
+    # NumPy-only Welch/CSD: identical segments/windows for auto and cross spectra.
+    def csd(x, y, fs, nperseg, noverlap=None, window=None):
+        nperseg = min(int(nperseg), len(x))
+        step = nperseg - (nperseg//2 if noverlap is None else noverlap)
+        taper = np.hanning(nperseg)
+        scale = fs * np.sum(taper*taper)
+        blocks = []
+        for start in range(0, len(x)-nperseg+1, step):
+            a, b = x[start:start+nperseg], y[start:start+nperseg]
+            ax = np.fft.rfft((a-np.mean(a))*taper)
+            bx = np.fft.rfft((b-np.mean(b))*taper)
+            blocks.append(np.conj(ax)*bx/scale)
+        power = np.mean(blocks, axis=0)
+        power[1:-1 if nperseg % 2 == 0 else None] *= 2
+        return np.fft.rfftfreq(nperseg, 1/fs), power
+    def welch(x, **kw):
+        f, power = csd(x, x, **kw)
+        return f, power.real
+    def find_peaks(x):
+        return np.where((x[1:-1] > x[:-2]) & (x[1:-1] >= x[2:]))[0]+1, {}
+    p = params
+    out = {"valid": False, "f1_hz": None, "static_valid": False,
+           "offsets_mm": None, "reason": "paired_samples_missing", "candidates": [],
+           "calibration_status": p["calibration_status"], "freq": [], "power": []}
+    if not low or not high:
+        return out
+    rates = [s.get("source_fps") for s in low + high]
+    if any(r is None or not np.isfinite(r) or r <= 0 for r in rates):
+        out["reason"] = "source_fps_missing"
+        return out
+    fs = float(rates[0])
+    if not np.allclose(rates, fs):
+        out["reason"] = "source_fps_mismatch"
+        return out
+    maps = []
+    for rows in (low, high):
+        if any(s.get("frame_id") is None for s in rows):
+            return out
+        mapping = {int(s["frame_id"]): s for s in rows}
+        raw = [s.get("raw_track_id") for s in rows]
+        if len(mapping) != len(rows) or any(v is None for v in raw) or len(set(raw)) != 1:
+            out["reason"] = "duplicate_frame_or_identity_change"
+            return out
+        maps.append(mapping)
+    def good(s):
+        return (s.get("measurement_valid") is True and s.get("continuous") is True
+                and s.get("source") != "hold" and s.get("dy_mm") is not None
+                and np.isfinite(s["dy_mm"]))
+    ids = sorted(i for i in maps[0].keys() & maps[1].keys()
+                 if good(maps[0][i]) and good(maps[1][i]))
+    expected = max(int(round(window_s * fs)),
+                   max(max(m) for m in maps)-min(min(m) for m in maps)+1)
+    fraction = len(ids)/max(1, expected)
+    out["paired_valid_fraction"] = fraction
+    if (not complete or len(ids) < 32 or fraction < p["min_valid_fraction"]
+            or np.max(np.diff(ids), initial=1) > p["max_gap_frames"]+1):
+        out["reason"] = "incomplete_window_or_pair_quality"
+        return out
+    values = [np.array([m[i]["dy_mm"] for i in ids], dtype=float) for m in maps]
+    out.update(static_valid=True, offsets_mm=[float(np.mean(v)) for v in values])
+    grid = np.arange(ids[0], ids[-1]+1)
+    # One common grid only; no independent interpolation or held-point admission.
+    x = [fg.preprocess_window(np.interp(grid, ids, v), fs,
+         {"detrend": True, "despike": False, "hp_cutoff": 0.3})[0] for v in values]
+    out["rms_mm"] = [float(np.sqrt(np.mean(v*v))) for v in x]
+    if min(out["rms_mm"]) < p["min_rms_mm"]:
+        out["reason"] = "below_provisional_amplitude_floor"
+        return out
+    nseg = min(int(p["nperseg_s"]*fs), len(grid)//2)
+    if nseg < 8:
+        return out
+    kw = dict(fs=fs, nperseg=nseg, noverlap=nseg//2, window="hann")
+    f, a = welch(x[0], **kw)
+    _, b = welch(x[1], **kw)
+    _, cross = csd(x[0], x[1], **kw)
+    _, avg = welch((x[0]+x[1])/2, **kw)
+    out["freq"], out["power"] = f.tolist(), avg.tolist()
+    band = (f >= p["f_min_hz"]) & (f <= min(p["f_max_hz"], fs/2))
+    noise_band = (f >= 0.3) & (f < fs*0.47)
+    floors = [max(float(np.median(v[noise_band])), 1e-20) for v in (a,b)]
+    peaks, _ = find_peaks(avg)
+    accepted = []
+    for i in peaks:
+        if not band[i]:
+            continue
+        coherence = float(np.clip(abs(cross[i])**2/max(a[i]*b[i], 1e-30),0,1))
+        phase = abs(float(np.angle(cross[i], deg=True)))
+        ratio = float(np.sqrt(max(a[i],b[i])/max(min(a[i],b[i]),1e-30)))
+        significant = min(a[i]/floors[0], b[i]/floors[1]) >= p["peak_ratio_min"]
+        stable = []
+        for part in np.array_split((x[0]+x[1])/2,4):
+            sf, sp = welch(part, fs=fs, nperseg=len(part))
+            sb = (sf >= f[i]*0.85) & (sf <= f[i]*1.15)
+            if sb.any():
+                j = np.where(sb)[0][np.argmax(sp[sb])]
+                if sp[j] > p["peak_ratio_min"]*max(float(np.median(sp)),1e-20):
+                    stable.append(float(fg.refine_logparabola(sf,sp,j)))
+        cv = float(np.std(stable)/np.mean(stable)) if len(stable)>=3 else None
+        refined = float(fg.refine_logparabola(f, avg, i))
+        ok = (p["f_min_hz"] <= refined <= min(p["f_max_hz"], fs/2)
+              and significant and coherence >= p["coherence_min"]
+              and phase <= p["phase_max_deg"] and ratio <= p["amplitude_ratio_max"]
+              and cv is not None and cv <= p["stability_cv_max"])
+        candidate = dict(f_hz=float(fg.refine_logparabola(f,avg,i)),
+                         coherence=coherence, phase_deg=phase, amplitude_ratio=ratio,
+                         stability_cv=cv, accepted=bool(ok))
+        out["candidates"].append(candidate)
+        if ok:
+            accepted.append(candidate)
+    # Multiple credible same-phase peaks are ambiguous, never label the largest as f1.
+    if len(accepted) == 1:
+        out.update(valid=True, f1_hz=accepted[0]["f_hz"], reason="joint_same_phase_candidate")
+    else:
+        out["reason"] = "ambiguous_joint_peaks" if accepted else "no_credible_same_phase_peak"
+    return out
+
+
 def _drop_gate(meta, t, dt):
     """丢帧率门：frame_id 缺失帧占比。视觉链路「检测成功才记录」，ts 间隔
     受推理/解码/落盘耗时抖动（实测 0.013~0.068s，中位 0.050s），不能沿用

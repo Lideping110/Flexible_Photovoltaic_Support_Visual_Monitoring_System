@@ -22,6 +22,8 @@ def load_force_config(path=None):
     runtime = doc.get("runtime_model") or {}
     p = {
         "enabled": bool(doc.get("enabled", False)),
+        "paired_spans": doc.get("paired_spans", []),
+        "paired_model": doc.get("paired_model", {}),
         "L_m": float(spans[0]["L"]),
         "mu_kg_m": float(doc["derived"]["mu_eff_kg_per_m"]),
         "initial_force_kN": float(runtime["initial_force_kN"]),
@@ -40,6 +42,30 @@ def load_force_config(path=None):
         raise ValueError("cable_force: invalid static quality limits")
     if p["movement_deadband_mm"] < 0:
         raise ValueError("cable_force: negative movement deadband")
+    if p["paired_spans"]:
+        joint = p["paired_model"]
+        for key in ("mu_total_kg_m", "initial_force_kN", "initial_sag_mm",
+                    "min_rms_mm", "peak_ratio_min", "f_min_hz", "f_max_hz",
+                    "nperseg_s", "stability_cv_max", "asymmetry_warning_mm"):
+            if not math.isfinite(float(joint[key])) or float(joint[key]) <= 0:
+                raise ValueError(f"paired_model: {key} must be positive and finite")
+        if not (0 < joint["coherence_min"] <= 1
+                and 0 < joint["min_valid_fraction"] <= 1
+                and 0 <= joint["phase_max_deg"] < 90
+                and joint["amplitude_ratio_max"] >= 1
+                and joint["static_deadband_mm"] >= 0
+                and joint["f_min_hz"] < joint["f_max_hz"]
+                and isinstance(joint["max_gap_frames"], int)
+                and joint["max_gap_frames"] >= 0):
+            raise ValueError("paired_model: invalid joint gate limits")
+        seen_ids, seen_markers = set(), set()
+        for span in p["paired_spans"]:
+            if (span["id"] in seen_ids or span["low"] == span["high"]
+                    or {span["low"], span["high"]} & seen_markers
+                    or not math.isfinite(float(span["L_m"])) or span["L_m"] <= 0):
+                raise ValueError("paired_spans: duplicate identity/marker or invalid length")
+            seen_ids.add(span["id"])
+            seen_markers.update((span["low"], span["high"]))
     return p
 
 
@@ -48,6 +74,65 @@ def frequency_force_kN(f1_hz, L_m, mu_kg_m):
     if not all(math.isfinite(v) and v > 0 for v in (f, L, mu)):
         raise ValueError("frequency, span and effective mass must be positive and finite")
     return 4.0 * mu * L * L * f * f / 1000.0
+
+
+class PairedForceEstimator:
+    """Per-span estimate; empirical sag is NOT a static tension inversion."""
+
+    def __init__(self, params, span):
+        self.p = dict(params["paired_model"])
+        self.span = span
+        self.enabled = params["enabled"]
+        self.force = float(self.p["initial_force_kN"])
+        self.previous = None
+        self.updated_at = None
+        self.origin = "initial_assumed"
+
+    def update(self, joint, t1):
+        p = self.p
+        offsets = joint.get("offsets_mm")
+        source, reason = "held", joint.get("reason", "unavailable")
+        previous_source = self.origin
+        if not self.enabled:
+            return {"cable_force_kN": None, "force_source": "disabled"}
+        if joint.get("valid"):
+            self.force = frequency_force_kN(joint["f1_hz"], self.span["L_m"], p["mu_total_kg_m"])
+            source, reason = "frequency_model", "joint_same_phase_model_not_certified"
+        elif offsets is not None and joint.get("static_valid"):
+            previous = self.previous if self.previous is not None else [0.0, 0.0]
+            if any(d - old > p["static_deadband_mm"] and d > 0
+                   for d, old in zip(offsets, previous)):
+                sag = p["initial_sag_mm"]
+                candidate = sum(p["initial_force_kN"] / 2 * sag / (sag + max(0.0, d))
+                                for d in offsets)
+                # A recovery must not restore force through the empirical fallback.
+                # First switch from frequency uses the original empirical anchor;
+                # its discontinuity is explicitly identified, not a measured drop.
+                self.force = min(self.force, candidate) if self.origin == "sag_model" else candidate
+                source, reason = "sag_model", "empirical_fixed_anchor_not_static_inversion"
+            else:
+                reason = "rising_or_unchanged_hold"
+        if offsets is not None and joint.get("static_valid"):
+            self.previous = list(offsets)
+        if source != "held":
+            self.updated_at, self.origin = float(t1), source
+        diff = offsets[0] - offsets[1] if offsets is not None else None
+        return {
+            "cable_force_kN": round(self.force, 6), "force_source": source,
+            "force_reason": reason, "force_origin_source": self.origin,
+            "force_held": source == "held", "force_updated_at": self.updated_at,
+            "force_age_s": None if self.updated_at is None else max(0.0, t1-self.updated_at),
+            "force_source_changed": source != "held" and source != previous_source,
+            "force_model_estimate": True, "mode_verified": False,
+            "parameters_status": p["parameters_status"],
+            "initial_force_kN": p["initial_force_kN"], "initial_sag_mm": p["initial_sag_mm"],
+            "low_offset_mm": None if offsets is None else offsets[0],
+            "high_offset_mm": None if offsets is None else offsets[1],
+            "differential_offset_mm": diff,
+            "asymmetry_warning": diff is not None and abs(diff) > p["asymmetry_warning_mm"],
+            "deflection_mm": None if offsets is None else sum(max(0, d) for d in offsets)/2,
+            "placeholder": False,
+        }
 
 
 class ForceEstimator:
