@@ -1750,12 +1750,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   /* 表格/标题等固定内容不被压缩 */
   .viewpane > .sec-bar, .viewpane > .sec-title, .viewpane > table,
   .viewpane > .charts { flex-shrink:0; }
-  .splitter { flex:0 0 8px; height:8px; margin:-2px 0 5px; border-radius:4px;
-    background:#1c2430; cursor:row-resize; position:relative; }
-  .splitter::after { content:""; position:absolute; left:42%; right:42%; top:3px;
+  .splitter { flex:0 0 12px; height:12px; margin:-2px 0 3px; border-radius:4px;
+    background:#1c2430; cursor:row-resize; position:relative; touch-action:none; }
+  .splitter::after { content:""; position:absolute; left:42%; right:42%; top:5px;
     height:2px; border-radius:2px; background:#7d8794; }
   .splitter:hover, .splitter.dragging { background:#223348; }
-  #markerLivePane .media-box { flex:0 0 var(--marker-media-h, 42%); min-height:90px; }
+  /* 可拖拽 pane：视频高度由 --split-media-h 控制；初始/实时两个视图共用。 */
+  .split-view .media-box { flex:0 0 var(--split-media-h, 42%); min-height:90px; }
   .marker-lower { flex:1 1 auto; min-height:130px; overflow-y:auto; padding-right:2px; }
   .sec-bar { display:flex; align-items:center; gap:8px; margin:2px 0 6px; }
   .sec-bar label { font-size:12px; color:#7d8794; }
@@ -1821,15 +1822,19 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       <button class="vbtn" data-panel="marker" data-view="live">实时分析界面</button>
     </div>
     <div class="content">
-      <!-- 初始状态画面：仅各目标初始挠度 + 索力 -->
-      <div class="viewpane" data-panel="marker" data-view="init">
-        <div class="sec-bar"><label>选择相机：</label><select id="markerInitSel" class="camsel"></select></div>
+      <!-- 初始状态画面：仅各目标初始挠度 + 索力（视频/表格可拖拽） -->
+      <div class="viewpane split-view" id="markerInitPane" data-panel="marker" data-view="init">
+        <div class="sec-bar"><label>选择相机：</label><select id="markerInitSel" class="camsel"></select>
+          <span style="font-size:11px;color:#5b6776">拖拽下方分隔条可调整视频与初始状态表高度</span></div>
         <div class="media-box"><img id="markerInitFrame" alt="初始帧可视化"></div>
-        <div class="sec-title">各目标初始挠度与索力（<span class="ph">初始索力为设定值；当前索力为模型估算</span>）</div>
-        <table id="markerInitTbl"><thead><tr><th>目标</th><th>初始相对下沉(mm)</th><th>初始索力(kN，设定)</th></tr></thead><tbody></tbody></table>
+        <div class="splitter" id="markerInitSplitter" title="拖动调整视频与初始状态表高度" role="separator" aria-orientation="horizontal"></div>
+        <div class="marker-lower">
+          <div class="sec-title">各目标初始挠度与索力（<span class="ph">初始索力为设定值；当前索力为模型估算</span>）</div>
+          <table id="markerInitTbl"><thead><tr><th>目标</th><th>初始相对下沉(mm)</th><th>初始索力(kN，设定)</th></tr></thead><tbody></tbody></table>
+        </div>
       </div>
       <!-- 实时分析界面：裸播录制/拉流 + 时移曲线 + 振动分析 -->
-      <div class="viewpane" id="markerLivePane" data-panel="marker" data-view="live" style="display:none">
+      <div class="viewpane split-view" id="markerLivePane" data-panel="marker" data-view="live" style="display:none">
         <div class="sec-bar"><label>选择相机：</label><select id="markerLiveSel" class="camsel"></select>
           <span style="font-size:11px;color:#5b6776">拖拽下方分隔条可调整视频与分析区高度</span></div>
         <div class="media-box" id="markerLiveMedia"></div>
@@ -1969,6 +1974,29 @@ function drawSpectrum(canvas, specs, gate, ana){
 }
 
 function fmt(v,d=2){ return (v===null||v===undefined)?"—":Number(v).toFixed(d); }
+// 索力单元格只显示估算数字或“无”；来源、时效等细节写入浏览器控制台日志。
+const forceMetaLog={};
+function forceCell(pid,v){
+  const f=Number(v&&v.cable_force_kN);
+  const src=(v&&v.force_source)||"";
+  const usable=(src==="frequency_model"||src==="sag_model"||src==="held")
+    && Number.isFinite(f) && !(v&&v.placeholder)
+    && (v&&v.force_status)!=="initial_assumption";
+  const sig=JSON.stringify([src,v&&v.force_status,v&&v.force_reason,
+    v&&v.force_method_label,v&&v.mode_status,v&&v.force_age_s,
+    v&&v.parameters_status,v&&v.candidate_force_kN,v&&v.reference_mac]);
+  if(sig!==forceMetaLog[pid]){
+    forceMetaLog[pid]=sig;
+    console.debug("[振动分析] "+pid+" 索力详情",{
+      source:src, status:v&&v.force_status, reason:v&&v.force_reason,
+      method:v&&v.force_method_label, mode:v&&v.mode_status,
+      age_s:v&&v.force_age_s, parameters:v&&v.parameters_status,
+      candidate_kN:v&&v.candidate_force_kN, reference_mac:v&&v.reference_mac,
+      offsets:[v&&v.low_offset_mm,v&&v.high_offset_mm]
+    });
+  }
+  return usable?f.toFixed(2)+"kN":"无";
+}
 
 function tiltDeg(deg, axis, fbSupported){
   const a=Number(deg)||0;
@@ -2374,37 +2402,71 @@ let markerWinErr=0;       // 联动请求失败计数（只告警前几次，避
 let markerIsFile=false;   // 当前测振源是否为视频文件（流没有 currentTime，无法联动）
 let markerLiveCam=null;   // 当前选中的测振相机
 
-// 视频 / 下方分析区可拖拽分隔条：比例存在 localStorage，刷新后保持。
-(function initMarkerSplitter(){
-  const pane=document.getElementById("markerLivePane");
-  const bar=document.getElementById("markerSplitter");
-  if(!pane||!bar) return;
-  const key="markerMediaHeightPct";
-  const saved=Number(localStorage.getItem(key));
-  const apply=pct=>{
-    const v=Math.max(15,Math.min(75,pct));
-    pane.style.setProperty("--marker-media-h",v+"%");
-    try{ localStorage.setItem(key,String(v)); }catch(e){}
-  };
-  if(Number.isFinite(saved)&&saved>0) apply(saved);
-  bar.addEventListener("pointerdown",e=>{
-    e.preventDefault();
-    bar.setPointerCapture(e.pointerId);
-    bar.classList.add("dragging");
-    const rect=pane.getBoundingClientRect();
-    const move=ev=>apply((ev.clientY-rect.top)/rect.height*100);
-    const up=ev=>{
-      bar.classList.remove("dragging");
-      bar.removeEventListener("pointermove",move);
-      bar.removeEventListener("pointerup",up);
-      bar.removeEventListener("pointercancel",up);
-      try{ bar.releasePointerCapture(ev.pointerId); }catch(err){}
+// 视频 / 下方分析区可拖拽分隔条：初始页与实时页各一条，比例独立存 localStorage。
+// 监听挂在 document 上而非依赖 setPointerCapture——后者在部分浏览器/合成事件里
+// 会因 pointerId 无效抛错，导致整段拖拽监听注册失败（表现为"拖不动"）。
+(function initSplitters(){
+  const defs=[
+    {pane:"markerInitPane", bar:"markerInitSplitter", key:"markerInitMediaHeightPct"},
+    {pane:"markerLivePane", bar:"markerSplitter",      key:"markerLiveMediaHeightPct"},
+  ];
+  defs.forEach(def=>{
+    const pane=document.getElementById(def.pane);
+    const bar=document.getElementById(def.bar);
+    if(!pane||!bar) return;
+    let saved=NaN;
+    try{ saved=Number(localStorage.getItem(def.key)); }catch(e){}
+    // 兼容旧版本存过的键，避免升级后用户已调好的比例丢失。
+    if(!Number.isFinite(saved)&&def.key==="markerLiveMediaHeightPct"){
+      try{ saved=Number(localStorage.getItem("markerMediaHeightPct")); }catch(e){}
+    }
+    const apply=pct=>{
+      const v=Math.max(15,Math.min(75,pct));
+      pane.style.setProperty("--split-media-h",v+"%");
+      try{ localStorage.setItem(def.key,String(v)); }catch(e){}
     };
-    bar.addEventListener("pointermove",move);
-    bar.addEventListener("pointerup",up);
-    bar.addEventListener("pointercancel",up);
+    if(Number.isFinite(saved)&&saved>0) apply(saved);
+    const start=e=>{
+      e.preventDefault();
+      bar.classList.add("dragging");
+      const rect=()=>pane.getBoundingClientRect();
+      const move=ev=>{
+        const r=rect();
+        // pointer 事件有 clientY；旧浏览器/合成 mouse 事件同样带 clientY。
+        const y=(ev.clientY!==undefined)?ev.clientY:(ev.touches&&ev.touches[0]&&ev.touches[0].clientY);
+        if(r.height>0&&y!==undefined) apply((y-r.top)/r.height*100);
+      };
+      const up=()=>{
+        bar.classList.remove("dragging");
+        try{ delete bar.dataset.dragActive; }catch(err){}
+        document.removeEventListener("pointermove",move);
+        document.removeEventListener("pointerup",up);
+        document.removeEventListener("pointercancel",up);
+        document.removeEventListener("mousemove",move);
+        document.removeEventListener("mouseup",up);
+        document.removeEventListener("touchmove",move);
+        document.removeEventListener("touchend",up);
+      };
+      document.addEventListener("pointermove",move);
+      document.addEventListener("pointerup",up);
+      document.addEventListener("pointercancel",up);
+      document.addEventListener("mousemove",move);
+      document.addEventListener("mouseup",up);
+      document.addEventListener("touchmove",move,{passive:true});
+      document.addEventListener("touchend",up);
+    };
+    // pointerdown 与 mousedown 在真实浏览器会双触发；用 dataset 去重，
+    // 保证只注册一套 document 监听，up 时全部解绑，不残留。
+    bar.addEventListener("pointerdown",e=>{
+      if(bar.dataset.dragActive) return;
+      bar.dataset.dragActive="1"; start(e);
+    });
+    bar.addEventListener("mousedown",e=>{
+      if(bar.dataset.dragActive) return;
+      bar.dataset.dragActive="1"; start(e);
+    });
+    bar.addEventListener("dblclick",()=>apply(42));
   });
-  bar.addEventListener("dblclick",()=>apply(42));
 })();
 
 // 离开 live 视图时清空媒体框：移除 <img>/<video>，浏览器随之停止拉流/播放，
@@ -2614,29 +2676,6 @@ RECORDS_HTML_TEMPLATE = r"""<!DOCTYPE html>
 <script>
 let ALL=[], curFilter="all";
 function fmt(v,d=2){ return (v===null||v===undefined)?"—":Number(v).toFixed(d); }
-// 索力单元格只显示估算数字或“无”；来源、时效等细节写入浏览器控制台日志。
-const forceMetaLog={};
-function forceCell(pid,v){
-  const f=Number(v&&v.cable_force_kN);
-  const src=(v&&v.force_source)||"";
-  const usable=(src==="frequency_model"||src==="sag_model"||src==="held")
-    && Number.isFinite(f) && !v.placeholder
-    && (v&&v.force_status)!=="initial_assumption";
-  const sig=JSON.stringify([src,v&&v.force_status,v&&v.force_reason,
-    v&&v.force_method_label,v&&v.mode_status,v&&v.force_age_s,
-    v&&v.parameters_status,v&&v.candidate_force_kN,v&&v.reference_mac]);
-  if(sig!==forceMetaLog[pid]){
-    forceMetaLog[pid]=sig;
-    console.debug("[振动分析] "+pid+" 索力详情",{
-      source:src, status:v&&v.force_status, reason:v&&v.force_reason,
-      method:v&&v.force_method_label, mode:v&&v.mode_status,
-      age_s:v&&v.force_age_s, parameters:v&&v.parameters_status,
-      candidate_kN:v&&v.candidate_force_kN, reference_mac:v&&v.reference_mac,
-      offsets:[v&&v.low_offset_mm,v&&v.high_offset_mm]
-    });
-  }
-  return usable?f.toFixed(2)+"kN":"无";
-}
 function typeCls(t){ return t==='pole'?'t-pole':(t==='cable'?'t-cable':(t==='vibration'?'t-vib':(t==='amplitude'?'t-amp':'t-defl'))); }
 function typeLabel(t){ return t==='pole'?'立柱超限':(t==='cable'?'索力报警':(t==='vibration'?'振动报警':(t==='amplitude'?'振幅报警':'挠度报警'))); }
 
