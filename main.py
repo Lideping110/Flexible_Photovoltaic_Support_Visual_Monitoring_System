@@ -1,8 +1,10 @@
 """柔性光伏支架可视化监测系统 — 统一入口。
 
 启动：
-    uv run python main.py                 # 同时启动推理和 Web 大屏（8023）
-    uv run python main.py --no-dashboard  # 仅启动推理
+    uv run python main.py                 # 仅启动采集/推理主链（Web 大屏不再随 main 启动）
+    uv run python main.py --refresh-init  # 强制重建初始基准后启动推理
+
+    大屏需要单独运行：.venv/Scripts/python.exe dashboard.py --config config.yaml --port 8023
 
 可选参数：
     --config PATH      统一配置文件路径（默认根目录 config.yaml）
@@ -61,16 +63,19 @@ def main() -> int:
     if args.refresh_init:
         clear_run_outputs(load_config(args.config), refresh_init=True)
 
-    dashboard_proc = None
-    try:
-        if not args.no_dashboard:
-            dashboard_proc = _start_dashboard(
-                args.config, args.dashboard_host, args.dashboard_port)
-            print(f"[main] Web 大屏已启动 → http://{args.dashboard_host}:"
-                  f"{args.dashboard_port}", flush=True)
-        return run(args.config, refresh_init=args.refresh_init)
-    finally:
-        _stop_dashboard(dashboard_proc)
+    # 跑 main 时不再拉起 Web 大屏，直接进采集/推理主链。
+    # 原 dashboard 启停逻辑保留注释备查；大屏改为按需单独启动。
+    # dashboard_proc = None
+    # try:
+    #     if not args.no_dashboard:
+    #         dashboard_proc = _start_dashboard(
+    #             args.config, args.dashboard_host, args.dashboard_port)
+    #         print(f"[main] Web 大屏已启动 → http://{args.dashboard_host}:"
+    #               f"{args.dashboard_port}", flush=True)
+    #     return run(args.config, refresh_init=args.refresh_init)
+    # finally:
+    #     _stop_dashboard(dashboard_proc)
+    return run(args.config, refresh_init=args.refresh_init)
 
 
 if __name__ == "__main__":
