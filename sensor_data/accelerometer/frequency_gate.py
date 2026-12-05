@@ -53,7 +53,7 @@ DEFAULTS: dict[str, Any] = {
     "g2_cv_max": 0.08,          # G2 CV 上限（8%）
     "g3_factor": 2.0,           # G3 f1 > g3_factor / T
     "f1_min_hz": 0.0,           # G3 附加绝对下限
-    "f1_max_hz": 3.0,           # G3 附加绝对上限（视觉生产链路；高于此值只可能是谐波/伪峰）
+    "f1_max_hz": 3.0,           # G3 附加绝对上限：>0 时 f1 必须 <= 此值；0=禁用
     "n_peaks": 6,               # 输出显著峰个数
     "peak_min_ratio": 3.0,      # 各阶峰相对谱中位数的最小倍数
     "min_samples": 32,          # 少于该样本数的窗不参与判定
@@ -211,7 +211,7 @@ def merge_params(raw: dict | None) -> dict[str, Any]:
     p["f_lo"] = max(0.0, p["f_lo"])
     p["f_hi"] = max(p["f_lo"] + 0.05, min(100.0, p["f_hi"]))
     p["nperseg_s"] = max(1.0, min(120.0, p["nperseg_s"]))
-    p["n_sub"] = max(2, min(12, p["n_sub"]))
+    p["n_sub"] = stability_subwindow_count(p["window_s"])
     p["n_peaks"] = max(1, min(20, p["n_peaks"]))
     p["g2_cv_max"] = max(0.001, min(5.0, p["g2_cv_max"]))
     p["g1_peak_ratio"] = max(1.0, p["g1_peak_ratio"])
@@ -554,6 +554,11 @@ def window_rms(y: np.ndarray, do_detrend: bool) -> float:
     return float(np.sqrt(np.mean(x * x)))
 
 
+def stability_subwindow_count(window_s: float) -> int:
+    """Preserve the 30s/4-subwindow baseline: 15s uses two 7.5s subwindows."""
+    return max(2, int(round(float(window_s) / 7.5)))
+
+
 # ---------------------------------------------------------------- 单窗分析
 def analyze_window(seg: int, t: np.ndarray, y: np.ndarray, fs: float,
                    p: dict[str, Any], noise_floor: float,
@@ -568,6 +573,7 @@ def analyze_window(seg: int, t: np.ndarray, y: np.ndarray, fs: float,
         "welch": {"freq": [], "power": []},
         "rms_mg": None, "noise_floor_mg": round(float(noise_floor), 4),
         "g0_threshold": None, "peak_ratio": None, "g3_threshold_hz": None,
+        "g3_max_hz": None,
         "cable_force_idx": None, "cable_force_n": None,
         "n_spike": 0, "confirmed": False, "confirm": None,
         "reason": "",
@@ -607,8 +613,11 @@ def analyze_window(seg: int, t: np.ndarray, y: np.ndarray, fs: float,
     subs: list[float | None] = []
     n = len(x)
     band_frac, sub_ratio = float(p["g2_band_frac"]), float(p["g2_sub_ratio"])
-    for k in range(p["n_sub"]):
-        a, b = int(k * n / p["n_sub"]), int((k + 1) * n / p["n_sub"])
+    n_sub = stability_subwindow_count(p["window_s"])
+    rec["stability_subwindows"] = n_sub
+    rec["stability_subwindow_s"] = span / n_sub
+    for k in range(n_sub):
+        a, b = int(k * n / n_sub), int((k + 1) * n / n_sub)
         part = x[a:b]
         if len(part) < 8:
             subs.append(None)
@@ -638,7 +647,7 @@ def analyze_window(seg: int, t: np.ndarray, y: np.ndarray, fs: float,
     good = [v for v in subs if v and v > 0]
     rec["sub_n_valid"] = len(good)
     if p["g2_mode"] == "band":
-        need = max(2, min(int(p["g2_min_subs"]), p["n_sub"]))
+        need = max(2, min(int(p["g2_min_subs"]), n_sub))
         if len(good) >= need and float(np.mean(good)) > 0:
             cv = float(np.std(good) / np.mean(good))
             rec["cv"] = round(cv, 4)
@@ -656,8 +665,13 @@ def analyze_window(seg: int, t: np.ndarray, y: np.ndarray, fs: float,
 
     # G3：f1 > g3_factor / 窗实际跨度，且不低于绝对下限
     g3_thr = max(p["g3_factor"] / span, float(p["f1_min_hz"]))
+    g3_max = float(p["f1_max_hz"])
     rec["g3_threshold_hz"] = round(float(g3_thr), 4)
-    rec["g3"] = bool(f1 is not None and f1 > g3_thr)
+    rec["g3_max_hz"] = round(g3_max, 4) if g3_max > 0 else None
+    # 上限也必须参与 G3，否则 DEFAULTS 里的 f1_max_hz 只是死参数：
+    # 瞬态/谐波峰可能比真实一阶峰功率更高并通过 G1/G2。
+    rec["g3"] = bool(f1 is not None and f1 > g3_thr
+                     and (g3_max <= 0 or f1 <= g3_max))
 
     rec["peaks"] = local_peaks(f, power, lo, hi, med,
                                float(p["peak_min_ratio"]), f1 or 0.0, p["n_peaks"])

@@ -58,12 +58,28 @@ def load_force_config(path=None):
                 and isinstance(joint["max_gap_frames"], int)
                 and joint["max_gap_frames"] >= 0):
             raise ValueError("paired_model: invalid joint gate limits")
+        count = joint.get("confirmation_windows", 2)
+        if isinstance(count, bool) or not isinstance(count, int) or count < 1:
+            raise ValueError("paired_model: confirmation_windows must be a positive integer")
+        for key, default in (("tracking_frequency_tolerance", .08),
+                             ("reference_frequency_tolerance", .2), ("reference_mac_min", .9)):
+            value = float(joint.get(key, default))
+            if not math.isfinite(value) or not 0 < value <= 1:
+                raise ValueError(f"paired_model: invalid {key}")
         seen_ids, seen_markers = set(), set()
         for span in p["paired_spans"]:
             if (span["id"] in seen_ids or span["low"] == span["high"]
                     or {span["low"], span["high"]} & seen_markers
                     or not math.isfinite(float(span["L_m"])) or span["L_m"] <= 0):
                 raise ValueError("paired_spans: duplicate identity/marker or invalid length")
+            reference = span.get("modal_reference")
+            if reference is not None:
+                vector = np.asarray(reference.get("vector", []), dtype=float)
+                frequency = float(reference.get("f1_hz", 0))
+                if (vector.shape != (2, 2) or not np.all(np.isfinite(vector))
+                        or np.sum(vector*vector) <= 0 or not math.isfinite(frequency) or frequency <= 0
+                        or not isinstance(reference.get("verified"), bool)):
+                    raise ValueError("paired_spans: invalid modal_reference (2x2 real/imag vector required)")
             seen_ids.add(span["id"])
             seen_markers.update((span["low"], span["high"]))
     return p
@@ -87,6 +103,9 @@ class PairedForceEstimator:
         self.previous = None
         self.updated_at = None
         self.origin = "initial_assumed"
+        self.previous_candidate = None
+        self.reference_frequency = None
+        self.confirmation_count = 0
 
     def update(self, joint, t1):
         p = self.p
@@ -95,10 +114,43 @@ class PairedForceEstimator:
         previous_source = self.origin
         if not self.enabled:
             return {"cable_force_kN": None, "force_source": "disabled"}
-        if joint.get("valid"):
-            self.force = frequency_force_kN(joint["f1_hz"], self.span["L_m"], p["mu_total_kg_m"])
-            source, reason = "frequency_model", "joint_same_phase_model_not_certified"
-        elif offsets is not None and joint.get("static_valid"):
+        f = joint.get("f1_hz") if joint.get("valid") else None
+        candidate_force = (frequency_force_kN(f, self.span["L_m"], p["mu_total_kg_m"])
+                           if f is not None else None)
+        vector = joint.get("selected_modal_vector")
+        reference = self.span.get("modal_reference") or {}
+        reference_vector = reference.get("vector")
+        mac = None
+        if vector is not None and reference_vector is not None:
+            a = np.asarray(vector, dtype=float)
+            a = a[:, 0] + 1j*a[:, 1]
+            b = np.asarray(reference_vector, dtype=float)
+            b = b[:, 0] + 1j*b[:, 1]
+            denominator = float(np.vdot(a,a).real*np.vdot(b,b).real)
+            mac = float(abs(np.vdot(a,b))**2/denominator) if denominator > 0 else None
+        mode_verified = bool(reference.get("verified") is True and reference.get("f1_hz")
+            and f is not None and mac is not None and mac >= p.get("reference_mac_min", 0.9)
+            and abs(f/float(reference["f1_hz"])-1) <= p.get("reference_frequency_tolerance", 0.2))
+        eligible = f is not None and (mode_verified or not p.get("require_verified_mode", True))
+        if eligible:
+            close = (self.previous_candidate is not None and
+                     abs(f/self.previous_candidate-1) <= p.get("tracking_frequency_tolerance", 0.08))
+            self.confirmation_count = self.confirmation_count+1 if close else 1
+            self.previous_candidate = f
+            if self.confirmation_count >= p.get("confirmation_windows", 2):
+                self.force = candidate_force
+                source, reason = "frequency_model", ("verified_reference_frequency_model" if mode_verified
+                    else "provisional_frequency_model_order_unconfirmed")
+                if self.reference_frequency is None:
+                    self.reference_frequency = f
+            else:
+                reason = "awaiting_consecutive_frequency_confirmation"
+        else:
+            self.previous_candidate, self.confirmation_count = None, 0
+            if f is not None:
+                reason = "frequency_available_mode_reference_unconfirmed"
+        if (f is None and p.get("allow_empirical_sag_fallback", False)
+                and offsets is not None and joint.get("static_valid")):
             previous = self.previous if self.previous is not None else [0.0, 0.0]
             if any(d - old > p["static_deadband_mm"] and d > 0
                    for d, old in zip(offsets, previous)):
@@ -123,7 +175,20 @@ class PairedForceEstimator:
             "force_held": source == "held", "force_updated_at": self.updated_at,
             "force_age_s": None if self.updated_at is None else max(0.0, t1-self.updated_at),
             "force_source_changed": source != "held" and source != previous_source,
-            "force_model_estimate": True, "mode_verified": False,
+            "force_model_estimate": True, "mode_verified": mode_verified,
+            "mode_status": ("verified_reference_match" if mode_verified else
+                            joint.get("mode_status", "unconfirmed")),
+            "force_method_label": ("频率法模型估算（已匹配模态参考）" if mode_verified else
+                                   "频率法模型估算（未做激励标定，阶次未确认）"
+                                   if source == "frequency_model" else None),
+            "candidate_force_kN": candidate_force,
+            "reference_mac": mac, "frequency_confirmation_count": self.confirmation_count,
+            "force_status": ("initial_assumption" if self.updated_at is None else
+                             "held_previous_estimate" if source == "held" else "updated_model_estimate"),
+            "relative_force_index": ((f/self.reference_frequency)**2
+                                     if f is not None and self.reference_frequency else None),
+            "relative_force_basis": ("first_accepted_frequency_in_session"
+                                     if self.reference_frequency else None),
             "parameters_status": p["parameters_status"],
             "initial_force_kN": p["initial_force_kN"], "initial_sag_mm": p["initial_sag_mm"],
             "low_offset_mm": None if offsets is None else offsets[0],

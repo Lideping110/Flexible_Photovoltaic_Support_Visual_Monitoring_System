@@ -53,7 +53,13 @@ paired_model:
   calibration_status: pending_joint_calibration
   coherence_min: 0.8
   phase_max_deg: 25.0
-  amplitude_ratio_max: 1.5
+  amplitude_ratio_max: 1.5  # 兼容旧配置，仅诊断，不再作为FDD硬门
+  require_verified_mode: false  # 不要求激励标定：提取到可信主频即按频率法更新索力
+  confirmation_windows: 1  # 1=单窗即更新；>1 时要求连续窗频率接近才更新
+  tracking_frequency_tolerance: 0.08  # 仅 confirmation_windows>1 时用于相邻窗关联
+  reference_mac_min: 0.9  # 仅填写 modal_reference 时用于匹配，未标定时不生效
+  reference_frequency_tolerance: 0.2  # 仅填写 modal_reference 时用于匹配，未标定时不生效
+  allow_empirical_sag_fallback: false  # 下沉保留诊断，不自动替代频率索力
   peak_ratio_min: 8.5
   min_rms_mm: 0.2  # 暂定单侧振动RMS下限，必须现场重标
   f_min_hz: 1.23

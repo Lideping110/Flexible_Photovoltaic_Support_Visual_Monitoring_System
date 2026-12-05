@@ -87,6 +87,10 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
     from utils.cable_force import PairedForceEstimator
     from .gate_core import evaluate_pair
     pair_buffers, pair_states = {}, {}
+    # Camera-level marker presence. A span whose BOTH markers were never observed
+    # on this camera is not in view (e.g. single-span videos); it must not be
+    # reported as a missing-side failure.
+    seen_pair_pids = {}
 
     def flush_pairs(cid, boundary_reached=False):
         bucket = pair_buffers.pop(cid, None)
@@ -100,6 +104,8 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
         complete = boundary_reached or observed_end >= (seg+1)*window - 1e-6
         result_t1 = (seg+1)*window if complete else observed_end
         for span in force_params["paired_spans"]:
+            if not seen_pair_pids.get(cid, set()) & {span["low"], span["high"]}:
+                continue  # span not present in this camera's field of view
             low, high = rows.get(span["low"], []), rows.get(span["high"], [])
             joint = evaluate_pair(low, high, force_params["paired_model"], window,
                                   complete=complete)
@@ -375,6 +381,7 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
                 })
                 continue
             cid = item["cam_id"]
+            seen_pair_pids.setdefault(cid, set()).add(item["pid"])
             pair_seg = int(float(item["t"]) // window)
             if cid in pair_buffers and pair_seg > pair_buffers[cid]["seg"]:
                 previous_seg = pair_buffers[cid]["seg"]

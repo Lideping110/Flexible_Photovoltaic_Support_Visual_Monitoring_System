@@ -1,0 +1,11 @@
+﻿一级目录,窗口长度_s,源文件数,设备序列数,窗口总数,有效主频数_VALID,未过门限数_INVALID,跳过数_SKIPPED,读取失败数,异常文件数,图片绝对路径
+front,30.0,10,13,39,20,6,13,0,0,d:\Flexible_Photovoltaic_Support_Visual_Monitoring_System\sensor_data\accelerometer\2026-12-03\_waveform_reports\front.png
+back,30.0,10,10,30,12,8,10,0,0,d:\Flexible_Photovoltaic_Support_Visual_Monitoring_System\sensor_data\accelerometer\2026-12-03\_waveform_reports\back.png
+back-1.6,30.0,1,1,3,2,0,1,0,0,d:\Flexible_Photovoltaic_Support_Visual_Monitoring_System\sensor_data\accelerometer\2026-12-03\_waveform_reports\back-1.6.png
+front-2.1,30.0,1,1,3,2,0,1,0,0,d:\Flexible_Photovoltaic_Support_Visual_Monitoring_System\sensor_data\accelerometer\2026-12-03\_waveform_reports\front-2.1.png
+front2,30.0,5,5,15,6,4,5,0,0,d:\Flexible_Photovoltaic_Support_Visual_Monitoring_System\sensor_data\accelerometer\2026-12-03\_waveform_reports\front2.png
+back2,30.0,5,5,15,9,1,5,0,0,d:\Flexible_Photovoltaic_Support_Visual_Monitoring_System\sensor_data\accelerometer\2026-12-03\_waveform_reports\back2.png
+front+back,30.0,1,2,6,3,1,2,0,0,d:\Flexible_Photovoltaic_Support_Visual_Monitoring_System\sensor_data\accelerometer\2026-12-03\_waveform_reports\front+back.png
+b-f,30.0,1,1,3,0,2,1,0,0,d:\Flexible_Photovoltaic_Support_Visual_Monitoring_System\sensor_data\accelerometer\2026-12-03\_waveform_reports\b-f.png
+f-b,30.0,1,1,3,0,2,1,0,0,d:\Flexible_Photovoltaic_Support_Visual_Monitoring_System\sensor_data\accelerometer\2026-12-03\_waveform_reports\f-b.png
+f+b,30.0,1,2,6,3,1,2,0,0,d:\Flexible_Photovoltaic_Support_Visual_Monitoring_System\sensor_data\accelerometer\2026-12-03\_waveform_reports\f+b.png

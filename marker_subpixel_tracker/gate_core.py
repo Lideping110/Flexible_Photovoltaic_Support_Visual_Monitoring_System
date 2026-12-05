@@ -263,7 +263,7 @@ def evaluate_window(t, y_px, y_mm, snr_min, *, cfg=None, meta=None,
 
     # G2：四子窗带内验峰 CV（与 fg.analyze_window 的 band 模式同构）
     subs: list[float] = []
-    nsub = int(p.get("n_sub", 4))
+    nsub = fg.stability_subwindow_count(window_s or p.get("window_s", 30.0))
     band_frac = float(p.get("g2_band_frac", 0.3))
     sub_ratio = float(p.get("g2_sub_ratio", 5.0))
     for k in range(nsub):
@@ -305,7 +305,8 @@ def evaluate_window(t, y_px, y_mm, snr_min, *, cfg=None, meta=None,
         "G1": {"pass": g1, "ratio": round(float(ratio), 2) if ratio is not None else None,
                "threshold": float(p.get("g1_peak_ratio", 10.0))},
         "G2": {"pass": g2, "cv": round(cv, 5) if cv is not None else None,
-               "threshold": float(p.get("g2_cv_max", 0.08)), "n_sub_valid": len(subs)},
+               "threshold": float(p.get("g2_cv_max", 0.08)), "n_sub_valid": len(subs),
+               "n_sub": nsub, "subwindow_s": span / nsub, "min_subs": need_subs},
         "G3": {"pass": g3, "f1": f1, "threshold": round(g3_thr, 5),
                "max": round(f1_max, 3)},
         "drop": g_drop, "id": g_id,
@@ -359,7 +360,11 @@ def evaluate_pair(low, high, params, window_s, *, complete=True):
     p = params
     out = {"valid": False, "f1_hz": None, "static_valid": False,
            "offsets_mm": None, "reason": "paired_samples_missing", "candidates": [],
-           "calibration_status": p["calibration_status"], "freq": [], "power": []}
+           "calibration_status": p["calibration_status"], "freq": [], "power": [],
+           "method": "fdd", "camera_motion_correction": "not_required_fixed_camera",
+           "singular_values": [], "spectrum_kind": "unavailable",
+           "frequency_status": "unavailable", "mode_status": "unconfirmed",
+           "mode_verified": False, "selected_frequency_hz": None}
     if not low or not high:
         return out
     rates = [s.get("source_fps") for s in low + high]
@@ -401,55 +406,102 @@ def evaluate_pair(low, high, params, window_s, *, complete=True):
     x = [fg.preprocess_window(np.interp(grid, ids, v), fs,
          {"detrend": True, "despike": False, "hp_cutoff": 0.3})[0] for v in values]
     out["rms_mm"] = [float(np.sqrt(np.mean(v*v))) for v in x]
-    if min(out["rms_mm"]) < p["min_rms_mm"]:
-        out["reason"] = "below_provisional_amplitude_floor"
-        return out
-    nseg = min(int(p["nperseg_s"]*fs), len(grid)//2)
+    amplitude_ok = min(out["rms_mm"]) >= p["min_rms_mm"]
+    out["amplitude_quality"] = {"pass": amplitude_ok, "threshold_mm": p["min_rms_mm"]}
+    nseg = min(int(p["nperseg_s"]*fs), len(grid))
+    nsub = fg.stability_subwindow_count(window_s)
+    need_subs = min(3, nsub)
+    out.update(stability_subwindows=nsub, stability_subwindow_s=len(grid)/fs/nsub,
+               stability_min_subs=need_subs, welch_segment_s=nseg/fs)
     if nseg < 8:
         return out
     kw = dict(fs=fs, nperseg=nseg, noverlap=nseg//2, window="hann")
     f, a = welch(x[0], **kw)
     _, b = welch(x[1], **kw)
     _, cross = csd(x[0], x[1], **kw)
-    _, avg = welch((x[0]+x[1])/2, **kw)
-    out["freq"], out["power"] = f.tolist(), avg.tolist()
+    # Hermitian response spectral matrix. eigh gives ascending eigenvalues;
+    # for a PSD matrix these are its singular values. Retain BOTH branches.
+    matrix = np.zeros((len(f), 2, 2), dtype=complex)
+    matrix[:, 0, 0], matrix[:, 1, 1] = a, b
+    matrix[:, 0, 1], matrix[:, 1, 0] = np.conj(cross), cross
+    eigenvalues, vectors = np.linalg.eigh(matrix)
+    singular = np.maximum(eigenvalues[:, ::-1], 0.0)
+    vectors = vectors[:, :, ::-1]
+    out.update(freq=f.tolist(), power=singular[:, 0].tolist(),
+               singular_values=singular.T.tolist(), spectrum_kind="fdd_singular_value")
     band = (f >= p["f_min_hz"]) & (f <= min(p["f_max_hz"], fs/2))
     noise_band = (f >= 0.3) & (f < fs*0.47)
     floors = [max(float(np.median(v[noise_band])), 1e-20) for v in (a,b)]
-    peaks, _ = find_peaks(avg)
     accepted = []
-    for i in peaks:
-        if not band[i]:
-            continue
-        coherence = float(np.clip(abs(cross[i])**2/max(a[i]*b[i], 1e-30),0,1))
-        phase = abs(float(np.angle(cross[i], deg=True)))
-        ratio = float(np.sqrt(max(a[i],b[i])/max(min(a[i],b[i]),1e-30)))
-        significant = min(a[i]/floors[0], b[i]/floors[1]) >= p["peak_ratio_min"]
-        stable = []
-        for part in np.array_split((x[0]+x[1])/2,4):
-            sf, sp = welch(part, fs=fs, nperseg=len(part))
-            sb = (sf >= f[i]*0.85) & (sf <= f[i]*1.15)
-            if sb.any():
-                j = np.where(sb)[0][np.argmax(sp[sb])]
-                if sp[j] > p["peak_ratio_min"]*max(float(np.median(sp)),1e-20):
-                    stable.append(float(fg.refine_logparabola(sf,sp,j)))
-        cv = float(np.std(stable)/np.mean(stable)) if len(stable)>=3 else None
-        refined = float(fg.refine_logparabola(f, avg, i))
-        ok = (p["f_min_hz"] <= refined <= min(p["f_max_hz"], fs/2)
-              and significant and coherence >= p["coherence_min"]
-              and phase <= p["phase_max_deg"] and ratio <= p["amplitude_ratio_max"]
-              and cv is not None and cv <= p["stability_cv_max"])
-        candidate = dict(f_hz=float(fg.refine_logparabola(f,avg,i)),
-                         coherence=coherence, phase_deg=phase, amplitude_ratio=ratio,
-                         stability_cv=cv, accepted=bool(ok))
-        out["candidates"].append(candidate)
-        if ok:
-            accepted.append(candidate)
-    # Multiple credible same-phase peaks are ambiguous, never label the largest as f1.
-    if len(accepted) == 1:
-        out.update(valid=True, f1_hz=accepted[0]["f_hz"], reason="joint_same_phase_candidate")
+    for branch in range(2):
+        spectrum = singular[:, branch]
+        peaks, _ = find_peaks(spectrum)
+        for i in peaks:
+            if not band[i] or spectrum[i] <= 1e-20:
+                continue
+            vector = vectors[i, :, branch]
+            vector = vector * np.exp(-1j*np.angle(vector[0]))
+            phase = abs(float(np.angle(vector[1], deg=True)))
+            kind = ("same_phase" if phase <= p["phase_max_deg"] else
+                    "opposite_phase" if phase >= 180-p["phase_max_deg"] else "mixed")
+            coherence = float(np.clip(abs(cross[i])**2/max(a[i]*b[i], 1e-30),0,1))
+            ratios = [float(a[i]/floors[0]), float(b[i]/floors[1])]
+            # Require energy on this FDD branch as well as both measurement channels.
+            branch_ratio = float(spectrum[i]/max(float(np.median(spectrum[noise_band])),1e-20))
+            significant = min(ratios+[branch_ratio]) >= p["peak_ratio_min"]
+            stable, sub_freqs = [], []
+            # Project onto the candidate's modal vector, NOT the equal-weight average.
+            # Periodograms below support the resulting complex modal coordinate.
+            modal = np.conj(vector[0])*x[0] + np.conj(vector[1])*x[1]
+            for part in np.array_split(modal, nsub):
+                taper = np.hanning(len(part))
+                sp = np.abs(np.fft.fft((part-np.mean(part))*taper))[:len(part)//2+1]**2
+                sf = np.fft.rfftfreq(len(part), 1/fs)
+                sb = (sf >= f[i]*0.85) & (sf <= f[i]*1.15)
+                value = None
+                if sb.any():
+                    j = np.where(sb)[0][np.argmax(sp[sb])]
+                    if sp[j] > p["peak_ratio_min"]*max(float(np.median(sp)),1e-20):
+                        value = float(fg.refine_logparabola(sf,sp,j))
+                        stable.append(value)
+                sub_freqs.append(value)
+            cv = float(np.std(stable)/np.mean(stable)) if len(stable)>=need_subs else None
+            refined = float(fg.refine_logparabola(f, spectrum, i))
+            failures = []
+            if not amplitude_ok: failures.append("amplitude_floor")
+            if not p["f_min_hz"] <= refined <= min(p["f_max_hz"], fs/2): failures.append("frequency_band")
+            if not significant: failures.append("peak_significance")
+            if coherence < p["coherence_min"]: failures.append("coherence")
+            if kind != "same_phase": failures.append("not_same_phase")
+            if cv is None: failures.append("insufficient_stable_subwindows")
+            elif cv > p["stability_cv_max"]: failures.append("frequency_instability")
+            candidate = dict(f_hz=refined, fdd_branch=branch+1, mode_kind=kind,
+                modal_vector=[[float(v.real),float(v.imag)] for v in vector],
+                coherence=coherence, phase_deg=phase,
+                amplitude_ratio=float(np.sqrt(max(a[i],b[i])/max(min(a[i],b[i]),1e-30))),
+                amplitude_ratio_is_gate=False, channel_peak_ratios=ratios,
+                branch_peak_ratio=branch_ratio, stability_cv=cv, sub_freqs=sub_freqs,
+                failures=failures, accepted=not failures)
+            out["candidates"].append(candidate)
+            if not failures:
+                accepted.append(candidate)
+    # Degenerate branches may describe the same peak. Merge only within half a bin;
+    # separated credible peaks remain ambiguous without a verified modal reference.
+    unique = []
+    for candidate in sorted(accepted, key=lambda c:c["f_hz"]):
+        if not unique or abs(candidate["f_hz"]-unique[-1]["f_hz"]) > fs/nseg/2:
+            unique.append(candidate)
+    out["frequency_status"] = "candidates_available" if out["candidates"] else "unavailable"
+    if len(unique) == 1:
+        selected = unique[0]
+        out.update(valid=True, f1_hz=selected["f_hz"], selected_frequency_hz=selected["f_hz"],
+                   selected_modal_vector=selected["modal_vector"],
+                   mode_status="same_phase_order_unconfirmed", frequency_status="credible_same_phase",
+                   reason="fdd_same_phase_candidate")
     else:
-        out["reason"] = "ambiguous_joint_peaks" if accepted else "no_credible_same_phase_peak"
+        out["reason"] = ("ambiguous_joint_peaks" if unique else
+                         "below_provisional_amplitude_floor" if not amplitude_ok else
+                         "no_credible_same_phase_peak")
     return out
 
 

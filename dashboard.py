@@ -680,6 +680,8 @@ def _marker_window(mdir: Path, t=None, window_s: float = 30.0,
                 "deflection_mm": _MARKER_PH["deflection_mm"],
                 "cable_force_idx": _MARKER_PH["cable_force_idx"],
                 "placeholder": True, "reliable": False,
+                "gate_reason": "窗口样本或时间跨度不足，未进入频谱门控",
+                "gate_mode": "calibrated" if gate_cfg else "legacy",
             }
     # Stateful force estimates MUST come from production, never recomputed from
     # only the displayed window (would reset held/sag history on every request).
@@ -712,7 +714,7 @@ def _marker_window(mdir: Path, t=None, window_s: float = 30.0,
         note = "该窗口无数据"
         fft_reason = "该窗口无数据"
     elif not fft_ready:
-        note = f"窗口样本不足或 SNR 未达标（需 ≥{floor_s}s 窗口）"
+        note = f"窗口数据不足或门控未通过（需 ≥{floor_s}s 窗口）"
         fft_reason = note
     else:
         note = ""
@@ -1747,7 +1749,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   .viewpane .media-box { flex:1 1 0; min-height:0; }
   /* 表格/标题等固定内容不被压缩 */
   .viewpane > .sec-bar, .viewpane > .sec-title, .viewpane > table,
-  .viewpane > .charts, .viewpane > div:last-child { flex-shrink:0; }
+  .viewpane > .charts { flex-shrink:0; }
+  .splitter { flex:0 0 8px; height:8px; margin:-2px 0 5px; border-radius:4px;
+    background:#1c2430; cursor:row-resize; position:relative; }
+  .splitter::after { content:""; position:absolute; left:42%; right:42%; top:3px;
+    height:2px; border-radius:2px; background:#7d8794; }
+  .splitter:hover, .splitter.dragging { background:#223348; }
+  #markerLivePane .media-box { flex:0 0 var(--marker-media-h, 42%); min-height:90px; }
+  .marker-lower { flex:1 1 auto; min-height:130px; overflow-y:auto; padding-right:2px; }
   .sec-bar { display:flex; align-items:center; gap:8px; margin:2px 0 6px; }
   .sec-bar label { font-size:12px; color:#7d8794; }
   .camsel { background:#111824; color:#c9d4e0; border:1px solid #1c2430; border-radius:8px; padding:3px 8px; font-size:12px; min-width:170px; }
@@ -1820,17 +1829,21 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <table id="markerInitTbl"><thead><tr><th>目标</th><th>初始相对下沉(mm)</th><th>初始索力(kN，设定)</th></tr></thead><tbody></tbody></table>
       </div>
       <!-- 实时分析界面：裸播录制/拉流 + 时移曲线 + 振动分析 -->
-      <div class="viewpane" data-panel="marker" data-view="live" style="display:none">
-        <div class="sec-bar"><label>选择相机：</label><select id="markerLiveSel" class="camsel"></select></div>
+      <div class="viewpane" id="markerLivePane" data-panel="marker" data-view="live" style="display:none">
+        <div class="sec-bar"><label>选择相机：</label><select id="markerLiveSel" class="camsel"></select>
+          <span style="font-size:11px;color:#5b6776">拖拽下方分隔条可调整视频与分析区高度</span></div>
         <div class="media-box" id="markerLiveMedia"></div>
-        <div class="sec-title">垂向位移曲线 dy（当前 0~__MARKER_WINDOW_S__s 窗口，mm）<span id="markerWinInfo" class="wininfo"></span></div>
-        <div class="charts">
-          <canvas id="chartShift" height="120"></canvas>
-          <canvas id="chartSpectrum" height="120"></canvas>
+        <div class="splitter" id="markerSplitter" title="拖动调整视频与振动分析区高度" role="separator" aria-orientation="horizontal"></div>
+        <div class="marker-lower">
+          <div class="sec-title">垂向位移曲线 dy（当前 0~__MARKER_WINDOW_S__s 窗口，mm）<span id="markerWinInfo" class="wininfo"></span></div>
+          <div class="charts">
+            <canvas id="chartShift" height="120"></canvas>
+            <canvas id="chartSpectrum" height="120"></canvas>
+          </div>
+          <div class="sec-title">垂向频谱 dy（每__MARKER_WINDOW_S__s更新）</div>
+          <div class="sec-title">上下振动分析（主频基于 dy · 每__MARKER_WINDOW_S__s更新 · <span id="anaTime"></span>）</div>
+          <table id="markerAnaTbl"><thead><tr><th>目标</th><th>最大振幅(mm)</th><th>上下振动主频率 dy (Hz)</th><th>相对下沉(mm)</th><th>频率法模型估算索力</th></tr></thead><tbody></tbody></table>
         </div>
-        <div class="sec-title">垂向频谱 dy（每__MARKER_WINDOW_S__s更新）</div>
-        <div class="sec-title">上下振动分析（主频基于 dy · 每__MARKER_WINDOW_S__s更新 · <span id="anaTime"></span>）</div>
-        <table id="markerAnaTbl"><thead><tr><th>目标</th><th>最大振幅(mm)</th><th>上下振动主频率 dy (Hz)</th><th>相对下沉(mm)</th><th>跨级整体等效索力(kN，模型估算；120/25待确认)</th></tr></thead><tbody></tbody></table>
       </div>
     </div>
   </div>
@@ -1897,6 +1910,18 @@ function drawSeries(canvas, list){
   drawLegend(ctx,w,h,valid);
 }
 
+const spectrumMetaLog={};
+function logSpectrumMeta(name,a){
+  const sig=JSON.stringify([a&&a.gate_reason,a&&a.gate_mode,a&&a.snr,
+    a&&a.n_samples,a&&a.span_s,a&&a.f1_hz]);
+  if(sig===spectrumMetaLog[name]) return;
+  spectrumMetaLog[name]=sig;
+  console.debug("[dy功率谱] "+name+" 主频判定详情",{
+    f1_hz:a&&a.f1_hz, snr:a&&a.snr, gate_mode:a&&a.gate_mode,
+    gate_reason:a&&a.gate_reason, n_samples:a&&a.n_samples,
+    span_s:a&&a.span_s, reliable:a&&a.reliable
+  });
+}
 function drawSpectrum(canvas, specs, gate, ana){
   const ctx=canvas.getContext("2d"); const w=canvas.width=canvas.clientWidth, h=canvas.height=canvas.clientHeight;
   ctx.clearRect(0,0,w,h);
@@ -1928,12 +1953,15 @@ function drawSpectrum(canvas, specs, gate, ana){
   for(let i=0;i<=5;i++){ ctx.fillText((FMAX*i/5).toFixed(2), PAD.l+(w-PAD.l-PAD.r)*i/5, h-PAD.b+13); }
   ctx.textAlign="left"; ctx.font="10px sans-serif";
   valid.forEach((o,i)=>{
-    // 主频直接用后端（主链路同一套 FFT + SNR 门控）的值，前端不再自己找峰——
-    // 否则会出现"图上标着 3.12Hz、表格里是 —"这种两个口径的场面。
+    // 主频直接用后端判定值，前端不再自己找峰——否则会出现
+    // "图上标着 3.12Hz、表格里是 —"这种两个口径的场面。
+    // 标定模式下无主频可能是六门中任一门或样本/跨度不足，不能笼统写"SNR 未达标"；
+    // 具体原因写入浏览器控制台日志，图上只显示主频或“—”。
     const a=(ana||{})[o.name]||{};
+    logSpectrumMeta(o.name,a);
     const txt=(a.f1_hz!==null&&a.f1_hz!==undefined)
-      ? ("主频 "+Number(a.f1_hz).toFixed(3)+"Hz"+(a.snr!=null?("（SNR "+Number(a.snr).toFixed(1)+"）"):""))
-      : "主频 —（SNR 未达标）";
+      ? ("主频 "+Number(a.f1_hz).toFixed(3)+"Hz")
+      : "主频 —";
     ctx.fillStyle=o.color;
     ctx.fillText(o.name+"  "+txt, PAD.l+2, h-PAD.b-4-i*11);
   });
@@ -2026,7 +2054,7 @@ function renderMarkerInitView(){
       // 同上：占位值，不加真实口径后缀
       h+=`<tr><td><span style="display:inline-block;width:10px;height:3px;background:${c};vertical-align:middle;margin-right:5px"></span>${pid}</td>`+
         `<td class="ph">${fmt(v.deflection_mm,3)}</td>`+
-        `<td class="ph">${fmt(v.cable_force_kN,2)} <small>${({frequency_model:'频率估算',sag_model:'下沉估算',held:'保持',initial_assumed:'初始设定',pending_production:'等待结算'})[v.force_source]||'未建立'}${v.force_age_s!=null?' / '+fmt(v.force_age_s,0)+'s':''}${v.calibration_window_match===false?' / 窗口需重标':''}${v.parameters_status==='pending_confirmation'?' / 120kN、25mm待确认':''}${v.calibration_status==='pending_joint_calibration'?' / 联合门控待标定':''}${v.differential_offset_mm!=null?' / 低减高 '+fmt(v.differential_offset_mm,2)+'mm':''}${v.asymmetry_warning?' / 两侧不对称':''}</small></td></tr>`;
+        `<td>${forceCell(pid,v)}</td></tr>`;
     }
     iit.innerHTML=h;
   }
@@ -2156,7 +2184,7 @@ function renderMarkerAna(ana, label, pids){
     // 挠度/索力为占位值（未计算），只显示数值，不再缀"(首帧=100)"这类真实口径说明
     at.innerHTML+=`<tr><td>${dot}${pid}</td><td>${fmt(v.max_amp_mm,3)}</td>
       <td>${fmt(v.f1_hz,4)}</td><td class="ph">${fmt(v.deflection_mm,3)}</td>
-      <td class="ph">${fmt(v.cable_force_kN,2)} <small>${({frequency_model:'频率估算',sag_model:'下沉估算',held:'保持',initial_assumed:'初始设定',pending_production:'等待结算'})[v.force_source]||'未建立'}${v.force_age_s!=null?' / '+fmt(v.force_age_s,0)+'s':''}${v.calibration_window_match===false?' / 窗口需重标':''}${v.parameters_status==='pending_confirmation'?' / 120kN、25mm待确认':''}${v.calibration_status==='pending_joint_calibration'?' / 联合门控待标定':''}${v.differential_offset_mm!=null?' / 低减高 '+fmt(v.differential_offset_mm,2)+'mm':''}${v.asymmetry_warning?' / 两侧不对称':''}</small></td></tr>`;
+      <td>${forceCell(pid,v)}</td></tr>`;
   }
   const el=document.getElementById("anaTime");
   if(el) el.textContent = label||"—";
@@ -2345,6 +2373,39 @@ let markerQueued=null;    // busy 期间被挡下的"强制刷新"（pause/ended
 let markerWinErr=0;       // 联动请求失败计数（只告警前几次，避免刷屏）
 let markerIsFile=false;   // 当前测振源是否为视频文件（流没有 currentTime，无法联动）
 let markerLiveCam=null;   // 当前选中的测振相机
+
+// 视频 / 下方分析区可拖拽分隔条：比例存在 localStorage，刷新后保持。
+(function initMarkerSplitter(){
+  const pane=document.getElementById("markerLivePane");
+  const bar=document.getElementById("markerSplitter");
+  if(!pane||!bar) return;
+  const key="markerMediaHeightPct";
+  const saved=Number(localStorage.getItem(key));
+  const apply=pct=>{
+    const v=Math.max(15,Math.min(75,pct));
+    pane.style.setProperty("--marker-media-h",v+"%");
+    try{ localStorage.setItem(key,String(v)); }catch(e){}
+  };
+  if(Number.isFinite(saved)&&saved>0) apply(saved);
+  bar.addEventListener("pointerdown",e=>{
+    e.preventDefault();
+    bar.setPointerCapture(e.pointerId);
+    bar.classList.add("dragging");
+    const rect=pane.getBoundingClientRect();
+    const move=ev=>apply((ev.clientY-rect.top)/rect.height*100);
+    const up=ev=>{
+      bar.classList.remove("dragging");
+      bar.removeEventListener("pointermove",move);
+      bar.removeEventListener("pointerup",up);
+      bar.removeEventListener("pointercancel",up);
+      try{ bar.releasePointerCapture(ev.pointerId); }catch(err){}
+    };
+    bar.addEventListener("pointermove",move);
+    bar.addEventListener("pointerup",up);
+    bar.addEventListener("pointercancel",up);
+  });
+  bar.addEventListener("dblclick",()=>apply(42));
+})();
 
 // 离开 live 视图时清空媒体框：移除 <img>/<video>，浏览器随之停止拉流/播放，
 // 避免隐藏期后台空跑 MJPEG 或视频解码。清空 dataset.state 使返回 live 时强制重建。
@@ -2553,6 +2614,29 @@ RECORDS_HTML_TEMPLATE = r"""<!DOCTYPE html>
 <script>
 let ALL=[], curFilter="all";
 function fmt(v,d=2){ return (v===null||v===undefined)?"—":Number(v).toFixed(d); }
+// 索力单元格只显示估算数字或“无”；来源、时效等细节写入浏览器控制台日志。
+const forceMetaLog={};
+function forceCell(pid,v){
+  const f=Number(v&&v.cable_force_kN);
+  const src=(v&&v.force_source)||"";
+  const usable=(src==="frequency_model"||src==="sag_model"||src==="held")
+    && Number.isFinite(f) && !v.placeholder
+    && (v&&v.force_status)!=="initial_assumption";
+  const sig=JSON.stringify([src,v&&v.force_status,v&&v.force_reason,
+    v&&v.force_method_label,v&&v.mode_status,v&&v.force_age_s,
+    v&&v.parameters_status,v&&v.candidate_force_kN,v&&v.reference_mac]);
+  if(sig!==forceMetaLog[pid]){
+    forceMetaLog[pid]=sig;
+    console.debug("[振动分析] "+pid+" 索力详情",{
+      source:src, status:v&&v.force_status, reason:v&&v.force_reason,
+      method:v&&v.force_method_label, mode:v&&v.mode_status,
+      age_s:v&&v.force_age_s, parameters:v&&v.parameters_status,
+      candidate_kN:v&&v.candidate_force_kN, reference_mac:v&&v.reference_mac,
+      offsets:[v&&v.low_offset_mm,v&&v.high_offset_mm]
+    });
+  }
+  return usable?f.toFixed(2)+"kN":"无";
+}
 function typeCls(t){ return t==='pole'?'t-pole':(t==='cable'?'t-cable':(t==='vibration'?'t-vib':(t==='amplitude'?'t-amp':'t-defl'))); }
 function typeLabel(t){ return t==='pole'?'立柱超限':(t==='cable'?'索力报警':(t==='vibration'?'振动报警':(t==='amplitude'?'振幅报警':'挠度报警'))); }
 
