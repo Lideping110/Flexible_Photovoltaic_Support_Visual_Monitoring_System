@@ -1975,13 +1975,14 @@ function drawSpectrum(canvas, specs, gate, ana){
 
 function fmt(v,d=2){ return (v===null||v===undefined)?"—":Number(v).toFixed(d); }
 // 索力单元格只显示估算数字或“无”；来源、时效等细节写入浏览器控制台日志。
+// held（含 initial_assumption 的初始保持值、held_previous_estimate 的上次计算值）
+// 一律显示保持数值——无有效频率时不应留空；只有 pending/disabled/无数值才显示“无”。
 const forceMetaLog={};
 function forceCell(pid,v){
   const f=Number(v&&v.cable_force_kN);
   const src=(v&&v.force_source)||"";
   const usable=(src==="frequency_model"||src==="sag_model"||src==="held")
-    && Number.isFinite(f) && !(v&&v.placeholder)
-    && (v&&v.force_status)!=="initial_assumption";
+    && Number.isFinite(f) && !(v&&v.placeholder);
   const sig=JSON.stringify([src,v&&v.force_status,v&&v.force_reason,
     v&&v.force_method_label,v&&v.mode_status,v&&v.force_age_s,
     v&&v.parameters_status,v&&v.candidate_force_kN,v&&v.reference_mac]);
@@ -2201,7 +2202,10 @@ function renderMarkerAna(ana, label, pids){
   const at=document.querySelector("#markerAnaTbl tbody");
   if(!at) return;
   at.innerHTML="";
-  const keys=(pids&&pids.length)?pids:Object.keys(ana||{}).sort();
+  // 振动分析表只展示跨级 S1/S2（每跨一个整体等效索力）；M1-M4 单靶标
+  // 仍参与上面的 dy 曲线/频谱诊断，但不再进这张表。
+  const raw=(pids&&pids.length)?pids:Object.keys(ana||{}).sort();
+  const keys=raw.filter(p=>/^S\d+$/.test(p));
   if(!keys.length){ at.innerHTML='<tr><td colspan="5" class="empty">等待数据…</td></tr>';
     const e0=document.getElementById("anaTime"); if(e0) e0.textContent="—"; return; }
   for(const pid of keys){
