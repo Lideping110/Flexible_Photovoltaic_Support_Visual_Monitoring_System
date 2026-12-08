@@ -185,7 +185,7 @@ marker:
   # 索力指数 cable_force_idx 已删除；索力当前只展示频率法/垂度法模型估算，不参与振动报警。
   alarm:
     amplitude_mm: 20.0
-    deflection_mm: 0.0
+    deflection_mm: 20.0
     # 报警视频片段保留上限：只保留最近 N 个报警窗口，超出的整组删除
     #（{原名}_original.mp4 + _h264.mp4 + 引用它们的侧车 json，避免磁盘无限增长）。
     # 同一窗口被振幅/挠度/索力多条件同时触发时共享片段，按窗口整组同进同出。
