@@ -82,6 +82,9 @@ class StaticModelRegression(unittest.TestCase):
         self.assertEqual(set(result), {"S1"})
         self.assertEqual(set(result["S1"]["sag_forces"]), {"M1", "M2"})
         self.assertAlmostEqual(result["S1"]["sag_forces"]["M1"]["cable_force_kN"], 61.931462, places=6)
+        self.assertAlmostEqual(result["S1"]["static_initial"]["installed"]["sag_mm"],
+                               90.030586, places=6)
+        self.assertEqual(result["S1"]["deflection_mm"], 0.0)
 
     def test_model_switch_and_validation(self):
         from utils.cable_force import CableStatics

@@ -14,14 +14,14 @@ cameras:
   # image_relative 默认 true，world_3d 默认 false（外参模式在像素点层面用
   # K/dist 反投影，再全图去畸变会重复去畸变）。marker 固定不去畸变。
   - id: pole_cam_01
-    enabled: false
+    enabled: true
     # RTSP 实时流（现场部署示例）：
       # "rtsp://admin:password@192.168.1.64:554/streaming/Channels/101"
     # 当前为联调测试，使用本地视频文件。
-    url: "1080/heng.mp4"
+    url: "1080/1080.mp4"
     # url: "rtsp://admin:hhjt110110@192.168.1.65:554/streaming/Channels/101"
     task: pole                      # pole = 立柱监测（分割模型，1fps 抽帧）
-    undistort: false                 # true=抽帧后去畸变；false=用原始帧
+    undistort: true                 # true=抽帧后去畸变；false=用原始帧
     # 本摄像头专属标定：内参 K / 畸变 dist / 外参 R,t（OpenCV 约定 Xc = R Xw + t）
     calibration:
       K:
@@ -80,8 +80,8 @@ cameras:
 models:
   pole_seg:
     # 立柱实例分割模型：优先 OpenVINO 导出目录（含 .xml，dynamic 支持多 batch），回退 .pt 权重
-    openvino_dir: "./models/model_openvino_model"
-    weights: "./models/model.pt"
+    openvino_dir: "./models/ch_pole26s_seg_openvino_model"
+    weights: "./models/ch_pole26s_seg.pt"
     confidence: 0.25
     class_id: 0
     device: "intel:gpu"                   # 有 CUDA 可改 "0"；OpenVINO 时用 "cpu" 或 "intel:gpu"

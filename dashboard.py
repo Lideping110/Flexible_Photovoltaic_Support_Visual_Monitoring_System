@@ -905,6 +905,8 @@ def _marker_init_analysis(mdir: Path, window_s: float = 30.0):
                 for s in params["paired_spans"]
                 if present & {s["id"], s["low"], s["high"]}}
     return {item["pid"]: {"deflection_mm": 0.0,
+            "initial_sag_mm": params["initial_sag_mm"],
+            "static_initial": params["static_initial"],
             "cable_force_kN": params["initial_force_kN"],
             "force_source": "initial_assumed", "placeholder": False}
             for item in init.get("targets", []) if item.get("pid")}
@@ -1700,7 +1702,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>柔性光伏支架视觉监测系统</title>
+<title>柔性光伏支架可视化监测系统</title>
 <style>
   * { box-sizing: border-box; }
   html,body { margin:0; height:100%; background:#0b0f17; color:#e6edf3;
@@ -1778,7 +1780,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 </head>
 <body>
 <div id="clock"></div>
-<header><span class="dot"></span>柔性光伏支架可视化监测
+<header><span class="dot"></span>柔性光伏支架可视化监测系统
   <nav class="nav"><a href="/" class="active">实时监控</a><a href="/records">报警记录</a></nav>
 </header>
 <div class="grid">
@@ -1791,21 +1793,29 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     </div>
     <div class="content">
       <!-- 初始状态画面：初始帧可视化 + 初始基准状态 -->
-      <div class="viewpane" data-panel="pole" data-view="init">
-        <div class="sec-bar"><label>选择相机：</label><select id="poleInitSel" class="camsel"></select></div>
+      <div class="viewpane split-view" id="poleInitPane" data-panel="pole" data-view="init">
+        <div class="sec-bar"><label>选择相机：</label><select id="poleInitSel" class="camsel"></select>
+          <span style="font-size:11px;color:#5b6776">拖拽下方分隔条可调整视频与初始状态表高度</span></div>
         <div class="media-box"><img id="poleInitFrame" alt="初始帧可视化"></div>
-        <div class="sec-title">初始基准状态（左右/前后倾斜 · 约定：负=左/后，正=右/前）</div>
-        <table id="poleInitTbl"><thead><tr><th>立柱</th><th>左右倾斜(°)</th><th>前后倾斜(°)</th><th>总倾角(°)</th></tr></thead><tbody></tbody></table>
+        <div class="splitter" id="poleInitSplitter" title="拖动调整视频与初始状态表高度" role="separator" aria-orientation="horizontal"></div>
+        <div class="marker-lower">
+          <div class="sec-title">初始基准状态（左右/前后倾斜 · 约定：负=左/后，正=右/前）</div>
+          <table id="poleInitTbl"><thead><tr><th>立柱</th><th>左右倾斜(°)</th><th>前后倾斜(°)</th><th>总倾角(°)</th></tr></thead><tbody></tbody></table>
+        </div>
       </div>
       <!-- 实时展示画面：裸播录制/拉流 + 初始基准 + 当前状态 -->
-      <div class="viewpane" data-panel="pole" data-view="live" style="display:none">
-        <div class="sec-bar"><label>选择相机：</label><select id="poleLiveSel" class="camsel"></select></div>
+      <div class="viewpane split-view" id="poleLivePane" data-panel="pole" data-view="live" style="display:none">
+        <div class="sec-bar"><label>选择相机：</label><select id="poleLiveSel" class="camsel"></select>
+          <span style="font-size:11px;color:#5b6776">拖拽下方分隔条可调整视频与状态表高度</span></div>
         <div class="media-box" id="poleLiveMedia"></div>
+        <div class="splitter" id="poleLiveSplitter" title="拖动调整视频与状态表高度" role="separator" aria-orientation="horizontal"></div>
+        <div class="marker-lower">
         <div class="sec-title">初始基准状态</div>
         <table id="poleInitTblLive"><thead><tr><th>立柱</th><th>左右倾斜(°)</th><th>前后倾斜(°)</th><th>总倾角(°)</th></tr></thead><tbody></tbody></table>
         <div class="sec-title">当前状态（每帧即该秒快照 · <span id="poleFrame"></span>）</div>
         <table id="poleCurTbl"><thead><tr><th>立柱</th><th>左右倾斜(°)</th><th>前后倾斜(°)</th><th>总倾角(°)</th><th>相对初始变化(°)</th><th>状态</th><th>报警</th></tr></thead><tbody></tbody></table>
         <div id="poleLiveTime" class="sec-title"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -1825,7 +1835,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <div class="splitter" id="markerInitSplitter" title="拖动调整视频与初始状态表高度" role="separator" aria-orientation="horizontal"></div>
         <div class="marker-lower">
           <div class="sec-title">各目标初始挠度与索力（<span class="ph">初始值由静力模型计算；两路均为模型估算</span>）</div>
-          <table id="markerInitTbl"><thead><tr><th>目标</th><th>初始相对下沉(mm)</th><th>初始整体索力(kN，理论)</th><th>初始逐索索力(kN，理论)</th></tr></thead><tbody></tbody></table>
+          <table id="markerInitTbl"><thead><tr><th>目标</th><th>初始垂度(mm，理论)</th><th>初始整体索力(kN，理论)</th><th>初始逐索索力(kN，理论)</th></tr></thead><tbody></tbody></table>
         </div>
       </div>
       <!-- 实时分析界面：裸播录制/拉流 + 时移曲线 + 振动分析 -->
@@ -2075,9 +2085,11 @@ function renderMarkerInitView(){
     let h="";
     for(const pid of initPids){
       const v=initAna[pid]; const c=colorOf(pid,initPids);
-      // 同上：占位值，不加真实口径后缀
+      // 初始垂度取当前配置模型的安装后恒载态，不是裸索垂度或实时位移。
+      const installed=v.static_initial&&v.static_initial.installed;
+      const initialSag=installed?installed.sag_mm:v.initial_sag_mm;
       h+=`<tr><td><span style="display:inline-block;width:10px;height:3px;background:${c};vertical-align:middle;margin-right:5px"></span>${pid}</td>`+
-        `<td class="ph">${fmt(v.deflection_mm,3)}</td>`+
+        `<td>${fmt(initialSag,3)}</td>`+
         `<td>${forceCell(pid,v)}</td><td>${sagForceCell(v)}</td></tr>`;
     }
     iit.innerHTML=h;
@@ -2417,6 +2429,8 @@ let markerLiveCam=null;   // 当前选中的测振相机
 // 会因 pointerId 无效抛错，导致整段拖拽监听注册失败（表现为"拖不动"）。
 (function initSplitters(){
   const defs=[
+    {pane:"poleInitPane",   bar:"poleInitSplitter",   key:"poleInitMediaHeightPct"},
+    {pane:"poleLivePane",   bar:"poleLiveSplitter",   key:"poleLiveMediaHeightPct"},
     {pane:"markerInitPane", bar:"markerInitSplitter", key:"markerInitMediaHeightPct"},
     {pane:"markerLivePane", bar:"markerSplitter",      key:"markerLiveMediaHeightPct"},
   ];
@@ -2622,7 +2636,7 @@ RECORDS_HTML_TEMPLATE = r"""<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>柔性光伏支架视觉监测系统 · 报警记录</title>
+<title>柔性光伏支架可视化监测系统 · 报警记录</title>
 <style>
   * { box-sizing: border-box; }
   html,body { margin:0; min-height:100%; background:#0b0f17; color:#e6edf3;
@@ -2663,7 +2677,7 @@ RECORDS_HTML_TEMPLATE = r"""<!DOCTYPE html>
 </head>
 <body>
 <div id="clock"></div>
-<header><span class="dot"></span>柔性光伏支架可视化监测
+<header><span class="dot"></span>柔性光伏支架可视化监测系统
   <nav class="nav"><a href="/">实时监控</a><a href="/records" class="active">报警记录</a></nav>
 </header>
 <div class="wrap">
