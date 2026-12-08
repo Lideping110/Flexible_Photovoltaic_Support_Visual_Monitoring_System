@@ -1707,17 +1707,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   * { box-sizing: border-box; }
   html,body { margin:0; height:100%; background:#0b0f17; color:#e6edf3;
     font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; }
-  #clock { position:fixed; top:8px; right:18px; font-size:14px; color:#7d8794; z-index:9; }
-  header { padding:10px 18px; font-size:18px; font-weight:600; letter-spacing:1px;
+  #clock { position:fixed; top:8px; right:18px; font-size:16px; color:#7d8794; z-index:9; }
+  header { padding:10px 18px; font-size:20px; font-weight:600; letter-spacing:1px;
     border-bottom:1px solid #1c2430; display:flex; align-items:center; gap:12px; }
   header .dot { width:10px; height:10px; border-radius:50%; background:#3fb950; box-shadow:0 0 8px #3fb950; }
   .nav { margin-left:auto; display:flex; gap:10px; }
-  .nav a { color:#9fd0ff; text-decoration:none; font-size:13px; font-weight:600; padding:5px 14px; border:1px solid #1c2430; border-radius:8px; background:#111824; }
+  .nav a { color:#9fd0ff; text-decoration:none; font-size:15px; font-weight:600; padding:5px 14px; border:1px solid #1c2430; border-radius:8px; background:#111824; }
   .nav a.active { background:#16202e; border-color:#3fb950; color:#7ee787; }
   .nav a:hover { border-color:#3fb950; }
   .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:12px; height:calc(100% - 52px); }
   .panel { background:#111824; border:1px solid #1c2430; border-radius:10px; display:flex; flex-direction:column; overflow:hidden; }
-  .panel > h2 { margin:0; padding:8px 12px; font-size:14px; background:#0e1521; border-bottom:1px solid #1c2430; color:#9fd0ff; }
+  .panel > h2 { margin:0; padding:8px 12px; font-size:16px; background:#0e1521; border-bottom:1px solid #1c2430; color:#9fd0ff; }
   .panel.alarm > h2 { color:#ff7b72; }
   .content { flex:1 1 0; min-height:0; overflow:hidden; padding:8px 10px;
     display:flex; flex-direction:column; }
@@ -1726,16 +1726,16 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
      具体 flex 分配在下方 .viewpane .media-box 规则里。 */
   .media-box { width:100%; background:#000; display:flex; align-items:center; justify-content:center; border-radius:8px; overflow:hidden; margin-bottom:8px; }
   .media-box img, .media-box video, .media-box canvas { max-width:100%; max-height:100%; object-fit:contain; background:#000; }
-  table { width:100%; border-collapse:collapse; font-size:12px; }
-  th,td { padding:4px 6px; border-bottom:1px solid #1a2230; text-align:center; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th,td { padding:5px 8px; border-bottom:1px solid #1a2230; text-align:center; }
   th { color:#7d8794; font-weight:500; }
   .ok { color:#3fb950; } .bad { color:#ff7b72; } .warn { color:#d29922; }
-  .sec-title { font-size:12px; color:#7d8794; margin:6px 0 3px; }
+  .sec-title { font-size:14px; color:#7d8794; margin:6px 0 3px; }
   canvas { width:100%; display:block; background:#0c121c; border-radius:6px; }
   .charts { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-  .badge { display:inline-block; padding:1px 7px; border-radius:10px; font-size:11px; }
+  .badge { display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; }
   .viewbar { display:flex; gap:8px; padding:6px 10px; background:#0e1521; border-bottom:1px solid #1c2430; flex-wrap:wrap; }
-  .vbtn { background:#111824; color:#c9d4e0; border:1px solid #1c2430; border-radius:8px; padding:4px 12px; font-size:12px; cursor:pointer; }
+  .vbtn { background:#111824; color:#c9d4e0; border:1px solid #1c2430; border-radius:8px; padding:5px 14px; font-size:14px; cursor:pointer; }
   .vbtn.active { background:#16202e; border-color:#3fb950; color:#7ee787; }
   .vbtn:hover { border-color:#3fb950; }
   .media-box img, .media-box video, .media-box canvas { max-width:100%; max-height:100%; object-fit:contain; background:#000; }
@@ -1756,17 +1756,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   .split-view .media-box { flex:0 0 var(--split-media-h, 42%); min-height:90px; }
   .marker-lower { flex:1 1 auto; min-height:130px; overflow-y:auto; padding-right:2px; }
   .sec-bar { display:flex; align-items:center; gap:8px; margin:2px 0 6px; }
-  .sec-bar label { font-size:12px; color:#7d8794; }
-  .camsel { background:#111824; color:#c9d4e0; border:1px solid #1c2430; border-radius:8px; padding:3px 8px; font-size:12px; min-width:170px; }
+  .sec-bar label { font-size:14px; color:#7d8794; }
+  .camsel { background:#111824; color:#c9d4e0; border:1px solid #1c2430; border-radius:8px; padding:4px 10px; font-size:14px; min-width:190px; }
   .camsel:focus { outline:none; border-color:#3fb950; }
-  .empty { color:#5b6776; font-size:12px; text-align:center; padding:10px; }
-  .wininfo { color:#3fb950; font-size:11px; margin-left:6px; }
+  .empty { color:#5b6776; font-size:14px; text-align:center; padding:10px; }
+  .wininfo { color:#3fb950; font-size:13px; margin-left:6px; }
   /* 占位标记：挠度/索力尚无物理模型，界面显示占位值，明确标注避免被当成实测值 */
-  .ph { color:#d29922; font-size:10px; font-weight:400; margin-left:4px; }
+  .ph { color:#d29922; font-size:12px; font-weight:400; margin-left:4px; }
   /* 左右面板显示开关（h2 需 flex 让开关靠右） */
   .panel > h2 { display:flex; align-items:center; }
   .ptgl { margin-left:auto; display:inline-flex; align-items:center; gap:7px;
-    cursor:pointer; font-size:11px; color:#7d8794; user-select:none; flex:none; }
+    cursor:pointer; font-size:13px; color:#7d8794; user-select:none; flex:none; }
   .ptgl input { display:none; }
   .ptgl .tk { width:34px; height:18px; border-radius:9px; background:#1c2430;
     position:relative; transition:background .15s; flex:none; }
@@ -1795,7 +1795,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       <!-- 初始状态画面：初始帧可视化 + 初始基准状态 -->
       <div class="viewpane split-view" id="poleInitPane" data-panel="pole" data-view="init">
         <div class="sec-bar"><label>选择相机：</label><select id="poleInitSel" class="camsel"></select>
-          <span style="font-size:11px;color:#5b6776">拖拽下方分隔条可调整视频与初始状态表高度</span></div>
+          <span style="font-size:13px;color:#5b6776">拖拽下方分隔条可调整视频与初始状态表高度</span></div>
         <div class="media-box"><img id="poleInitFrame" alt="初始帧可视化"></div>
         <div class="splitter" id="poleInitSplitter" title="拖动调整视频与初始状态表高度" role="separator" aria-orientation="horizontal"></div>
         <div class="marker-lower">
@@ -1806,7 +1806,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       <!-- 实时展示画面：裸播录制/拉流 + 初始基准 + 当前状态 -->
       <div class="viewpane split-view" id="poleLivePane" data-panel="pole" data-view="live" style="display:none">
         <div class="sec-bar"><label>选择相机：</label><select id="poleLiveSel" class="camsel"></select>
-          <span style="font-size:11px;color:#5b6776">拖拽下方分隔条可调整视频与状态表高度</span></div>
+          <span style="font-size:13px;color:#5b6776">拖拽下方分隔条可调整视频与状态表高度</span></div>
         <div class="media-box" id="poleLiveMedia"></div>
         <div class="splitter" id="poleLiveSplitter" title="拖动调整视频与状态表高度" role="separator" aria-orientation="horizontal"></div>
         <div class="marker-lower">
@@ -1830,7 +1830,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       <!-- 初始状态画面：仅各目标初始挠度 + 索力（视频/表格可拖拽） -->
       <div class="viewpane split-view" id="markerInitPane" data-panel="marker" data-view="init">
         <div class="sec-bar"><label>选择相机：</label><select id="markerInitSel" class="camsel"></select>
-          <span style="font-size:11px;color:#5b6776">拖拽下方分隔条可调整视频与初始状态表高度</span></div>
+          <span style="font-size:13px;color:#5b6776">拖拽下方分隔条可调整视频与初始状态表高度</span></div>
         <div class="media-box"><img id="markerInitFrame" alt="初始帧可视化"></div>
         <div class="splitter" id="markerInitSplitter" title="拖动调整视频与初始状态表高度" role="separator" aria-orientation="horizontal"></div>
         <div class="marker-lower">
@@ -1841,14 +1841,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       <!-- 实时分析界面：裸播录制/拉流 + 时移曲线 + 振动分析 -->
       <div class="viewpane split-view" id="markerLivePane" data-panel="marker" data-view="live" style="display:none">
         <div class="sec-bar"><label>选择相机：</label><select id="markerLiveSel" class="camsel"></select>
-          <span style="font-size:11px;color:#5b6776">拖拽下方分隔条可调整视频与分析区高度</span></div>
+          <span style="font-size:13px;color:#5b6776">拖拽下方分隔条可调整视频与分析区高度</span></div>
         <div class="media-box" id="markerLiveMedia"></div>
         <div class="splitter" id="markerSplitter" title="拖动调整视频与振动分析区高度" role="separator" aria-orientation="horizontal"></div>
         <div class="marker-lower">
           <div class="sec-title">垂向位移曲线 dy（当前 0~__MARKER_WINDOW_S__s 窗口，mm）<span id="markerWinInfo" class="wininfo"></span></div>
           <div class="charts">
-            <canvas id="chartShift" height="120"></canvas>
-            <canvas id="chartSpectrum" height="120"></canvas>
+            <canvas id="chartShift" height="160"></canvas>
+            <canvas id="chartSpectrum" height="160"></canvas>
           </div>
           <div class="sec-title">垂向频谱 dy（每__MARKER_WINDOW_S__s更新）</div>
           <div class="sec-title">上下振动分析（主频基于 dy · 每__MARKER_WINDOW_S__s更新 · <span id="anaTime"></span>）</div>
@@ -1860,21 +1860,21 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 </div>
 
 <script>
-const PAD = {l:38,r:10,t:10,b:18};
+const PAD = {l:56,r:20,t:14,b:26};
 const MARKER_WINDOW_S = Number("__MARKER_WINDOW_S__") || 30;
 function drawAxes(ctx,w,h,ymin,ymax,label){ ctx.strokeStyle="#26303f"; ctx.lineWidth=1;
   ctx.beginPath(); ctx.moveTo(PAD.l, PAD.t); ctx.lineTo(PAD.l,h-PAD.b); ctx.lineTo(w-PAD.r,h-PAD.b); ctx.stroke();
-  ctx.fillStyle="#5b6776"; ctx.font="10px sans-serif"; ctx.textAlign="right";
+  ctx.fillStyle="#5b6776"; ctx.font="13px sans-serif"; ctx.textAlign="right";
   for(let i=0;i<=2;i++){ const y=PAD.t+(h-PAD.t-PAD.b)*i/2; const v=ymax-(ymax-ymin)*i/2;
     ctx.fillText(v.toFixed(1), PAD.l-4, y+3); ctx.beginPath(); ctx.moveTo(PAD.l,y); ctx.lineTo(w-PAD.r,y); ctx.strokeStyle="#1a2230"; ctx.stroke(); }
-  ctx.textAlign="left"; ctx.fillText(label, PAD.l+2, PAD.t+10); }
+  ctx.textAlign="left"; ctx.fillText(label, PAD.l+2, PAD.t+13); }
 
 // 多目标配色：按目标名在 pidOrder 中的下标固定分配，曲线/频谱/表格共用同一映射
 const PALETTE=["#58a6ff","#3fb950","#d29922","#ff7b72","#bc8cff","#39c5cf"];
 function colorOf(pid, order){ const i=(order||[]).indexOf(pid); return PALETTE[(i<0?0:i)%PALETTE.length]; }
 
 function drawLegend(ctx,w,h,items){
-  const fs=10; ctx.font=fs+"px sans-serif"; ctx.textAlign="left";
+  const fs=13; ctx.font=fs+"px sans-serif"; ctx.textAlign="left";
   let x=w-PAD.r-2;
   for(let i=items.length-1;i>=0;i--){
     const t=String(items[i].name); const tw=ctx.measureText(t).width;
@@ -1900,12 +1900,12 @@ function drawSeries(canvas, list){
   if(hi-lo<1e-6){ hi+=1; lo-=1; }
   const pad=(hi-lo)*0.1; lo-=pad; hi+=pad;
   drawAxes(ctx,w,h,lo,hi,"mm · 时间(s)");
-  ctx.fillStyle="#3f4a58"; ctx.font="9px sans-serif"; ctx.textAlign="center";
+  ctx.fillStyle="#3f4a58"; ctx.font="12px sans-serif"; ctx.textAlign="center";
   for(let i=0;i<=2;i++){
     const sec=MARKER_WINDOW_S*i/2;
-    ctx.fillText(sec.toFixed(sec%1?1:0), PAD.l+(w-PAD.l-PAD.r)*i/2, h-PAD.b+13);
+    ctx.fillText(sec.toFixed(sec%1?1:0), PAD.l+(w-PAD.l-PAD.r)*i/2, h-PAD.b+18);
   }
-  if(!valid.length){ ctx.fillStyle="#5b6776"; ctx.font="11px sans-serif"; ctx.textAlign="left"; ctx.fillText("等待数据…",PAD.l+30,h/2); return; }
+  if(!valid.length){ ctx.fillStyle="#5b6776"; ctx.font="14px sans-serif"; ctx.textAlign="left"; ctx.fillText("等待数据…",PAD.l+30,h/2); return; }
   valid.forEach(s=>{
     ctx.strokeStyle=s.color; ctx.lineWidth=1.6; ctx.beginPath();
     const n=s.data.length;
@@ -1940,14 +1940,14 @@ function drawSpectrum(canvas, specs, gate, ana){
   // 来自同一套固定窗 FFT 算法——前端不再本地做 FFT，杜绝"第三套口径"。
   const g=gate||{ready:true};
   if(!g.ready || !specs || !specs.length){
-    ctx.fillStyle="#5b6776"; ctx.font="11px sans-serif"; ctx.textAlign="left";
+    ctx.fillStyle="#5b6776"; ctx.font="14px sans-serif"; ctx.textAlign="left";
     ctx.fillText("等待窗口累积…",PAD.l+24,h/2-4);
-    if(g.reason){ ctx.fillStyle="#4a5563"; ctx.font="10px sans-serif"; ctx.fillText(g.reason,PAD.l,h/2+14); }
+    if(g.reason){ ctx.fillStyle="#4a5563"; ctx.font="13px sans-serif"; ctx.fillText(g.reason,PAD.l,h/2+14); }
     return;
   }
   const FMAX=5.0;
   const valid=specs.filter(s=>s&&s.freq&&s.power&&s.freq.length);
-  if(valid.length===0){ ctx.fillStyle="#5b6776"; ctx.font="11px sans-serif"; ctx.fillText("等待数据…",PAD.l+30,h/2); return; }
+  if(valid.length===0){ ctx.fillStyle="#5b6776"; ctx.font="14px sans-serif"; ctx.fillText("等待数据…",PAD.l+30,h/2); return; }
   let hi=0; valid.forEach(o=>o.power.forEach(p=>{ if(p>hi) hi=p; })); hi=hi||1;
   drawAxes(ctx,w,h,0,hi,"dy功率 · Hz");
   valid.forEach(o=>{
@@ -1959,9 +1959,9 @@ function drawSpectrum(canvas, specs, gate, ana){
     ctx.stroke();
   });
   // 横轴频率刻度（原图横轴无刻度，看不出主频落在哪）
-  ctx.fillStyle="#3f4a58"; ctx.font="9px sans-serif"; ctx.textAlign="center";
-  for(let i=0;i<=5;i++){ ctx.fillText((FMAX*i/5).toFixed(2), PAD.l+(w-PAD.l-PAD.r)*i/5, h-PAD.b+13); }
-  ctx.textAlign="left"; ctx.font="10px sans-serif";
+  ctx.fillStyle="#3f4a58"; ctx.font="12px sans-serif"; ctx.textAlign="center";
+  for(let i=0;i<=5;i++){ ctx.fillText((FMAX*i/5).toFixed(2), PAD.l+(w-PAD.l-PAD.r)*i/5, h-PAD.b+18); }
+  ctx.textAlign="left"; ctx.font="13px sans-serif";
   valid.forEach((o,i)=>{
     // 主频直接用后端判定值，前端不再自己找峰——否则会出现
     // "图上标着 3.12Hz、表格里是 —"这种两个口径的场面。
@@ -1973,7 +1973,7 @@ function drawSpectrum(canvas, specs, gate, ana){
       ? ("主频 "+Number(a.f1_hz).toFixed(3)+"Hz")
       : "主频 —";
     ctx.fillStyle=o.color;
-    ctx.fillText(o.name+"  "+txt, PAD.l+2, h-PAD.b-4-i*11);
+    ctx.fillText(o.name+"  "+txt, PAD.l+2, h-PAD.b-6-i*17);
   });
   drawLegend(ctx,w,h,valid);
 }
@@ -2641,38 +2641,38 @@ RECORDS_HTML_TEMPLATE = r"""<!DOCTYPE html>
   * { box-sizing: border-box; }
   html,body { margin:0; min-height:100%; background:#0b0f17; color:#e6edf3;
     font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; }
-  #clock { position:fixed; top:8px; right:18px; font-size:14px; color:#7d8794; z-index:9; }
-  header { padding:10px 18px; font-size:18px; font-weight:600; letter-spacing:1px;
+  #clock { position:fixed; top:8px; right:18px; font-size:16px; color:#7d8794; z-index:9; }
+  header { padding:10px 18px; font-size:20px; font-weight:600; letter-spacing:1px;
     border-bottom:1px solid #1c2430; display:flex; align-items:center; gap:14px; }
   header .dot { width:10px; height:10px; border-radius:50%; background:#3fb950; box-shadow:0 0 8px #3fb950; }
   .nav { display:flex; gap:10px; }
-  .nav a { color:#9fd0ff; text-decoration:none; font-size:13px; font-weight:600; padding:5px 14px; border:1px solid #1c2430; border-radius:8px; background:#111824; }
+  .nav a { color:#9fd0ff; text-decoration:none; font-size:15px; font-weight:600; padding:5px 14px; border:1px solid #1c2430; border-radius:8px; background:#111824; }
   .nav a.active { background:#16202e; border-color:#3fb950; color:#7ee787; }
   .nav a:hover { border-color:#3fb950; }
   .wrap { padding:14px 18px; max-width:1100px; margin:0 auto; }
   .bar { display:flex; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap; }
-  .bar h2 { margin:0; font-size:15px; color:#9fd0ff; font-weight:600; }
+  .bar h2 { margin:0; font-size:17px; color:#9fd0ff; font-weight:600; }
   .filters { display:flex; gap:8px; }
-  .filters button { background:#111824; color:#c9d4e0; border:1px solid #1c2430; border-radius:8px; padding:4px 12px; font-size:12px; cursor:pointer; }
+  .filters button { background:#111824; color:#c9d4e0; border:1px solid #1c2430; border-radius:8px; padding:5px 14px; font-size:14px; cursor:pointer; }
   .filters button.active { background:#16202e; border-color:#3fb950; color:#7ee787; }
-  .count { color:#7d8794; font-size:13px; margin-left:auto; }
-  table { width:100%; border-collapse:collapse; font-size:13px; background:#111824; border:1px solid #1c2430; border-radius:10px; overflow:hidden; }
-  th,td { padding:9px 12px; border-bottom:1px solid #1a2230; text-align:left; }
+  .count { color:#7d8794; font-size:15px; margin-left:auto; }
+  table { width:100%; border-collapse:collapse; font-size:14px; background:#111824; border:1px solid #1c2430; border-radius:10px; overflow:hidden; }
+  th,td { padding:10px 14px; border-bottom:1px solid #1a2230; text-align:left; }
   th { color:#7d8794; font-weight:500; background:#0e1521; }
   tbody tr { cursor:pointer; }
   tbody tr:hover { background:#16202e; }
   tbody tr.sel { background:#1c2a1c; }
-  .badge { display:inline-block; padding:1px 8px; border-radius:10px; font-size:11px; }
+  .badge { display:inline-block; padding:1px 9px; border-radius:10px; font-size:12px; }
   .t-pole { background:#3a2230; color:#ff9d96; } .t-cable { background:#2a2340; color:#bc8cff; } .t-amp { background:#23323a; color:#39c5cf; } .t-defl { background:#3a3320; color:#ffd479; } .t-vib { background:#1f2d3a; color:#7ee787; }
   .lvl { color:#ff7b72; font-weight:600; }
-  .empty { color:#5b6776; font-size:14px; padding:40px; text-align:center; background:#111824; border:1px solid #1c2430; border-radius:10px; }
+  .empty { color:#5b6776; font-size:16px; padding:40px; text-align:center; background:#111824; border:1px solid #1c2430; border-radius:10px; }
   .detail { margin-top:14px; background:#111824; border:1px solid #1c2430; border-radius:10px; padding:14px; display:none; }
   .detail.show { display:block; }
-  .detail h3 { margin:0 0 10px; font-size:14px; color:#9fd0ff; }
+  .detail h3 { margin:0 0 10px; font-size:16px; color:#9fd0ff; }
   .detail img { max-width:100%; max-height:420px; object-fit:contain; background:#000; border-radius:6px; display:block; margin-top:8px; }
-  .kv { display:grid; grid-template-columns:110px 1fr; gap:4px 10px; font-size:13px; }
+  .kv { display:grid; grid-template-columns:125px 1fr; gap:5px 10px; font-size:15px; }
   .kv > div:nth-child(odd) { color:#7d8794; }
-  .hint { color:#5b6776; font-size:12px; margin-top:8px; }
+  .hint { color:#5b6776; font-size:14px; margin-top:8px; }
 </style>
 </head>
 <body>
@@ -2740,8 +2740,8 @@ function showDetail(id){
 
   if(r.type==='pole'){
     // 立柱报警：重新编码帧（画框+拟合直线）与原始帧（无叠加）并列展示
-    if(r.snapshot){ h+=`<div style="margin-top:10px;color:#7d8794;font-size:12px">重新编码帧（画框+拟合直线）</div><img src="${r.snapshot}?t=${Date.now()}" alt="重新编码帧">`; }
-    if(r.original){ h+=`<div style="margin-top:10px;color:#7d8794;font-size:12px">原始帧（无叠加）</div><img src="${r.original}?t=${Date.now()}" alt="原始帧">`; }
+    if(r.snapshot){ h+=`<div style="margin-top:10px;color:#7d8794;font-size:13px">重新编码帧（画框+拟合直线）</div><img src="${r.snapshot}?t=${Date.now()}" alt="重新编码帧">`; }
+    if(r.original){ h+=`<div style="margin-top:10px;color:#7d8794;font-size:13px">原始帧（无叠加）</div><img src="${r.original}?t=${Date.now()}" alt="原始帧">`; }
   } else if(r.type==='amplitude' || r.type==='cable' || r.type==='deflection' || r.type==='vibration'){
     // 振动类报警（振幅/索力/挠度，合并为 vibration 后其中之一）：同一窗口共享原始视频片段（<video> 原生播）+ 振动分析数据
     const a=r.analysis||(r.data&&r.data.analysis)||{};
@@ -2751,12 +2751,12 @@ function showDetail(id){
     }
     // r.clip = web 可播副本（{原名}_h264.mp4）；r.clip_native = 原视频文件（保留不删）
     if(r.clip){
-      h+=`<div style="margin-top:10px;color:#7d8794;font-size:12px">原始视频片段（报警窗口 · web 转码副本 H.264）</div><video src="${r.clip}" controls preload="metadata" style="max-width:100%;max-height:420px;background:#000;border-radius:6px;display:block"></video>`;
+      h+=`<div style="margin-top:10px;color:#7d8794;font-size:13px">原始视频片段（报警窗口 · web 转码副本 H.264）</div><video src="${r.clip}" controls preload="metadata" style="max-width:100%;max-height:420px;background:#000;border-radius:6px;display:block"></video>`;
     }
     else { h+=`<div class="hint">原始视频片段：当前源为实时流（无落地文件）、尚未抽取，或 web 转码副本生成失败（详见"原视频文件"行），仅保留振动分析数据。</div>`; }
     if(r.clip_native){
-      h+=`<div style="margin-top:8px;color:#7d8794;font-size:12px">原视频文件（保持原始编码 · 浏览器可能无法直接播放，可下载留存）</div>`+
-         `<div><a href="${r.clip_native}" download style="color:#39c5cf;font-size:12px">⬇ 下载 ${r.clip_native.split('/').pop()}</a></div>`;
+      h+=`<div style="margin-top:8px;color:#7d8794;font-size:13px">原视频文件（保持原始编码 · 浏览器可能无法直接播放，可下载留存）</div>`+
+         `<div><a href="${r.clip_native}" download style="color:#39c5cf;font-size:13px">⬇ 下载 ${r.clip_native.split('/').pop()}</a></div>`;
     }
     h+='<div class="kv" style="margin-top:10px">';
     h+=`<div>主频</div><div>${a.frequency_hz!=null?fmt(a.frequency_hz,3)+" Hz":"—"}${a.frequency_axis?(" ("+a.frequency_axis+")"):""}</div>`;
