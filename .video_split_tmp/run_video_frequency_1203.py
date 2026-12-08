@@ -48,6 +48,8 @@ def replay(rows, fps, config, window, target):
                           threading.Event(), min_span_s=fft.get('min_span_s'),
                           gate_config=gate)
     spectra = [m['data'] for m in list(oq.queue) if m['kind']=='spectrum']
+    from marker_subpixel_tracker.target_branch import offline_backtrack
+    spectra = offline_backtrack(spectra)
     (target/f'spectrum_{window}s.jsonl').write_text(
         ''.join(json.dumps(r,ensure_ascii=False)+'\n' for r in spectra), encoding='utf-8')
     return spectra
@@ -78,6 +80,12 @@ def plot_group(out, group, items, window):
                 ax.axvspan(a,b,color=color,alpha=.08)
                 reason=r.get('reason') or r.get('gate_reason') or '无有效频率'
                 label=f'{a:g}–{b:.1f}s\n{f:.3f} Hz' if f is not None else f'{a:g}–{b:.1f}s\n未通过: {reason}'
+                retrospective = r.get('offline_target_frequency_hz')
+                if retrospective is not None:
+                    label = f'{a:g}–{b:.1f}s\n回溯目标 {retrospective:.3f} Hz（在线未定）'
+                elif axis == 'joint' and f is None and r.get('credible_vibration_candidates'):
+                    peaks = ', '.join(f"{c['f_hz']:.3f}" for c in r['credible_vibration_candidates'])
+                    label += '\n候选: '+peaks+' Hz'
                 ax.text(.02,.98-k*.19,label,transform=ax.transAxes,va='top',fontsize=6.5,color=color,
                         bbox={'facecolor':'white','alpha':.75,'edgecolor':'none'})
             ax.set_title(f"{Path(item['video']).stem} | {pid}",fontsize=8)
@@ -86,7 +94,7 @@ def plot_group(out, group, items, window):
             ax.tick_params(labelsize=7)
             ax.grid(alpha=.2)
             if len(members)>1: ax.legend(loc='lower right',fontsize=6)
-    fig.suptitle(f'{group} | {window}s固定窗 | 当前main逐帧位移 + 生产频谱链\nM1–M4独立dy主频；S1/S2同相联合主频（试运行门控，非振型认证）',fontsize=15)
+    fig.suptitle(f'{group} | {window}s固定窗 | 当前main逐帧位移 + 生产频谱链\nM1–M4独立dy主频；S1/S2联合主频＋目标选择；MAC0.8；回溯单独标注（非振型认证）',fontsize=15)
     fig.tight_layout(rect=(0,0,1,.95))
     dest=out/f'{group}_{window}s_frequency.png'
     fig.savefig(dest)
@@ -94,7 +102,7 @@ def plot_group(out, group, items, window):
     return str(dest)
 
 
-def main():
+def main(windows=(30,15)):
     out=ROOT/'output'/('main_video_frequency_1203_'+datetime.now().strftime('%Y%m%d_%H%M%S'))
     out.mkdir()
     print('OUTPUT',out,flush=True)
@@ -137,7 +145,7 @@ def main():
         item={'video':str(rel),'group':rel.parts[0],'folder':str(target),'camera':str(camera),
               'fps':fps,'frames':frames,'initialized_pids':pids,'counts':dict(counts),
               'missing_initialized_records':frames*len(pids)-len(rows),'statistics':{}}
-        for window in (30,15):
+        for window in windows:
             spectra=replay(rows,fps,config,window,target)
             joint=[r for r in spectra if r['axis']=='joint']
             single=[r for r in spectra if r['axis']=='dy']
@@ -149,10 +157,10 @@ def main():
         print(f'DONE {n}/{len(videos)} {rel} {item["statistics"]}',flush=True)
     images=[]
     for group in sorted({i['group'] for i in items}):
-        for window in (30,15):
+        for window in windows:
             images.append(plot_group(out,group,[i for i in items if i['group']==group],window))
-    summary={'status':'completed','real_main_runs':len(items),'windows':[30,15],
-             'method':'main30s measurement + same production spectrum analyzer replay at 30s/15s',
+    summary={'status':'completed','real_main_runs':len(items),'windows':list(windows),
+             'method':'main measurement + same production spectrum analyzer replay at '+'/'.join(str(w) for w in windows)+'s',
              'images':images,'videos':items}
     save(out/'summary.json',summary)
     print('COMPLETE',out,flush=True)
@@ -186,5 +194,7 @@ def replay_fixedsub_15s():
 if __name__=='__main__':
     if '--replay-fixedsub-15s' in sys.argv:
         replay_fixedsub_15s()
+    elif '--30s-only' in sys.argv:
+        main(windows=(30,))
     else:
         main()

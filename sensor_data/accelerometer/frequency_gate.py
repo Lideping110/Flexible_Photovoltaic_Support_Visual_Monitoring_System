@@ -458,14 +458,28 @@ def hilbert(x: np.ndarray) -> np.ndarray:
 
 
 def refine_logparabola(f: np.ndarray, P: np.ndarray, i0: int) -> float:
-    """log 域三点抛物线插值，亚格点主频（AZV refine_peak_logparabola）。"""
-    if 0 < i0 < len(P) - 1 and P[i0 - 1] > 0 and P[i0 + 1] > 0:
-        la, lb, lc = math.log(float(P[i0 - 1])), math.log(float(P[i0])), math.log(float(P[i0 + 1]))
-        den = la - 2 * lb + lc
-        if den != 0:
-            df = float(f[1] - f[0])
-            return float(f[i0] + 0.5 * (la - lc) / den * df)
-    return float(f[i0])
+    """log 域三点插值；非局部峰、异常拟合或偏移超半格时保留原格点。
+
+    调用方提供等间隔频率栅格。此保护避免搜索带边缘的斜坡被外推为伪频率，
+    不改变候选选择或门限，也不把回退格点认定为新的真实谱峰。
+    """
+    base = float(f[i0])
+    if not 0 < i0 < len(P) - 1:
+        return base
+    a, b, c = (float(P[j]) for j in (i0 - 1, i0, i0 + 1))
+    if not all(math.isfinite(v) and v > 0 for v in (a, b, c)):
+        return base
+    if b < a or b < c:
+        return base
+    la, lb, lc = math.log(a), math.log(b), math.log(c)
+    den = la - 2 * lb + lc
+    df = float(f[1] - f[0])
+    if not math.isfinite(den) or den == 0 or not math.isfinite(df) or df <= 0:
+        return base
+    refined = float(base + 0.5 * (la - lc) / den * df)
+    if not math.isfinite(refined) or abs(refined - base) > 0.5 * df:
+        return base
+    return refined
 
 
 def preprocess_window(y: np.ndarray, fs: float, p: dict[str, Any]) -> tuple[np.ndarray, int]:

@@ -85,8 +85,9 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
     force_params = load_force_config(force_config_path)
     force_states = {}
     from utils.cable_force import PairedForceEstimator
-    from .gate_core import evaluate_pair
-    pair_buffers, pair_states = {}, {}
+    from .gate_core import evaluate_pair, CandidateBranchTracker
+    from .target_branch import TargetBranchSelector
+    pair_buffers, pair_states, branch_trackers, target_selectors = {}, {}, {}, {}
     # Camera-level marker presence. A span whose BOTH markers were never observed
     # on this camera is not in view (e.g. single-span videos); it must not be
     # reported as a missing-side failure.
@@ -111,6 +112,13 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
                                   complete=complete)
             joint["complete_window"] = complete
             state_key = (cid, span["id"])
+            if state_key not in branch_trackers:
+                branch_trackers[state_key] = CandidateBranchTracker()
+            branch_trackers[state_key].update(joint, seg)
+            if state_key not in target_selectors:
+                target_selectors[state_key] = TargetBranchSelector(
+                    span.get('modal_reference'), force_params['paired_model'])
+            target_selectors[state_key].update(joint, seg)
             if state_key not in pair_states:
                 pair_states[state_key] = PairedForceEstimator(force_params, span)
             physical = pair_states[state_key].update(joint, result_t1)

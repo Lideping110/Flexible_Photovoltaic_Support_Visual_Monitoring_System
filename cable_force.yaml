@@ -35,11 +35,24 @@
 #             用于 calibration；没有标定时，理论估算不能当作经过认证的实测索力。
 #   当前不必优先填写：温度归算、E/A/EI 修正及 output/sanity 阈值。
 #                     若需启用相应扩展模型，再补充材料、截面和温度/约束数据。
-#   当前：视频按S1/S2跨级联合计算，μ总=32.18kg/m，120kN/25mm待确认。
-#   下沉法为两侧固定初始锚点之和，不代表静力平衡精确反算；振型未认证。
-#   accelerometer保留单索16.09kg/m、60kN接口，不自动升级为双索联合模型。
+#   当前：频率法按S1/S2双索整体；垂度法逐索独立反算，不求和、不融合。
+#   裸索60kN水平预拉力→安装后理论初态；振型未认证，结果均为模型估算。
+#   accelerometer保留单索接口，质量与静力初值共享基础参数。
 
-schema_version: "cable_force/v2"
+schema_version: "cable_force/v3"
+
+# 恒温、固定等高支点、真正跨中竖直测量；附加质量已分摊到单索。
+# 总重量=线密度×水平跨距；elastic_catenary按自然材料坐标均布。
+# 可选 shallow_parabola（同荷载口径的浅索近似）；运行逆解不锁定旧自然长度。
+static_model:
+  model: elastic_catenary
+  bare_horizontal_force_kN: 60.0
+  bare_mass_kg_m: 1.099
+  added_mass_kg_m: 14.991
+  E_MPa: 181400.0
+  area_mm2: 139.9756
+  gravity_m_s2: 9.80665
+  deadband_mm: 5.0  # 相对该索上次实际更新值；边界±5mm保持
 
 # 视频按跨联合计算；下列判据为试运行值，待联合通道现场标定。
 paired_spans:
@@ -47,11 +60,11 @@ paired_spans:
   - {id: S2, low: M3, high: M4, L_m: 16.81379}
 paired_model:
   mu_total_kg_m: 32.18
-  initial_force_kN: 120.0  # 待确认：非实测张力
-  initial_sag_mm: 25.0    # 待确认：两侧均为暂定垂度
+  # initial_force_kN / initial_sag_mm 在加载时由 static_model 按跨度计算，不手填
   parameters_status: pending_confirmation
   calibration_status: pending_joint_calibration
-  coherence_min: 0.8
+  coherence_min: 0.7
+  subwindow_mac_min: 0.8  # 候选频带及子窗复向量匹配；插值后判断频带
   phase_max_deg: 25.0
   amplitude_ratio_max: 1.5  # 兼容旧配置，仅诊断，不再作为FDD硬门
   require_verified_mode: false  # 不要求激励标定：提取到可信主频即按频率法更新索力
@@ -59,7 +72,6 @@ paired_model:
   tracking_frequency_tolerance: 0.08  # 仅 confirmation_windows>1 时用于相邻窗关联
   reference_mac_min: 0.9  # 仅填写 modal_reference 时用于匹配，未标定时不生效
   reference_frequency_tolerance: 0.2  # 仅填写 modal_reference 时用于匹配，未标定时不生效
-  allow_empirical_sag_fallback: false  # 下沉保留诊断，不自动替代频率索力
   peak_ratio_min: 8.5
   min_rms_mm: 0.2  # 暂定单侧振动RMS下限，必须现场重标
   f_min_hz: 1.23
@@ -68,20 +80,17 @@ paired_model:
   stability_cv_max: 0.08
   min_valid_fraction: 0.95
   max_gap_frames: 2
-  static_deadband_mm: 0.5
+  # 静态死区统一使用 static_model.deadband_mm
   asymmetry_warning_mm: 2.0  # 暂定诊断阈值，不是安全限值
 
 # 总开关：false = 仅存档参数，不参与任何计算与告警
 enabled: true
 
-# 当前暂定模型：M1-M4 共用；相对首帧下沉为0，不等于绝对垂度为0。
-# 25mm 与60kN为用户指定的经验锚点，非均布重力静力平衡匹配结果。
+# M1-M4共享基础物理参数；相对初始化帧下沉为0，绝对垂度为安装后理论值。
 runtime_model:
-  initial_force_kN: 60.0
-  initial_sag_mm: 25.0
-  initial_sag_source: provisional_user_assumption
+  initial_sag_source: installed_static_model  # 初值由 static_model 计算
   mode_verified: false
-  movement_deadband_mm: 0.5  # 暂定防抖值，非精度认证；可按现场噪声更新
+  # movement_deadband_mm由static_model.deadband_mm统一提供
   min_valid_fraction: 0.95
   min_static_samples: 32
 
@@ -154,7 +163,7 @@ cable:
     diameter_mm: null           # 公称直径，mm
     construction: null          # 结构：1x7 | 6x19 | 8x19 | closed 封闭索 | 其他
     area_mm2: null              # 金属截面积，mm2（规格书值，非外接圆面积）
-    E_MPa: 195000               # 弹性模量，MPa（钢绞线常用 1.95e5）
+    E_MPa: 181400               # 弹性模量，MPa（钢绞线常用 1.95e5）
     mass_per_m: null            # 索自重线密度，kg/m（规格书值；钢绞线实际为 7850×A×0.75~0.85）
     pretension_kN: null         # 设计/初始预张力，kN
     damper: null                # 阻尼器/减振器说明（有则填，会影响频率）
@@ -164,7 +173,7 @@ cable:
     diameter_mm: null
     construction: null
     area_mm2: null
-    E_MPa: 195000
+    E_MPa: 181400
     mass_per_m: null
     pretension_kN: null
     damper: null

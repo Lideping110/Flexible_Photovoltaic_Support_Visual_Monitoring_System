@@ -905,11 +905,12 @@ def _marker_init_analysis(mdir: Path, window_s: float = 30.0):
     params = load_force_config()
     init = load_json(mdir / "init" / "init_state.json") or {}
     if params["paired_spans"]:
-        return {s["id"]: {"deflection_mm": 0.0,
-                "cable_force_kN": params["paired_model"]["initial_force_kN"],
-                "parameters_status": "pending_confirmation",
-                "force_source": "initial_assumed", "placeholder": False}
-                for s in params["paired_spans"]}
+        from utils.cable_force import PairedForceEstimator
+        present = {item.get("pid") for item in init.get("targets", [])}
+        present.update(r.get("pid") for r in spec_rows)
+        return {s["id"]: dict(PairedForceEstimator(params, s).update({}, 0), deflection_mm=0.0)
+                for s in params["paired_spans"]
+                if present & {s["id"], s["low"], s["high"]}}
     return {item["pid"]: {"deflection_mm": 0.0,
             "cable_force_kN": params["initial_force_kN"],
             "force_source": "initial_assumed", "placeholder": False}
@@ -1829,8 +1830,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <div class="media-box"><img id="markerInitFrame" alt="初始帧可视化"></div>
         <div class="splitter" id="markerInitSplitter" title="拖动调整视频与初始状态表高度" role="separator" aria-orientation="horizontal"></div>
         <div class="marker-lower">
-          <div class="sec-title">各目标初始挠度与索力（<span class="ph">初始索力为设定值；当前索力为模型估算</span>）</div>
-          <table id="markerInitTbl"><thead><tr><th>目标</th><th>初始相对下沉(mm)</th><th>初始索力(kN，设定)</th></tr></thead><tbody></tbody></table>
+          <div class="sec-title">各目标初始挠度与索力（<span class="ph">初始值由静力模型计算；两路均为模型估算</span>）</div>
+          <table id="markerInitTbl"><thead><tr><th>目标</th><th>初始相对下沉(mm)</th><th>初始整体索力(kN，理论)</th><th>初始逐索索力(kN，理论)</th></tr></thead><tbody></tbody></table>
         </div>
       </div>
       <!-- 实时分析界面：裸播录制/拉流 + 时移曲线 + 振动分析 -->
@@ -1847,7 +1848,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           </div>
           <div class="sec-title">垂向频谱 dy（每__MARKER_WINDOW_S__s更新）</div>
           <div class="sec-title">上下振动分析（主频基于 dy · 每__MARKER_WINDOW_S__s更新 · <span id="anaTime"></span>）</div>
-          <table id="markerAnaTbl"><thead><tr><th>目标</th><th>最大振幅(mm)</th><th>上下振动主频率 dy (Hz)</th><th>相对下沉(mm)</th><th>频率法模型估算索力</th></tr></thead><tbody></tbody></table>
+          <table id="markerAnaTbl"><thead><tr><th>目标</th><th>最大振幅(mm)</th><th>上下振动主频率 dy (Hz)</th><th>相对下沉(mm)</th><th>频率法整体索力(kN)</th><th>垂度法逐索索力(kN)</th></tr></thead><tbody></tbody></table>
         </div>
       </div>
     </div>
@@ -2076,14 +2077,14 @@ function renderMarkerInitView(){
     markerInitViewSig=sig;
     setInitImg("markerInitFrame", ci?ci.init_frame_url:null, sig);
     const iit=document.querySelector("#markerInitTbl tbody");
-    if(initPids.length===0){ iit.innerHTML='<tr><td colspan="3" class="empty">暂无初始分析数据</td></tr>'; return; }
+    if(initPids.length===0){ iit.innerHTML='<tr><td colspan="4" class="empty">暂无初始分析数据</td></tr>'; return; }
     let h="";
     for(const pid of initPids){
       const v=initAna[pid]; const c=colorOf(pid,initPids);
       // 同上：占位值，不加真实口径后缀
       h+=`<tr><td><span style="display:inline-block;width:10px;height:3px;background:${c};vertical-align:middle;margin-right:5px"></span>${pid}</td>`+
         `<td class="ph">${fmt(v.deflection_mm,3)}</td>`+
-        `<td>${forceCell(pid,v)}</td></tr>`;
+        `<td>${forceCell(pid,v)}</td><td>${sagForceCell(v)}</td></tr>`;
     }
     iit.innerHTML=h;
   }
@@ -2198,6 +2199,17 @@ function activePanelState(panel, root){
 }
 
 // 振动分析表统一渲染入口——"最新窗口"与"播放联动窗口"共用，避免两处表格式漂移
+function sagForceCell(v){
+  const sides=(v&&v.sag_forces)||{};
+  const keys=Object.keys(sides).sort();
+  if(!keys.length) return "无";
+  return "（"+keys.map(p=>p+":"+fmt(sides[p].cable_force_kN,2)+" kN").join("，")+"）";
+}
+function sideOffsetCell(v){
+  const sides=(v&&v.sag_forces)||{};
+  const keys=Object.keys(sides).sort();
+  return keys.length ? "（"+keys.map(p=>p+":"+fmt(sides[p].offset_mm,2)).join("，")+"）" : fmt(v.deflection_mm,3);
+}
 function renderMarkerAna(ana, label, pids){
   const at=document.querySelector("#markerAnaTbl tbody");
   if(!at) return;
@@ -2206,17 +2218,17 @@ function renderMarkerAna(ana, label, pids){
   // 仍参与上面的 dy 曲线/频谱诊断，但不再进这张表。
   const raw=(pids&&pids.length)?pids:Object.keys(ana||{}).sort();
   const keys=raw.filter(p=>/^S\d+$/.test(p));
-  if(!keys.length){ at.innerHTML='<tr><td colspan="5" class="empty">等待数据…</td></tr>';
+  if(!keys.length){ at.innerHTML='<tr><td colspan="6" class="empty">等待数据…</td></tr>';
     const e0=document.getElementById("anaTime"); if(e0) e0.textContent="—"; return; }
   for(const pid of keys){
     const c=colorOf(pid,pidOrder);
     const dot=`<span style="display:inline-block;width:10px;height:3px;background:${c};vertical-align:middle;margin-right:5px"></span>`;
     const v=(ana||{})[pid];
-    if(!v){ at.innerHTML+=`<tr><td>${dot}${pid}</td><td colspan="4" class="empty">—</td></tr>`; continue; }
+    if(!v){ at.innerHTML+=`<tr><td>${dot}${pid}</td><td colspan="5" class="empty">—</td></tr>`; continue; }
     // 挠度/索力为占位值（未计算），只显示数值，不再缀"(首帧=100)"这类真实口径说明
     at.innerHTML+=`<tr><td>${dot}${pid}</td><td>${fmt(v.max_amp_mm,3)}</td>
-      <td>${fmt(v.f1_hz,4)}</td><td class="ph">${fmt(v.deflection_mm,3)}</td>
-      <td>${forceCell(pid,v)}</td></tr>`;
+      <td>${fmt(v.f1_hz,4)}</td><td>${sideOffsetCell(v)}</td>
+      <td>${forceCell(pid,v)}</td><td>${sagForceCell(v)}</td></tr>`;
   }
   const el=document.getElementById("anaTime");
   if(el) el.textContent = label||"—";

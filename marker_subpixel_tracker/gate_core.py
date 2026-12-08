@@ -335,6 +335,92 @@ def evaluate_window(t, y_px, y_mm, snr_min, *, cfg=None, meta=None,
     return result
 
 
+def complex_mac(a, b):
+    """Scale/overall-phase invariant similarity; not a physical mode certificate."""
+    a, b = np.asarray(a, dtype=complex), np.asarray(b, dtype=complex)
+    den = float(np.vdot(a, a).real * np.vdot(b, b).real)
+    return float(np.clip(abs(np.vdot(a, b))**2 / den, 0, 1)) if den > 0 else 0.0
+
+
+class CandidateBranchTracker:
+    """Diagnostic one-to-one links between adjacent complete windows only."""
+    def __init__(self):
+        self.previous = []
+        self.previous_seg = None
+        self.next_id = 1
+
+    def update(self, joint, seg):
+        current = joint.get("credible_vibration_candidates", [])
+        if not joint.get("complete_window", True):
+            self.previous, self.previous_seg = [], None
+            return
+        previous = self.previous if self.previous_seg == seg - 1 else []
+        def vector(c):
+            v = np.asarray(c["modal_vector"], dtype=float)
+            return v[:, 0] + 1j*v[:, 1]
+        from .target_branch import global_links
+        links = global_links(previous, current)
+        used_current, used_previous = set(), set()
+        for i, j, mac, drift in links:
+            if i in used_current or j in used_previous:
+                continue
+            c, old = current[i], previous[j]
+            c.update(diagnostic_branch_id=old["diagnostic_branch_id"],
+                     tracking_windows=old["tracking_windows"] + 1,
+                     previous_window_mac=mac, previous_frequency_drift=drift)
+            used_current.add(i)
+            used_previous.add(j)
+        for i, c in enumerate(current):
+            if i not in used_current:
+                c.update(diagnostic_branch_id=self.next_id, tracking_windows=1,
+                         previous_window_mac=None, previous_frequency_drift=None)
+                self.next_id += 1
+        self.previous = [dict(c) for c in current]
+        self.previous_seg = seg
+        joint["branch_tracking"] = {"diagnostic_only": True, "mac_min": 0.9,
+                                    "frequency_drift_max": 0.08,
+                                    "adjacent_complete_windows_only": True}
+
+
+def matched_subwindows(x, nsub, fs, f, vectors, singular, band, i, vector, p):
+    """MAC-bounded local peaks; frequency eligibility uses protected interpolation."""
+    mac_min = float(p.get('subwindow_mac_min', .8))
+    ids = [i]
+    for direction in (-1, 1):
+        j = i + direction
+        while 0 <= j < len(f) and band[j] and abs(f[j]/f[i]-1) <= .15:
+            if max(complex_mac(vector, vectors[j, :, b]) for b in range(2)) < mac_min:
+                break
+            ids.append(j)
+            j += direction
+    df = f[1]-f[0]
+    lo = max(p['f_min_hz'], min(f[ids])-df/2, f[i]*.85)
+    hi = min(p['f_max_hz'], max(f[ids])+df/2, f[i]*1.15)
+    stable, values = [], []
+    for a, b in zip(np.array_split(x[0], nsub), np.array_split(x[1], nsub)):
+        z = np.array([np.fft.rfft((v-v.mean())*np.hanning(len(v))) for v in (a, b)])
+        sf = np.fft.rfftfreq(len(a), 1/fs)
+        matrix = z[:, None, :]*np.conj(z[None, :, :])
+        _, vec = np.linalg.eigh(np.moveaxis(matrix, -1, 0))
+        power = np.abs(np.conj(vector) @ z)**2
+        peaks = np.where((power[1:-1] > power[:-2]) & (power[1:-1] >= power[2:]))[0]+1
+        choices = []
+        for j in peaks:
+            value = float(fg.refine_logparabola(sf, power, j))
+            if not lo <= value <= hi:
+                continue
+            if complex_mac(vector, vec[j, :, -1]) < mac_min:
+                continue
+            if power[j] <= p['peak_ratio_min']*max(float(np.median(power)), 1e-20):
+                continue
+            choices.append((power[j], value))
+        value = max(choices)[1] if choices else None
+        values.append(value)
+        if value is not None:
+            stable.append(value)
+    return stable, values, [float(lo), float(hi)]
+
+
 def evaluate_pair(low, high, params, window_s, *, complete=True):
     """Joint Welch/CSD candidate verification. Thresholds are provisional, not calibrated."""
     # NumPy-only Welch/CSD: identical segments/windows for auto and cross spectra.
@@ -360,11 +446,37 @@ def evaluate_pair(low, high, params, window_s, *, complete=True):
     p = params
     out = {"valid": False, "f1_hz": None, "static_valid": False,
            "offsets_mm": None, "reason": "paired_samples_missing", "candidates": [],
+           "credible_vibration_candidates": [], "vibration_frequency_status": "unavailable",
            "calibration_status": p["calibration_status"], "freq": [], "power": [],
            "method": "fdd", "camera_motion_correction": "not_required_fixed_camera",
            "singular_values": [], "spectrum_kind": "unavailable",
            "frequency_status": "unavailable", "mode_status": "unconfirmed",
            "mode_verified": False, "selected_frequency_hz": None}
+    # Static channels are independently qualified BEFORE joint-frequency gates.
+    # A missing/bad cable must not freeze the other cable's valid static estimate.
+    offsets, side_valid = [], []
+    for samples in (low, high):
+        rates_side = [s.get("source_fps") for s in samples]
+        ids_side = [s.get("frame_id") for s in samples]
+        identities = [s.get("raw_track_id") for s in samples]
+        valid_meta = (bool(samples) and all(r is not None and np.isfinite(r) and r > 0
+                     for r in rates_side) and np.allclose(rates_side, rates_side[0])
+                     and all(i is not None for i in ids_side)
+                     and len(set(ids_side)) == len(ids_side)
+                     and all(i is not None for i in identities) and len(set(identities)) == 1)
+        good_side = [s for s in samples if s.get("measurement_valid") is True
+                     and s.get("continuous") is True and s.get("source") != "hold"
+                     and s.get("dy_mm") is not None and np.isfinite(s["dy_mm"])]
+        ok = False
+        if valid_meta:
+            expected_side = max(round(window_s*rates_side[0]), max(ids_side)-min(ids_side)+1)
+            good_ids = sorted(s["frame_id"] for s in good_side)
+            ok = (complete and len(good_side) >= p.get("min_static_samples", 32)
+                  and len(good_side)/max(1, expected_side) >= p["min_valid_fraction"]
+                  and np.max(np.diff(good_ids), initial=1) <= p["max_gap_frames"]+1)
+        side_valid.append(bool(ok))
+        offsets.append(float(np.mean([s["dy_mm"] for s in good_side])) if ok else None)
+    out.update(offsets_mm=offsets, static_valid_sides=side_valid, static_valid=all(side_valid))
     if not low or not high:
         return out
     rates = [s.get("source_fps") for s in low + high]
@@ -400,7 +512,7 @@ def evaluate_pair(low, high, params, window_s, *, complete=True):
         out["reason"] = "incomplete_window_or_pair_quality"
         return out
     values = [np.array([m[i]["dy_mm"] for i in ids], dtype=float) for m in maps]
-    out.update(static_valid=True, offsets_mm=[float(np.mean(v)) for v in values])
+    # Keep independently qualified full-side means for static inversion.
     grid = np.arange(ids[0], ids[-1]+1)
     # One common grid only; no independent interpolation or held-point admission.
     x = [fg.preprocess_window(np.interp(grid, ids, v), fs,
@@ -410,7 +522,7 @@ def evaluate_pair(low, high, params, window_s, *, complete=True):
     out["amplitude_quality"] = {"pass": amplitude_ok, "threshold_mm": p["min_rms_mm"]}
     nseg = min(int(p["nperseg_s"]*fs), len(grid))
     nsub = fg.stability_subwindow_count(window_s)
-    need_subs = min(3, nsub)
+    need_subs = min(2, nsub)
     out.update(stability_subwindows=nsub, stability_subwindow_s=len(grid)/fs/nsub,
                stability_min_subs=need_subs, welch_segment_s=nseg/fs)
     if nseg < 8:
@@ -449,22 +561,8 @@ def evaluate_pair(low, high, params, window_s, *, complete=True):
             # Require energy on this FDD branch as well as both measurement channels.
             branch_ratio = float(spectrum[i]/max(float(np.median(spectrum[noise_band])),1e-20))
             significant = min(ratios+[branch_ratio]) >= p["peak_ratio_min"]
-            stable, sub_freqs = [], []
-            # Project onto the candidate's modal vector, NOT the equal-weight average.
-            # Periodograms below support the resulting complex modal coordinate.
-            modal = np.conj(vector[0])*x[0] + np.conj(vector[1])*x[1]
-            for part in np.array_split(modal, nsub):
-                taper = np.hanning(len(part))
-                sp = np.abs(np.fft.fft((part-np.mean(part))*taper))[:len(part)//2+1]**2
-                sf = np.fft.rfftfreq(len(part), 1/fs)
-                sb = (sf >= f[i]*0.85) & (sf <= f[i]*1.15)
-                value = None
-                if sb.any():
-                    j = np.where(sb)[0][np.argmax(sp[sb])]
-                    if sp[j] > p["peak_ratio_min"]*max(float(np.median(sp)),1e-20):
-                        value = float(fg.refine_logparabola(sf,sp,j))
-                        stable.append(value)
-                sub_freqs.append(value)
+            stable, sub_freqs, mac_band = matched_subwindows(
+                x, nsub, fs, f, vectors, singular, band, i, vector, p)
             cv = float(np.std(stable)/np.mean(stable)) if len(stable)>=need_subs else None
             refined = float(fg.refine_logparabola(f, spectrum, i))
             failures = []
@@ -472,17 +570,30 @@ def evaluate_pair(low, high, params, window_s, *, complete=True):
             if not p["f_min_hz"] <= refined <= min(p["f_max_hz"], fs/2): failures.append("frequency_band")
             if not significant: failures.append("peak_significance")
             if coherence < p["coherence_min"]: failures.append("coherence")
-            if kind != "same_phase": failures.append("not_same_phase")
             if cv is None: failures.append("insufficient_stable_subwindows")
             elif cv > p["stability_cv_max"]: failures.append("frequency_instability")
-            candidate = dict(f_hz=refined, fdd_branch=branch+1, mode_kind=kind,
+            candidate = dict(mac_band_hz=mac_band, subwindow_mac_min=float(p.get('subwindow_mac_min', .8)),
+                f_hz=refined, fdd_branch=branch+1, mode_kind=kind,
                 modal_vector=[[float(v.real),float(v.imag)] for v in vector],
                 coherence=coherence, phase_deg=phase,
                 amplitude_ratio=float(np.sqrt(max(a[i],b[i])/max(min(a[i],b[i]),1e-30))),
                 amplitude_ratio_is_gate=False, channel_peak_ratios=ratios,
                 branch_peak_ratio=branch_ratio, stability_cv=cv, sub_freqs=sub_freqs,
                 failures=failures, accepted=not failures)
+            neighbours = [j for j in (i-1, i+1) if 0 <= j < len(f) and band[j]]
+            neighbour_macs = [complex_mac(vector, vectors[j, :, branch]) for j in neighbours]
+            candidate.update(
+                peak_bin_hz=float(f[i]),
+                neighbourhood_mac=[{"f_hz": float(f[j]), "mac": mac}
+                                   for j, mac in zip(neighbours, neighbour_macs)],
+                neighbourhood_mac_min=min(neighbour_macs) if neighbour_macs else None,
+                singular_value_ratio=float(singular[i, 0]/max(singular[i, 1], 1e-30)),
+                phase_classification_basis="provisional_phase_threshold",
+                vibration_credible=not failures,
+                physical_mode_verified=False)
             out["candidates"].append(candidate)
+            if candidate["vibration_credible"]:
+                out["credible_vibration_candidates"].append(dict(candidate))
             if not failures:
                 accepted.append(candidate)
     # Degenerate branches may describe the same peak. Merge only within half a bin;
@@ -491,17 +602,21 @@ def evaluate_pair(low, high, params, window_s, *, complete=True):
     for candidate in sorted(accepted, key=lambda c:c["f_hz"]):
         if not unique or abs(candidate["f_hz"]-unique[-1]["f_hz"]) > fs/nseg/2:
             unique.append(candidate)
+    out["vibration_frequency_status"] = (
+        "credible_candidates_available" if out["credible_vibration_candidates"] else "unavailable")
     out["frequency_status"] = "candidates_available" if out["candidates"] else "unavailable"
     if len(unique) == 1:
         selected = unique[0]
         out.update(valid=True, f1_hz=selected["f_hz"], selected_frequency_hz=selected["f_hz"],
                    selected_modal_vector=selected["modal_vector"],
-                   mode_status="same_phase_order_unconfirmed", frequency_status="credible_same_phase",
-                   reason="fdd_same_phase_candidate")
+                   selected_phase_deg=selected["phase_deg"],
+                   selected_phase_kind=selected["mode_kind"],
+                   mode_status="response_branch_order_unconfirmed", frequency_status="credible_joint",
+                   reason="fdd_joint_candidate")
     else:
         out["reason"] = ("ambiguous_joint_peaks" if unique else
                          "below_provisional_amplitude_floor" if not amplitude_ok else
-                         "no_credible_same_phase_peak")
+                         "no_credible_joint_peak")
     return out
 
 
