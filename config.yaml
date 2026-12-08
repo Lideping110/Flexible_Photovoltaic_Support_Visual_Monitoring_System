@@ -177,18 +177,15 @@ marker:
     real_diameter_mm: 100.0         # 靶标外圈圆真实直径
     frames: 8                       # 自动标定采集帧数上限
     min_frames: 1                   # 达到即可提前完成标定
-  # 振动报警：以下三类阈值，沿用振幅约定——>0 启用，<=0 关闭。
+  # 振动报警：以下两类阈值，沿用振幅约定——>0 启用，<=0 关闭。
   # 任一类触发都会在该窗口留存报警数据（事件 + 振动分析 + 视频片段），片段共享。
-  #  - amplitude_mm    ：位移幅值（mm）真实量，超过阈值触发 amplitude_alarm；
-  #  - deflection_mm   ：挠度阈值（mm），与下方 placeholder.deflection_mm（占位值）比较；
-  #                      当前占位为 0.0，真实模型就绪前该条件在标准配置下不会触发。
-  #  - cable_force_idx ：索力阈值（相对量纲），与 placeholder.cable_force_idx（占位值）
-  #                      比较；占位默认 100，设例如 80 即可在占位值下演示触发。
-  # 注意：挠度/索力均取自下方 placeholder（物理模型未定），报警分析数据里会显式标注「占位」。
+  #  - amplitude_mm  ：窗内垂向振动幅值（mm，去趋势后峰峰值一半）；
+  #  - deflection_mm ：单个靶标相对持久化初始帧的窗均竖向位移（mm），向下为正，负值截为0；
+  #                    不是绝对垂度，也不是索力报警。
+  # 索力指数 cable_force_idx 已删除；索力当前只展示频率法/垂度法模型估算，不参与振动报警。
   alarm:
-    amplitude_mm: 5.0
+    amplitude_mm: 20.0
     deflection_mm: 0.0
-    cable_force_idx: 0.0
     # 报警视频片段保留上限：只保留最近 N 个报警窗口，超出的整组删除
     #（{原名}_original.mp4 + _h264.mp4 + 引用它们的侧车 json，避免磁盘无限增长）。
     # 同一窗口被振幅/挠度/索力多条件同时触发时共享片段，按窗口整组同进同出。

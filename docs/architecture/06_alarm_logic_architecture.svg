@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 1160" width="1120" height="1160" role="img" font-family="sans-serif">
-<title>报警逻辑架构 · 立柱倾角报警 + 振动测振三类触发与数据留存</title>
-<desc>本图主体详述振动测振链路：SpectrumAnalyzer._finalize 每个 30s 固定窗按 (cam_id,pid) 结算，三类阈值任一命中即留存报警数据：振幅(真实量)、索力(占位)、挠度(占位)。三者共享同一份 analysis 与同一视频片段，RTSP 切窗请求每窗口仅发一次。按源类型分流留存：RTSP 实时源由 MarkerCapture 滚动缓冲切出 {当前时间}_original.mp4(H.264,web 可播)；文件源由 supervisor 收尾经 clip_retention ffmpeg -c copy 切出 {t0}_{t1}_original.mp4(原生编码,不转 web)。两类源均写 output/vibration/&lt;id&gt;.json 侧车。底部对照条说明另一条链路——立柱倾角报警在 PoleInference 内联触发、直接调 alarm_store 逐帧落盘(不经 Recorder)，与振动链路形状不同。dashboard 读 events.jsonl + manifest.jsonl + 侧车聚合到报警记录页。</desc>
+<title>报警逻辑架构 · 立柱倾角报警 + 振动测振两类触发与数据留存</title>
+<desc>本图主体详述振动测振链路：SpectrumAnalyzer._finalize 每个 30s 固定窗按 (cam_id,pid) 结算，两类阈值任一命中即留存报警数据：振幅(真实量)、挠度(窗均竖向位移)。两者共享同一份 analysis 与同一视频片段，RTSP 切窗请求每窗口仅发一次。索力由频率法/垂度法以 kN 模型估算写入 analysis，不设报警阈值；历史 cable_force_alarm 仅兼容读取、不再生成。按源类型分流留存：RTSP 实时源由 MarkerCapture 滚动缓冲切出 {当前时间}_original.mp4(H.264,web 可播)；文件源由 supervisor 收尾经 clip_retention ffmpeg -c copy 切出 {t0}_{t1}_original.mp4(原生编码,不转 web)。两类源均写 output/vibration/&lt;id&gt;.json 侧车。底部对照条说明另一条链路——立柱倾角报警在 PoleInference 内联触发、直接调 alarm_store 逐帧落盘(不经 Recorder)，与振动链路形状不同。dashboard 读 events.jsonl + manifest.jsonl + 侧车聚合到报警记录页。</desc>
 <defs>
 <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
 <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -17,8 +17,8 @@
 
 <!-- ===================== TITLE ===================== -->
 <rect x="0" y="0" width="1120" height="4" fill="#D85A30"/>
-<text x="560" y="34" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="700" fill="#E6E4DA">报警逻辑架构 · 振动测振「三类触发条件 → 数据留存」</text>
-<text x="560" y="58" text-anchor="middle" dominant-baseline="central" font-size="11.5" fill="#9A988F">振幅(真实量) + 索力(占位) + 挠度(占位)　·　任一命中即留存　·　同窗共享 analysis 与视频片段　·　按源类型分流（RTSP 滚动缓冲 / 文件流拷贝）</text>
+<text x="560" y="34" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="700" fill="#E6E4DA">报警逻辑架构 · 振动测振「两类触发条件 → 数据留存」</text>
+<text x="560" y="58" text-anchor="middle" dominant-baseline="central" font-size="11.5" fill="#9A988F">振幅(真实量) + 挠度(窗均竖向位移)　·　任一命中即留存　·　同窗共享 analysis 与视频片段　·　索力仅作模型估算、不报警</text>
 
 <!-- ===================== SECTION 1 : 触发判定 ===================== -->
 <rect x="40" y="78" width="1040" height="224" rx="12" fill="#3A3A37" stroke="#888780" stroke-width="0.6"/>
@@ -31,32 +31,32 @@
 <text x="366" y="140" text-anchor="end" dominant-baseline="central" font-size="10" font-weight="600" fill="#7FE3E8">真实量</text>
 <text x="72" y="162" dominant-baseline="central" font-size="10.5" fill="#B7E6EA">窗口内累计位移模长最大值（mm）</text>
 <text x="72" y="182" dominant-baseline="central" font-size="10.5" fill="#8FE8EC">≥ marker.alarm.amplitude_mm</text>
-<text x="72" y="200" dominant-baseline="central" font-size="10.5" fill="#7A9095">默认 5.0　·　&gt;0 启用 / ≤0 关闭</text>
+<text x="72" y="200" dominant-baseline="central" font-size="10.5" fill="#7A9095">当前配置 20.0　·　&gt;0 启用 / ≤0 关闭</text>
 <text x="72" y="222" dominant-baseline="central" font-size="10.5" font-weight="600" fill="#39C5CF">→ emit amplitude_alarm</text>
 <text x="72" y="240" dominant-baseline="central" font-size="9.5" fill="#7A9095">id = {cam}_{pid}_w{seg}</text>
 
-<!-- cable card -->
+<!-- cable : model output, no alarm -->
 <rect x="394" y="118" width="322" height="136" rx="9" fill="url(#gCable)" stroke="#BC8CFF" stroke-width="0.7"/>
-<text x="410" y="140" dominant-baseline="central" font-size="13" font-weight="700" fill="#DCC6FF">索力 · cable force</text>
-<text x="704" y="140" text-anchor="end" dominant-baseline="central" font-size="10" font-weight="600" fill="#C9AEFF">占位值</text>
-<text x="410" y="162" dominant-baseline="central" font-size="10.5" fill="#D6C6F2">marker.placeholder.cable_force_idx</text>
-<text x="410" y="182" dominant-baseline="central" font-size="10.5" fill="#DCC6FF">≥ marker.alarm.cable_force_idx</text>
-<text x="410" y="200" dominant-baseline="central" font-size="10.5" fill="#9C90B8">默认关(0.0)·占位默认100→设80可演示</text>
-<text x="410" y="222" dominant-baseline="central" font-size="10.5" font-weight="600" fill="#BC8CFF">→ emit cable_force_alarm</text>
-<text x="410" y="240" dominant-baseline="central" font-size="9.5" fill="#9C90B8">id = {cam}_{pid}_w{seg}_cable</text>
+<text x="410" y="140" dominant-baseline="central" font-size="13" font-weight="700" fill="#DCC6FF">索力 · model output</text>
+<text x="704" y="140" text-anchor="end" dominant-baseline="central" font-size="10" font-weight="600" fill="#C9AEFF">不参与报警</text>
+<text x="410" y="162" dominant-baseline="central" font-size="10.5" fill="#D6C6F2">频率法：每跨双索整体 kN</text>
+<text x="410" y="182" dominant-baseline="central" font-size="10.5" fill="#DCC6FF">垂度法：逐索 kN（±5mm 死区）</text>
+<text x="410" y="200" dominant-baseline="central" font-size="10.5" fill="#9C90B8">无相对指数 / 无索力阈值</text>
+<text x="410" y="222" dominant-baseline="central" font-size="10.5" font-weight="600" fill="#BC8CFF">→ 仅写入 analysis（无独立事件）</text>
+<text x="410" y="240" dominant-baseline="central" font-size="9.5" fill="#9C90B8">历史 cable_force_alarm：仅兼容读取</text>
 
 <!-- deflection card -->
 <rect x="732" y="118" width="322" height="136" rx="9" fill="url(#gDefl)" stroke="#FFD479" stroke-width="0.7"/>
 <text x="748" y="140" dominant-baseline="central" font-size="13" font-weight="700" fill="#FFE7AC">挠度 · deflection</text>
-<text x="1042" y="140" text-anchor="end" dominant-baseline="central" font-size="10" font-weight="600" fill="#FFD479">占位值</text>
-<text x="748" y="162" dominant-baseline="central" font-size="10.5" fill="#F2E2BC">marker.placeholder.deflection_mm</text>
+<text x="1042" y="140" text-anchor="end" dominant-baseline="central" font-size="10" font-weight="600" fill="#FFD479">窗均位移</text>
+<text x="748" y="162" dominant-baseline="central" font-size="10.5" fill="#F2E2BC">窗均竖向位移（相对初始帧，向下为正）</text>
 <text x="748" y="182" dominant-baseline="central" font-size="10.5" fill="#FFE7AC">≥ marker.alarm.deflection_mm</text>
-<text x="748" y="200" dominant-baseline="central" font-size="10.5" fill="#A79B78">默认关(0.0)·占位0.0→真实模型就绪前不触发</text>
+<text x="748" y="200" dominant-baseline="central" font-size="10.5" fill="#A79B78">默认关(0.0)·负值截为0，不是绝对垂度</text>
 <text x="748" y="222" dominant-baseline="central" font-size="10.5" font-weight="600" fill="#FFD479">→ emit deflection_alarm</text>
 <text x="748" y="240" dominant-baseline="central" font-size="9.5" fill="#A79B78">id = {cam}_{pid}_w{seg}_defl</text>
 
-<text x="560" y="272" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#D3D1C7">三条件任一命中 → 在该窗口留存报警数据；三者<tspan font-weight="700" fill="#FFD479">共享同一份 analysis 与同一视频片段</tspan>，RTSP 切窗请求每窗口<tspan font-weight="700" fill="#F0997B">仅发一次</tspan>（any_alarm 守卫，防重复切窗）。</text>
-<text x="560" y="290" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#9A988F">索力/挠度占位值 = 物理模型未定、不造假；真实模型接入后替换占位值，报警逻辑零改动。</text>
+<text x="560" y="272" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#D3D1C7">两条件任一命中 → 在该窗口留存报警数据；两者<tspan font-weight="700" fill="#FFD479">共享同一份 analysis 与同一视频片段</tspan>，RTSP 切窗请求每窗口<tspan font-weight="700" fill="#F0997B">仅发一次</tspan>（any_alarm 守卫，防重复切窗）。</text>
+<text x="560" y="290" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#9A988F">索力为频率法/垂度法模型估算，只写入 analysis、不设报警阈值；挠度是窗均竖向位移、不是绝对垂度。</text>
 
 <!-- connector S1 -> S2 -->
 <path d="M560 302 V320" fill="none" stroke="#888780" stroke-width="1.6" marker-end="url(#ar)"/>
@@ -64,13 +64,13 @@
 <!-- ===================== SECTION 2 : 共享数据 + 事件 ===================== -->
 <rect x="40" y="322" width="1040" height="152" rx="12" fill="#3A3A37" stroke="#888780" stroke-width="0.6"/>
 <rect x="40" y="322" width="1040" height="4" rx="2" fill="#AFA9EC"/>
-<text x="56" y="346" dominant-baseline="central" font-size="13.5" font-weight="600" fill="#D3D1C7">② 同窗共享数据 + 三类事件（各自独立 id，事件均内嵌同一份 analysis）</text>
+<text x="56" y="346" dominant-baseline="central" font-size="13.5" font-weight="600" fill="#D3D1C7">② 同窗共享数据 + 两类事件（各自独立 id，事件均内嵌同一份 analysis）</text>
 
 <!-- shared analysis box -->
 <rect x="56" y="358" width="520" height="102" rx="9" fill="url(#gIndigo)" stroke="#AFA9EC" stroke-width="0.6"/>
 <text x="72" y="378" dominant-baseline="central" font-size="11.5" font-weight="600" fill="#CECBF6">共享 analysis（每个事件都内嵌）</text>
 <text x="72" y="398" dominant-baseline="central" font-size="10.5" fill="#B4B2A9">frequency_hz = SNR 更高轴 f1 · amplitude_mm（真实）</text>
-<text x="72" y="416" dominant-baseline="central" font-size="10.5" fill="#B4B2A9">deflection_mm(占位) · cable_force_idx(占位) · 三个阈值列</text>
+<text x="72" y="416" dominant-baseline="central" font-size="10.5" fill="#B4B2A9">deflection_mm(窗均位移) · 频率法/垂度法索力 kN(模型估算) · 两个阈值列</text>
 <text x="72" y="434" dominant-baseline="central" font-size="10.5" fill="#B4B2A9">source(realtime/file) · window/t0/t1</text>
 <text x="72" y="452" dominant-baseline="central" font-size="10" fill="#8C8A83">clip：实时流预留 /media/output/vibration/{当前时间}_original.mp4</text>
 
@@ -80,9 +80,7 @@
 <rect x="608" y="388" width="440" height="20" rx="5" fill="url(#gAmp)" stroke="#39C5CF" stroke-width="0.5"/>
 <text x="616" y="398" dominant-baseline="central" font-size="10" fill="#8FE8EC">amplitude_alarm</text>
 <text x="1040" y="398" text-anchor="end" dominant-baseline="central" font-size="9.5" fill="#7A9095">id = {cam}_{pid}_w{seg}</text>
-<rect x="608" y="412" width="440" height="20" rx="5" fill="url(#gCable)" stroke="#BC8CFF" stroke-width="0.5"/>
-<text x="616" y="422" dominant-baseline="central" font-size="10" fill="#DCC6FF">cable_force_alarm</text>
-<text x="1040" y="422" text-anchor="end" dominant-baseline="central" font-size="9.5" fill="#9C90B8">id = {cam}_{pid}_w{seg}_cable</text>
+<text x="616" y="422" dominant-baseline="central" font-size="10" fill="#9C90B8">历史 cable_force_alarm：仅兼容读取，不再生成</text>
 <rect x="608" y="436" width="440" height="20" rx="5" fill="url(#gDefl)" stroke="#FFD479" stroke-width="0.5"/>
 <text x="616" y="446" dominant-baseline="central" font-size="10" fill="#FFE7AC">deflection_alarm</text>
 <text x="1040" y="446" text-anchor="end" dominant-baseline="central" font-size="9.5" fill="#A79B78">id = {cam}_{pid}_w{seg}_defl</text>
@@ -138,21 +136,20 @@
 <rect x="40" y="836" width="520" height="86" rx="11" fill="#0C447C" stroke="#85B7EB" stroke-width="0.6"/>
 <rect x="40" y="836" width="520" height="4" rx="2" fill="#85B7EB"/>
 <text x="56" y="858" dominant-baseline="central" font-size="12" font-weight="700" fill="#B5D4F4">events.jsonl（Recorder 落盘）</text>
-<text x="56" y="878" dominant-baseline="central" font-size="10.5" fill="#85B7EB">三类报警事件均写入；load_alarm_events 筛出报警类</text>
+<text x="56" y="878" dominant-baseline="central" font-size="10.5" fill="#85B7EB">两类振动报警事件 + 立柱报警事件写入；load_alarm_events 筛出报警类</text>
 <text x="56" y="898" dominant-baseline="central" font-size="10" fill="#5E93C4">含 analysis/clip/level/detail；ts=窗口实际终点</text>
 
 <rect x="584" y="836" width="496" height="86" rx="11" fill="#0C447C" stroke="#85B7EB" stroke-width="0.6"/>
 <rect x="584" y="836" width="496" height="4" rx="2" fill="#85B7EB"/>
 <text x="600" y="858" dominant-baseline="central" font-size="12" font-weight="700" fill="#B5D4F4">dashboard · build_records → 报警记录页</text>
-<text x="600" y="878" dominant-baseline="central" font-size="10.5" fill="#85B7EB">读 events + vibration/&lt;id&gt;.json 侧车；筛选：立柱/索力/振幅/挠度</text>
-<text x="600" y="898" dominant-baseline="central" font-size="10" fill="#5E93C4">详情 = &lt;video&gt; 播 clip(_h264) + 原文件下载 + 分析（含阈值列）</text>
+<text x="600" y="878" dominant-baseline="central" font-size="10.5" fill="#85B7EB">读 events + vibration/&lt;id&gt;.json 侧车；筛选：立柱/振幅/挠度（历史索力仅兼容）</text>
+<text x="600" y="898" dominant-baseline="central" font-size="10" fill="#5E93C4">详情 = &lt;video&gt; 播 clip(_h264) + 原文件下载 + 分析（振幅/挠度含阈值列，索力为模型估算）</text>
 
 <!-- ===================== LEGEND ===================== -->
 <rect x="40" y="930" width="1040" height="26" rx="6" fill="#333330" stroke="#5F5E5A" stroke-width="0.4"/>
 <circle cx="58" cy="943" r="5" fill="#39C5CF"/><text x="70" y="943" dominant-baseline="central" font-size="10" fill="#B4B2A9">振幅 amplitude（真实）</text>
-<circle cx="220" cy="943" r="5" fill="#BC8CFF"/><text x="232" y="943" dominant-baseline="central" font-size="10" fill="#B4B2A9">索力 cable（占位）</text>
-<circle cx="382" cy="943" r="5" fill="#FFD479"/><text x="394" y="943" dominant-baseline="central" font-size="10" fill="#B4B2A9">挠度 deflection（占位）</text>
-<text x="1064" y="943" text-anchor="end" dominant-baseline="central" font-size="10" fill="#9A988F">三色 = 大屏报警徽标配色（t-amp / t-cable / t-defl）　·　阈值 &gt;0 启用</text>
+<circle cx="300" cy="943" r="5" fill="#FFD479"/><text x="312" y="943" dominant-baseline="central" font-size="10" fill="#B4B2A9">挠度 deflection（窗均位移）</text>
+<text x="1064" y="943" text-anchor="end" dominant-baseline="central" font-size="10" fill="#9A988F">两类振动徽标配色（t-amp / t-defl）　·　历史 t-cable 仅兼容读取　·　阈值 &gt;0 启用</text>
 
 <!-- ===================== 另一条链路：立柱倾角报警（对照） ===================== -->
 <rect x="40" y="970" width="1040" height="176" rx="12" fill="#3A3A37" stroke="#D85A30" stroke-width="0.7"/>

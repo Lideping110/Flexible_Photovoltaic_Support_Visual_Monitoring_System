@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 974" width="760" height="974" role="img" font-family="sans-serif">
 <title>config.yaml 单一配置文件结构（实际拓扑）</title>
-<desc>配置文件顶层六段：cameras 摄像头清单（4 路：2 pole + 2 marker，其中 2 路挂内联标定、2 路 marker 不挂标定）、models 模型、pole 与 marker 分支参数、dashboard 大屏参数、runtime 运行参数。一条命令 uv run python main.py 启动全部。marker.alarm 含振幅/索力/挠度三类振动报警阈值，runtime.capture 含 RTSP 振动报警滚动缓冲参数。</desc>
+<desc>配置文件顶层六段：cameras 摄像头清单（4 路：2 pole + 2 marker，其中 2 路挂内联标定、2 路 marker 不挂标定）、models 模型、pole 与 marker 分支参数、dashboard 大屏参数、runtime 运行参数。一条命令 uv run python main.py 启动全部。marker.alarm 含振幅/挠度两类振动报警阈值（索力不设阈值），runtime.capture 含 RTSP 振动报警滚动缓冲参数。</desc>
 <rect x="0" y="0" width="760" height="974" fill="#2B2B28"/>
 <text x="40" y="36" dominant-baseline="central" font-size="16" font-weight="600" fill="#D3D1C7">config.yaml — 唯一配置文件（实际拓扑）</text>
 <text x="40" y="58" dominant-baseline="central" font-size="12" fill="#888780">一条命令启动：uv run python main.py   （--config config.yaml 可选，--refresh-init 强制重建锚点）</text>
@@ -44,11 +44,11 @@
 <text x="56" y="534" dominant-baseline="central" font-size="11" fill="#EF9F27">calibration: real_diameter_mm 100.0 · frames 8 / min_frames 1（外圈圆直径自标定 mm/px）</text>
 <text x="56" y="554" dominant-baseline="central" font-size="11" fill="#EF9F27">localization: structure_sigma 1.5 · min_lambda_min 5000 · subpixel_window 5 · win_ratio 0.25 · max_jump_px 3.0</text>
 <text x="56" y="574" dominant-baseline="central" font-size="11" fill="#EF9F27">tracking: bytetrack · persist true</text>
-<text x="56" y="594" dominant-baseline="central" font-size="11" fill="#EF9F27">placeholder: enabled true · deflection_mm 0.0 · cable_force_idx 100.0   ← 挠度/索力未建模，界面显占位</text>
-<text x="56" y="614" dominant-baseline="central" font-size="10.5" fill="#C98A2E">（占位避免"位移幅值冒充挠度、频率平方比冒充索力"的假值；真实模型接入后置 enabled=false）</text>
+<text x="56" y="594" dominant-baseline="central" font-size="11" fill="#EF9F27">force_model: elastic_catenary · H0 60kN · L 16.81379m · μ 16.09kg/m/索   ← 静力模型算理论初值</text>
+<text x="56" y="614" dominant-baseline="central" font-size="10.5" fill="#C98A2E">（频率法=每跨双索整体 kN；垂度法=逐索 kN，±5mm 死区；索力不设报警阈值）</text>
 <line x1="56" y1="624" x2="704" y2="624" stroke="#A06522" stroke-width="0.7"/>
-<text x="56" y="640" dominant-baseline="central" font-size="11.5" font-weight="500" fill="#FFD479">alarm:  amplitude_mm 5.0(真实) · deflection_mm 0.0(占位比较) · cable_force_idx 0.0(占位比较)   ← 三类振动报警阈值，&gt;0 启用</text>
-<text x="56" y="654" dominant-baseline="central" font-size="10" fill="#C98A2E">（任一命中即留存 事件+振动分析+视频片段；索力/挠度与 placeholder 值比较，详见 ⑥ 报警逻辑架构图）</text>
+<text x="56" y="640" dominant-baseline="central" font-size="11.5" font-weight="500" fill="#FFD479">alarm:  amplitude_mm 20.0(真实) · deflection_mm 0.0(窗均竖向位移)   ← 两类振动报警阈值，&gt;0 启用</text>
+<text x="56" y="654" dominant-baseline="central" font-size="10" fill="#C98A2E">（任一命中即留存 事件+振动分析+视频片段；索力只输出模型估算、不参与报警，详见 ⑥）</text>
 
 <!-- 5. dashboard -->
 <rect x="40" y="662" width="680" height="80" rx="10" fill="#0C447C" stroke="#85B7EB" stroke-width="0.6"/>

@@ -666,7 +666,6 @@ def _marker_window(mdir: Path, t=None, window_s: float = 30.0,
                 "f1_ref_hz": round(ref, 4) if ref else None,
                 # 占位（未计算），见 _MARKER_PH —— 与 /api/state 的 analysis 同源
                 "deflection_mm": _MARKER_PH["deflection_mm"],
-                "cable_force_idx": _MARKER_PH["cable_force_idx"],
                 "placeholder": True,
                 "reliable": bool(sp["f1_hz"] is not None),
                 "gate_reason": (sp.get("reason") or "") if gate_cfg else "",
@@ -678,7 +677,6 @@ def _marker_window(mdir: Path, t=None, window_s: float = 30.0,
                 "n_samples": len(win), "span_s": round(span, 2), "axis": None,
                 "f1_ref_hz": round(ref, 4) if ref else None,
                 "deflection_mm": _MARKER_PH["deflection_mm"],
-                "cable_force_idx": _MARKER_PH["cable_force_idx"],
                 "placeholder": True, "reliable": False,
                 "gate_reason": "窗口样本或时间跨度不足，未进入频谱门控",
                 "gate_mode": "calibrated" if gate_cfg else "legacy",
@@ -734,19 +732,15 @@ def _marker_window(mdir: Path, t=None, window_s: float = 30.0,
     }
 
 
-# ---- 挠度 / 索力占位值 ----
-# 这两个量的物理模型尚未确定（影响因素没梳理清楚），主链路 marker_subpixel_tracker
-# 也**不产出**它们（只出 displacement / spectrum）。此前看板是用"窗口内位移幅值
-# 冒充挠度、用主频平方比 (f1/f1_ref)²×100 冒充索力"，数字看着像真的却无法解释。
-# 现改为直接显示配置里的占位值，不做任何计算；真实输出就绪后再接进来。
-# 由 apply_marker_placeholder(cfg) 在启动时按 config.marker.placeholder 覆盖。
-_MARKER_PH = {"enabled": False, "deflection_mm": None, "cable_force_idx": None}
+# ---- 挠度占位值（兼容旧配置）----
+# 索力已由静力/频率模型输出，不再有相对指数占位；挠度占位仅保留旧配置兼容能力。
+_MARKER_PH = {"enabled": False, "deflection_mm": None}
 
 
 def apply_marker_placeholder(cfg):
-    """按配置刷新挠度/索力占位值（dashboard 启动时调用一次）。"""
-    ph = {}  # Old placeholder values must never reappear as real measurements.
-    for k in ("enabled", "deflection_mm", "cable_force_idx"):
+    """刷新挠度占位值；索力占位已删除（dashboard 启动时调用一次）。"""
+    ph = {}  # 旧占位值不得伪装成真实测量。
+    for k in ("enabled", "deflection_mm"):
         if k in ph and ph[k] is not None:
             _MARKER_PH[k] = ph[k]
     _MARKER_PH["enabled"] = bool(_MARKER_PH["enabled"])
@@ -757,8 +751,8 @@ def _marker_analysis(spec_rows, recent, f1_ref):
     """由频谱行 + 时移序列汇总每目标的分析数据。
 
     既用于实时（最新窗口），也用于初始（首窗）分析——同源计算，初始即首窗结果。
-    其中 max_amp_mm / f1_hz 是真实的垂向位移幅值与 dy 主频；deflection_mm / cable_force_idx 是
-    占位值（见 _MARKER_PH 说明），不做计算。
+    其中 max_amp_mm / f1_hz 是真实的垂向位移幅值与 dy 主频；索力取生产链的模型估算，
+    不再计算相对索力指数。
     """
     latest_spec = {}
     for r in spec_rows:
@@ -780,9 +774,8 @@ def _marker_analysis(spec_rows, recent, f1_ref):
             "axis": "dy" if best else None,
             "snr": round(float(best["snr"]), 1) if best else None,
             "f1_ref_hz": round(ref, 4) if ref else None,
-            # 下面两项为占位（未计算），见 _MARKER_PH
+            # 挠度占位（未计算），见 _MARKER_PH；索力由生产链模型估算。
             "deflection_mm": _MARKER_PH["deflection_mm"],
-            "cable_force_idx": _MARKER_PH["cable_force_idx"],
             "placeholder": True,
         }
     from utils.cable_force import load_force_config
@@ -1065,8 +1058,9 @@ def load_alarm_events(output_dir):
     """读取 events.jsonl，筛出报警类事件。
 
     约定事件字段（后续接入真实检测时遵循）：
-        event : "pole_alarm" | "cable_force_alarm" | "amplitude_alarm"
+        event : "pole_alarm" | "vibration_alarm" | "amplitude_alarm"
               | "deflection_alarm"
+              （历史 "cable_force_alarm" 仍兼容读取，新链路不再生成）
         ts    : 报警触发时的相对时间（秒）
         pid   : 目标/立柱编号
         cam_id: 摄像头编号
@@ -1099,8 +1093,8 @@ def build_records(output_dir, pole_cam, marker_cam):
     记录来源：
       1) 立柱超限快照：output/alarms/pole/<ts>.jpg（可选同目录 manifest.jsonl
          提供该时刻的 pid/level/detail/倾角等明细）。文件名即触发时刻 ts。
-      2) events.jsonl 中的报警事件：pole_alarm / cable_force_alarm /
-         amplitude_alarm / deflection_alarm。
+      2) events.jsonl 中的报警事件：pole_alarm / vibration_alarm /
+         amplitude_alarm / deflection_alarm（历史 cable_force_alarm 兼容读取）。
 
     当前无数据时 records 为空、has_data=False —— 页面如实显示空态，不编造。
     """
@@ -1619,10 +1613,10 @@ def run(config_path="config.yaml", host="127.0.0.1", port=8000):
     pole_cam, marker_cam = cameras_of(cfg)
     records_html = build_records_html(pole_cam, marker_cam)
     cam_info = _cam_info(cfg)
-    # 挠度/索力占位值（物理模型未定前不计算）按配置生效
+    # 挠度占位仅兼容旧配置；索力由静力/频率模型输出。
     ph = apply_marker_placeholder(cfg)
-    print(f"[dashboard] 挠度/索力：{'占位值' if ph['enabled'] else '按配置计算'}"
-          f"（挠度={ph['deflection_mm']}mm，索力={ph['cable_force_idx']}）", flush=True)
+    print(f"[dashboard] 挠度：{'占位值' if ph['enabled'] else '按配置计算'}"
+          f"（{ph['deflection_mm']}mm）；索力按模型估算", flush=True)
     # 播放联动窗口分析沿用主链路 marker.fft 的门限（SNR / 最少样本），
     # 保证界面上的主频与 spectrum.jsonl 是同一套判定标准。
     mfft = ((cfg.get("marker", {}) or {}).get("fft", {}) or {})
@@ -2754,7 +2748,7 @@ function showDetail(id){
     h+=`<div>主频</div><div>${a.frequency_hz!=null?fmt(a.frequency_hz,3)+" Hz":"—"}${a.frequency_axis?(" ("+a.frequency_axis+")"):""}</div>`;
     h+=`<div>位移幅值</div><div>${a.amplitude_mm!=null?fmt(a.amplitude_mm,3)+" mm":"—"}（阈值 ${a.amplitude_threshold_mm!=null?fmt(a.amplitude_threshold_mm,2):"?"} mm）</div>`;
     h+=`<div>挠度</div><div>${a.deflection_mm!=null?fmt(a.deflection_mm,2)+" mm":"—"}${a.deflection_placeholder?"（占位）":""}（阈值 ${a.deflection_threshold_mm!=null?fmt(a.deflection_threshold_mm,2):"?"} mm）</div>`;
-    h+=`<div>索力</div><div>${a.cable_force_kN!=null?fmt(a.cable_force_kN,2)+' kN（模型估算）':"—"}${a.cable_force_placeholder?"（占位）":""}（阈值 ${a.cable_force_threshold_idx!=null?fmt(a.cable_force_threshold_idx,2):"?"}）</div>`;
+    h+=`<div>索力</div><div>${a.cable_force_kN!=null?fmt(a.cable_force_kN,2)+' kN（模型估算）':"—"}${a.cable_force_placeholder?"（占位）":""}（无索力报警阈值）</div>`;
     h+=`<div>窗口</div><div>${a.t0!=null?fmt(a.t0,1):"?"} ~ ${a.t1!=null?fmt(a.t1,1):"?"} s（#${a.window!=null?a.window:"?"}）</div>`;
     h+='</div>';
   } else {

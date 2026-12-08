@@ -98,14 +98,6 @@ def _ph_deflection(cfg):
         return 0.0
 
 
-def _ph_cable_force(cfg):
-    try:
-        return float((cfg.get("marker", {}) or {}).get("placeholder", {})
-                     .get("cable_force_idx", 100.0))
-    except Exception:
-        return 100.0
-
-
 def _defl_threshold(cfg):
     """振动报警的挠度阈值（mm）；<=0 表示关闭挠度报警。
 
@@ -116,19 +108,6 @@ def _defl_threshold(cfg):
     try:
         return float((cfg.get("marker", {}) or {}).get("alarm", {})
                      .get("deflection_mm", 0.0))
-    except Exception:
-        return 0.0
-
-
-def _cable_threshold(cfg):
-    """振动报警的索力阈值（相对量纲，与占位值 cable_force_idx 同量纲）；<=0 表示关闭。
-
-    索力占位值默认 100（首帧基准），设例如 80 即可在占位值下触发报警；真实模型
-    就绪后由真实索力替换占位值，比较逻辑不变。
-    """
-    try:
-        return float((cfg.get("marker", {}) or {}).get("alarm", {})
-                     .get("cable_force_idx", 0.0))
     except Exception:
         return 0.0
 
@@ -377,9 +356,7 @@ def run(config_path: str, refresh_init: bool = False) -> int:
                 "min_span_s": float(_fft_cfg.get("min_span_s", 0.0)),
                 "amp_threshold": _amp_threshold(cfg),
                 "deflection_threshold": _defl_threshold(cfg),
-                "cable_force_threshold": _cable_threshold(cfg),
                 "placeholder_deflection": _ph_deflection(cfg),
-                "placeholder_cable_force": _ph_cable_force(cfg),
                 "realtime_cam_ids": realtime_marker,
                 "clip_q": clip_q,
                 "output_dir": str(runtime["output_dir"]),

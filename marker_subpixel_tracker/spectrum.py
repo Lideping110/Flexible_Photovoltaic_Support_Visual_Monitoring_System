@@ -62,9 +62,8 @@ def _segment_fft(t, y, snr_min, **kwargs):
 def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
                           in_q, result_q, stop_event, min_span_s=None,
                           amp_threshold=0.0,
-                          deflection_threshold=0.0, cable_force_threshold=0.0,
+                          deflection_threshold=0.0,
                           placeholder_deflection=0.0,
-                          placeholder_cable_force=100.0,
                           realtime_cam_ids=None, clip_q=None,
                           output_dir="output", file_sources=None,
                           gate_config=None, force_config_path="cable_force.yaml"):
@@ -75,9 +74,7 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
                  if min_span_s is not None else 0.0)
     amp_threshold = float(amp_threshold)
     deflection_threshold = float(deflection_threshold)
-    cable_force_threshold = float(cable_force_threshold)
     placeholder_deflection = float(placeholder_deflection)
-    placeholder_cable_force = float(placeholder_cable_force)
     # (cam_id, pid) -> {"samples": [dict], "last_seg": int}
     # sample dict: t, dx_mm, dy_mm, dx_px, dy_px, frame_id, raw_track_id, continuous
     buffers = {}
@@ -235,9 +232,9 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
             if f1 is not None and snr == snr and snr < 1e300 and snr > best["snr"]:
                 best = {"axis": axis, "f1": f1, "snr": snr}
                 best_gates = r.get("gates")
-        # ---- 三种振动报警条件（共享同一窗口的 clip 与分析数据）----
-        # 振幅为真实量；挠度/索力物理模型未定，保留占位值并显式标注。
-        # 三个阈值沿用振幅约定（>0 启用，<=0 关闭）。任一条件触发即在该窗口
+        # ---- 两类振动报警条件（共享同一窗口的 clip 与分析数据）----
+        # 振幅是窗内动态振动量；挠度是靶标相对初始帧的竖向位置变化。
+        # 两类阈值沿用 >0 启用、<=0 关闭；任一条件触发即在该窗口
         # 留存报警数据（事件 + 振动分析 + 视频片段），片段在窗口内共享。
         state = force_states.get(key)
         physical = physical if state is not None else {}
@@ -256,10 +253,8 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
         deflection = physical.get("deflection_mm")
         defl_alarm = (deflection_threshold > 0 and deflection is not None
                       and deflection >= deflection_threshold)
-        # Legacy relative-index alarm thresholds cannot be reinterpreted as kN.
-        # output/sanity remain commented out as requested; no force alarm here.
-        cable_alarm = False
-        any_alarm = amp_alarm or defl_alarm or cable_alarm
+        # 索力不设振动报警；频率法/垂度法只输出独立模型估算。
+        any_alarm = amp_alarm or defl_alarm
         if any_alarm:
             # 振动报警事件：全局事件日志（events.jsonl）承载"报警"语义；
             # 原始视频片段：
@@ -286,7 +281,6 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
                 "amplitude_threshold_mm": amp_threshold,
                 **physical,
                 "deflection_threshold_mm": deflection_threshold,
-                "cable_force_threshold_idx": cable_force_threshold,
                 "source": source,
                 "clip": clip_url,
             }
@@ -344,8 +338,6 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
                     triggered.append("amplitude")
                 if defl_alarm:
                     triggered.append("deflection")
-                if cable_alarm:
-                    triggered.append("cable_force")
                 parts = []
                 if amp_alarm:
                     parts.append(f"窗内振幅 {amp:.2f}mm(阈{amp_threshold:.2f})"
@@ -353,9 +345,6 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
                 if defl_alarm:
                     parts.append(f"相对下沉 {deflection:.2f}mm"
                                  f"(阈{deflection_threshold:.2f})")
-                if cable_alarm:
-                    parts.append(f"索力 {placeholder_cable_force:.2f}占位"
-                                 f"(阈{cable_force_threshold:.2f})")
                 analysis = dict(analysis)
                 analysis["triggered"] = triggered
                 put_blocking(result_q, {

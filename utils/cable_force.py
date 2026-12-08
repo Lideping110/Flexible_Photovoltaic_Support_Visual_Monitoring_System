@@ -378,7 +378,6 @@ class ForceEstimator:
             "cable_force_kN": round(self.force, 6),
             "sag_force": sag_result,
             "cable_force_n": round(self.force * 1000, 3),
-            "cable_force_idx": round(100 * self.force / p["initial_force_kN"], 4),
             "deflection_mm": round(max(0.0, offset), 6) if offset is not None else None,
             "signed_offset_mm": round(offset, 6) if offset is not None else None,
             "static_valid": bool(static_ok), "static_valid_fraction": round(fraction, 6),

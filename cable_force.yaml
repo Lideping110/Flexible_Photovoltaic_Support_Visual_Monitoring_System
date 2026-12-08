@@ -253,7 +253,7 @@ calc:
   harmonic_tolerance: 0.15     # 谐波比容差，|f₂/f₁-2| ≤ 该值才认可
 
 # output（暂不使用，整节注释保留）:
-#   report_absolute_force: false # true = 输出 kN（而非相对指数 cable_force_idx）
+#   report_absolute_force: true  # 当前生产链直接输出 kN 估算（该节暂不使用）
 #   force_unit: kN
 #   warn_below_kN: null          # 低于该值告警（索力松弛/失张）
 #   warn_above_kN: null          # 高于该值告警（过张/雪载异常）
