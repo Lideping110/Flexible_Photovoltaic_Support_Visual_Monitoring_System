@@ -5,5 +5,9 @@
 *.pyc
 __pycache__/**/*
 
+# 本机工具运行缓存，不提交
+.cache/
+.slidep/
+
 # 本机管理员凭据（盐和密码哈希，不提交）
 local_state/
