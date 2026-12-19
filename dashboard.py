@@ -946,6 +946,19 @@ def _fft_values(fft_cfg):
             to_f(cfg.get("min_span_s")) or _MARKER_MIN_SPAN_S)
 
 
+def _saved_init_state(camera_dir):
+    """只读初始化快照；不从 latest 或首个分析窗口补值。"""
+    saved = load_json(Path(camera_dir) / "init" / "init_state.json") or {}
+    targets = [t for t in saved.get("targets", []) if isinstance(t, dict) and t.get("pid")]
+    return {
+        "initialized": bool(targets),
+        "created_at": saved.get("created_at"),
+        "targets": [{"pid": t["pid"], "box": t.get("box"),
+                     "baseline": t.get("baseline"), "quality": t.get("quality")}
+                    for t in targets],
+    }
+
+
 def _pole_camera_state(output_dir, cid, cam_info):
     pdir = Path(output_dir) / "pole" / cid
     init = load_json(pdir / "init" / "init_state.json") or {}
@@ -986,6 +999,7 @@ def _pole_camera_state(output_dir, cid, cam_info):
         "init_frame_url": (f"/media/output/{branch}/{cid}/init/init_frame.jpg"
                            if init_frame.is_file() else None),
         "init": init_block,
+        "saved_init": _saved_init_state(pdir),
         "current": current,
         "timeline": _pole_timeline(pdir),
         "alarm_any": bool(alarms),
@@ -1035,6 +1049,7 @@ def _marker_camera_state(output_dir, cid, cam_info, fft_cfg):
         },
         "analysis": win["analysis"],
         "init_analysis": _marker_init_analysis(mdir, window_s=window_s),
+        "saved_init": _saved_init_state(mdir),
         "analysis_updated": win["analysis_updated"],
         "series": series,
         "curve_t0": win.get("curve_t0"), "curve_t1": win.get("curve_t1"),

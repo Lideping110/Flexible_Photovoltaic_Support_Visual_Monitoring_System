@@ -23,6 +23,6 @@ router.beforeEach(async (to) => {
     const response = await fetch('/api/auth/session', { cache: 'no-store' });
     if (response.ok) return true;
   } catch { /* redirect to login when the server is down */ }
-  return { path: '/login', query: { next: to.path } };
+  return { path: '/login', query: { next: to.fullPath } };
 });
 createApp(App, { pages }).use(router).mount('#app');

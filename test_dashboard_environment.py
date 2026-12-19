@@ -142,5 +142,36 @@ class EnvironmentTests(unittest.TestCase):
         self.assertEqual(other.selection['id'], '320312')
 
 
+class SavedInitializationTests(unittest.TestCase):
+    def test_saved_snapshot_is_read_only_and_independent_of_latest(self):
+        from dashboard import _saved_init_state, _pole_init_block
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / 'init').mkdir()
+            path = root / 'init/init_state.json'
+            saved = {'created_at': '2026-12-19T10:17:35+08:00', 'targets': [
+                {'pid': 'M1', 'baseline': {'center': [12.5, 30], 'mm_per_px': 2.9}, 'quality': None}]}
+            path.write_text(json.dumps(saved), encoding='utf-8')
+            (root / 'latest.json').write_text(json.dumps({'targets': {'M1': {'cum_dy_mm': 999}}}))
+            before = path.read_bytes()
+            result = _saved_init_state(root)
+            self.assertTrue(result['initialized'])
+            self.assertEqual(result['created_at'], saved['created_at'])
+            self.assertEqual(result['targets'][0]['baseline'], saved['targets'][0]['baseline'])
+            self.assertNotIn('cum_dy_mm', result['targets'][0])
+            self.assertEqual(before, path.read_bytes())
+            saved['targets'] = [{'pid': 'P1', 'baseline': {'mode': 'image_relative', 'values': [0, 0, 1, 1, -3.2]}}]
+            path.write_text(json.dumps(saved), encoding='utf-8')
+            pole, supported = _pole_init_block(root)
+            self.assertEqual(pole['P1']['lr_init'], -3.2)
+            self.assertFalse(supported)
+
+    def test_missing_initialization_is_empty(self):
+        from dashboard import _saved_init_state
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(_saved_init_state(Path(folder)), {
+                'initialized': False, 'created_at': None, 'targets': []})
+
+
 if __name__ == '__main__':
     unittest.main()

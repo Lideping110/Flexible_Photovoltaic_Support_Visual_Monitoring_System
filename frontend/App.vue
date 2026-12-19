@@ -5,6 +5,13 @@ import Trend from './Trend.vue';
 import ForceTemperature from './ForceTemperature.vue';
 const props = defineProps({ pages: Array });
 const route = useRoute(), router = useRouter();
+const isInitial = computed(() => ['/pole', '/support'].includes(route.path) && route.query.view === 'init');
+const navOpen = ref({ '/pole': true, '/support': true });
+const initialRows = computed(() => [...(cam.value?.saved_init?.targets ?? [])].sort((a, b) => String(a.pid).localeCompare(String(b.pid), 'en', { numeric: true })));
+const initialImage = computed(() => {
+  const url = cam.value?.init_frame_url;
+  return typeof url === 'string' && url.startsWith('/media/output/') ? url : null;
+});
 const title = '柔性光伏支架智慧监测系统';
 const username = ref('admin'), password = ref(''), show = ref(false), busy = ref(false), loginError = ref('');
 const authStatus = ref(null), confirmPassword = ref('');
@@ -19,13 +26,15 @@ const err = ref(''), fileErr = ref(''), mediaErr = ref(false), fileTime = ref(nu
 const alarmFilter = ref('all'), expanded = ref(null);
 const weather = ref(null), environmentError = ref(''), regionOpen = ref(false);
 const regions = ref([]), regionTrail = ref([]), environmentBusy = ref(false), elongation = shallowRef(null);
-const manualTemperatureInput = ref(2), appliedTemperature = ref(2), elongationError = ref('');
+const savedSimulationTemperature = Number(localStorage.getItem('support_simulation_temperature_c') ?? 2);
+const manualTemperatureInput = ref(Number.isFinite(savedSimulationTemperature) && savedSimulationTemperature >= -90 && savedSimulationTemperature <= 100 ? savedSimulationTemperature : 2);
+const appliedTemperature = ref(manualTemperatureInput.value), elongationError = ref(''), temperatureSaved = ref(false);
 const temperatureLabels = { air_temperature_proxy: '当地气温代理索温（非实测索温）', historical_design_assumption: '历史温度缺失，采用设计温度假设', weather_unavailable_design_assumption: '天气不可用或区县未选，设计温度假设', replay_current_air_simulation: '当前气温模拟 · 非拍摄时温度', replay_manual_simulation: '手动温度模拟 · 非拍摄时温度' };
 function changeTemperatureMode() { elongation.value = null; readElongation(); }
 function applyTemperature() {
   const t = manualTemperatureInput.value;
   if (typeof t !== 'number' || !Number.isFinite(t) || t < -90 || t > 100) { elongationError.value = '请输入 -90 至 100°C 的温度'; return; }
-  appliedTemperature.value = t; changeTemperatureMode();
+  appliedTemperature.value = t; localStorage.setItem('support_simulation_temperature_c', String(t)); temperatureSaved.value = true; elongationError.value = ''; changeTemperatureMode();
 }
 let elongationSequence = 0;
 async function readWeather() {
@@ -45,7 +54,7 @@ async function pickRegion(r) {
   finally { environmentBusy.value = false; }
 }
 async function readElongation() {
-  if (route.path !== '/support' || !camId.value || !forceSource.value) return;
+  if (route.path !== '/support' || isInitial.value || !camId.value || !forceSource.value) return;
   const seq = ++elongationSequence, id = camId.value;
   const q = new URLSearchParams({ cam: id });
   if (forceSource.value === 'file') {
@@ -53,7 +62,7 @@ async function readElongation() {
     q.set('temperature_mode', 'manual');
     q.set('temperature_c', String(appliedTemperature.value));
   }
-  try { const result = await api('/api/environment/elongation?' + q); if (seq === elongationSequence && id === camId.value && route.path === '/support') { elongation.value = result; elongationError.value = ''; } }
+  try { const result = await api('/api/environment/elongation?' + q); if (seq === elongationSequence && id === camId.value && route.path === '/support' && !isInitial.value) { elongation.value = result; elongationError.value = ''; } }
   catch (e) { if (seq === elongationSequence) { elongation.value = null; elongationError.value = e.message; } }
 }
 const fmt = (x, n = 2) => typeof x === 'number' && Number.isFinite(x) ? x.toFixed(n) : '—';
@@ -63,6 +72,13 @@ const labelType = { pole: '立柱倾角', vibration: '支架振动', amplitude: 
 const forceState = { updated_model_estimate: '本窗估算', initial_theoretical: '初始理论值·未更新', held_previous_estimate: '保持上次估算', pending_production: '等待生产数据', disabled: '未启用' };
 // 状态与原因的取值来源：utils/cable_force.py（SagForceState.update、force_status）
 const sagRows = computed(() => forceSource.value === 'stream' ? spans.value : entries(elongation.value?.simulated_window?.spans));
+const combinedForceRows = computed(() => {
+  const frequency = Object.fromEntries(spans.value), mechanical = Object.fromEntries(sagRows.value);
+  return [...new Set([...Object.keys(frequency), ...Object.keys(mechanical)])].sort().map(id => {
+    const sides = entries(mechanical[id]?.sag_forces).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }));
+    return { id, frequency: frequency[id] || {}, mechanical: mechanical[id] || {}, sides: sides.length ? sides : [['—', {}]] };
+  });
+});
 const geometryRows = computed(() => [...(elongation.value?.cables || [])].sort((a, b) =>
   String(a.pid).localeCompare(String(b.pid), 'en', { numeric: true })));
 const sagReason = { strong_vibration:'强振，恒载逆解暂停', load_anomaly:'荷载异常', mixed_reference:'窗口跨越位移零点', amplitude_unavailable:'振幅不可用', invalid_thermal_geometry:'温度或零点无效', stale_measurement:'测量已过期', missing_or_unmatched_baseline:'位移零点不匹配', outside_shallow_geometry_domain:'超出浅索范围', invalid_displacement:'无有效位移', invalid_static_measurement: '本窗静态测量无效', nonpositive_absolute_sag: '窗内曾上拱或拉直', within_deadband: '变化在死区内', outside_static_model_domain: '超出静力模型范围', static_inversion: '已反算更新' };
@@ -73,7 +89,7 @@ async function api(url, opt = {}) {
   const data = await r.json();
   if (!r.ok) {
     if (r.status === 401 && !url.startsWith('/api/auth/') && route.path !== '/login') {
-      router.replace({ path: '/login', query: { next: route.path } });
+      router.replace({ path: '/login', query: { next: route.fullPath } });
     }
     throw new Error(data.error || `请求失败 (${r.status})`);
   }
@@ -91,7 +107,9 @@ async function login() {
       ...(initializing.value ? { confirm_password: confirmPassword.value } : {}),
     });
     password.value = ''; confirmPassword.value = ''; show.value = false;
-    const next = props.pages.find(p => p.path === route.query.next)?.path ?? '/overview';
+    const requested = typeof route.query.next === 'string' ? route.query.next : '/overview';
+    const resolved = router.resolve(requested);
+    const next = props.pages.some(p => p.path === resolved.path) ? resolved.fullPath : '/overview';
     await router.replace(next);
   } catch (e) { loginError.value = e.message; }
   finally { busy.value = false; }
@@ -104,9 +122,9 @@ async function refresh(epoch, path, signal) {
   if (epoch !== routeEpoch || path === '/login') return;
   try {
     const requests = [];
-    if (['/pole', '/support'].includes(path)) requests.push(readWeather());
+    if (path === '/support' && !isInitial.value) requests.push(readWeather());
     if (path === '/support') requests.push(readElongation());
-    if (['/overview','/pole','/support'].includes(path)) requests.push(api('/api/state', { signal }).then(v => { if (epoch === routeEpoch) state.value = v; }));
+    if (['/overview','/pole','/support','/settings'].includes(path)) requests.push(api('/api/state', { signal }).then(v => { if (epoch === routeEpoch) state.value = v; }));
     if (['/overview','/alarms'].includes(path)) requests.push(api('/api/records', { signal }).then(v => { if (epoch === routeEpoch) records.value = v; }));
     if (path === '/settings') requests.push(api('/api/settings', { signal }).then(v => { if (epoch === routeEpoch) settings.value = v; }));
     await Promise.allSettled(requests).then(results => { const failed = results.find(x => x.status === 'rejected'); if (failed) throw failed.reason; });
@@ -121,7 +139,10 @@ function changePage(path) {
   if (path === '/login') { state.value = records.value = settings.value = null; password.value = confirmPassword.value = ''; show.value = false; loadAuthStatus(); return; }
   refresh(epoch, path, pageController.signal);
 }
-watch(() => route.path, changePage);
+watch(() => route.fullPath, () => {
+  if (Object.hasOwn(navOpen.value, route.path)) navOpen.value[route.path] = true;
+  changePage(route.path);
+});
 onMounted(() => changePage(route.path));
 onBeforeUnmount(() => { routeEpoch++; clearTimeout(timer); pageController?.abort(); resetFile(); });
 const isPole = computed(() => route.path === '/pole');
@@ -201,10 +222,19 @@ const timeLabel = computed(() => state.value?.server_time ? new Date(state.value
   </main>
   <div v-else class="shell">
     <aside class="sidebar"><img src="/brand-logo.webp" alt="新恒源能源"><p class="side-caption">智慧监测工作台</p>
-      <nav aria-label="监测菜单"><RouterLink v-for="p of pages" :key="p.path" :to="p.path"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path :d="glyphs[p.icon]"/></svg>{{ p.label }}</RouterLink></nav>
+      <nav aria-label="监测菜单"><template v-for="p of pages" :key="p.path">
+        <div v-if="['/pole','/support'].includes(p.path)" class="nav-group">
+          <button type="button" class="nav-parent" :class="{ 'section-active': route.path === p.path }" :aria-expanded="navOpen[p.path]" :aria-controls="`nav-${p.icon}`" @click="navOpen[p.path] = !navOpen[p.path]"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path :d="glyphs[p.icon]"/></svg>{{ p.label }}<span class="nav-chevron" aria-hidden="true">{{ navOpen[p.path] ? '▾' : '▸' }}</span></button>
+          <div v-show="navOpen[p.path]" :id="`nav-${p.icon}`" class="nav-children">
+            <RouterLink :to="{ path: p.path, query: { view: 'init' } }" :class="{ 'sub-active': route.path === p.path && isInitial }" :aria-current="route.path === p.path && isInitial ? 'page' : undefined">初始画面</RouterLink>
+            <RouterLink :to="p.path" :class="{ 'sub-active': route.path === p.path && !isInitial }" :aria-current="route.path === p.path && !isInitial ? 'page' : undefined">实时分析</RouterLink>
+          </div>
+        </div>
+        <RouterLink v-else :to="p.path"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path :d="glyphs[p.icon]"/></svg>{{ p.label }}</RouterLink>
+      </template></nav>
       <div class="side-foot"><span>管理员 · admin</span><button class="plain" @click="logout">退出登录</button></div>
     </aside>
-    <main class="workspace"><header class="top"><div><div class="crumb">{{ title }}</div><h1>{{ route.meta.label }}</h1></div><time v-if="timeLabel">{{ timeLabel }}</time></header>
+    <main class="workspace"><header class="top"><div><div class="crumb">{{ title }}</div><h1>{{ route.meta.label }}{{ ['/pole','/support'].includes(route.path) ? (isInitial ? ' · 初始画面' : ' · 实时分析') : '' }}</h1></div><time v-if="timeLabel">{{ timeLabel }}</time></header>
       <p v-if="err" class="notice error" role="alert">{{ err }}</p>
       <template v-if="route.path === '/overview'">
         <div class="stats">
@@ -215,37 +245,54 @@ const timeLabel = computed(() => state.value?.server_time ? new Date(state.value
         <section class="panel"><h2>监测通道</h2><div class="table-wrap"><table><thead><tr><th>分支</th><th>相机</th><th>视频来源</th><th>最近帧号</th></tr></thead><tbody><template v-for="[branch,name] in [['pole','立柱'],['marker','支架']]" :key="branch"><tr v-for="[id,d] of entries(state?.[branch]?.cams)" :key="id"><td>{{ name }}</td><td>{{ id }}</td><td>{{ d.source?.type === 'stream' ? '实时子码流' : '本地文件' }}</td><td>{{ val(d.frame_id) }}</td></tr></template><tr v-if="!state?.pole && !state?.marker"><td colspan="4" class="empty">{{ state ? '暂无配置的监测通道' : '等待后端数据' }}</td></tr></tbody></table></div></section>
         <section class="panel"><h2>近期告警</h2><ul v-if="alarmRows.length" class="events"><li v-for="(r,i) of alarmRows.slice(0,5)" :key="uid(r,i)"><span class="chip warn">{{ labelType[r.type] }}</span><b>{{ r.pid }}</b><span>{{ r.detail || '无附加描述' }}</span></li></ul><p v-else class="empty">{{ records ? '暂无告警留存' : '等待告警数据' }}</p></section>
       </template>
+      <template v-else-if="isInitial">
+        <div class="analysis-head"><label v-if="camId">监测相机 <select v-model="picked"><option value="" disabled>默认相机</option><option v-for="id of Object.keys(cams)" :key="id" :value="id">{{ id }}</option></select></label><span class="chip">{{ cam?.saved_init?.initialized ? '已保存初始化基准' : '暂无初始化基准' }}</span></div>
+        <div class="initial-layout">
+          <section class="panel"><h2>{{ isPole ? '立柱' : '支架' }}初始画面</h2><div class="video-box"><img v-if="initialImage && !mediaErr" :key="`${camId}-${initialImage}`" :src="initialImage" alt="相机保存的初始化画面" @error="mediaErr=true"><div v-else class="empty">{{ mediaErr ? '初始化图片读取失败' : '尚未保存初始化图片' }}<button v-if="mediaErr" class="plain" @click="mediaErr=false">重试</button></div></div><p class="muted">{{ camId || '未配置相机' }} · init/init_frame.jpg</p></section>
+          <section class="panel"><h2>初始化状态</h2><p class="muted">保存时间：{{ val(cam?.saved_init?.created_at) }}</p><p class="muted">基准目标：{{ initialRows.length }} 个 · init/init_state.json</p>
+            <div v-if="isPole" class="table-wrap"><table><thead><tr><th>立柱</th><th>左右 (°)</th><th>前后 (°)</th><th>总倾角 (°)</th><th>质量</th></tr></thead><tbody><tr v-for="r of initialRows" :key="r.pid"><th>{{ r.pid }}</th><td>{{ fmt(cam?.init?.[r.pid]?.lr_init,3) }}</td><td>{{ cam?.fb_supported ? fmt(cam?.init?.[r.pid]?.fb_init,3) : '不支持' }}</td><td>{{ fmt(cam?.init?.[r.pid]?.total_init,3) }}</td><td>{{ fmt(r.quality,3) }}</td></tr><tr v-if="!initialRows.length"><td colspan="5" class="empty">暂无保存的立柱初始化基准</td></tr></tbody></table></div>
+            <div v-else class="table-wrap"><table><thead><tr><th>靶标</th><th>初始中心 X (px)</th><th>初始中心 Y (px)</th><th>像素比例 (mm/px)</th></tr></thead><tbody><tr v-for="r of initialRows" :key="r.pid"><th>{{ r.pid }}</th><td>{{ fmt(r.baseline?.center?.[0],3) }}</td><td>{{ fmt(r.baseline?.center?.[1],3) }}</td><td>{{ fmt(r.baseline?.mm_per_px,5) }}</td></tr><tr v-if="!initialRows.length"><td colspan="4" class="empty">暂无保存的靶标初始化基准</td></tr></tbody></table></div>
+          </section>
+        </div>
+      </template>
       <template v-else-if="isPole || route.path === '/support'">
-        <div class="analysis-head"><label v-if="camId">监测相机 <select v-model="picked"><option value="" disabled>默认相机</option><option v-for="id of Object.keys(cams)" :key="id" :value="id">{{ id }}</option></select></label><div class="environment-control"><button class="plain" type="button" :aria-expanded="regionOpen" @click="regionOpen ? regionOpen=false : openRegions()">{{ weather?.location?.fullname || '江苏省 / 徐州市（请选择区县）' }} ▾</button><span>{{ weather?.available ? `${fmt(weather.temperature_c,1)} °C` : '气温暂不可用' }}</span><small class="muted">{{ weather?.observed_at ? `腾讯位置服务 · ${weather.observed_at}` : weather?.error }}</small><div v-if="regionOpen" class="panel region-menu"><button class="plain" @click="openRegions()">全国</button><button v-for="(r,i) of regionTrail" :key="r.id" class="plain" @click="openRegions(r.id,regionTrail.slice(0,i+1))"> / {{ r.fullname }}</button><p v-if="environmentBusy">正在读取地区…</p><div class="region-options"><button v-for="r of regions" :key="r.id" class="plain" :disabled="environmentBusy" @click="pickRegion(r)">{{ r.fullname }}</button></div><p v-if="environmentError" class="error">{{ environmentError }}</p></div></div></div>
-        <p v-if="environmentError && !regionOpen" class="error">{{ environmentError }}</p>
-        <div class="analysis-grid">
+        <div class="analysis-head"><label v-if="camId">监测相机 <select v-model="picked"><option value="" disabled>默认相机</option><option v-for="id of Object.keys(cams)" :key="id" :value="id">{{ id }}</option></select></label><div v-if="!isPole" class="environment-control"><button class="plain" type="button" :aria-expanded="regionOpen" @click="regionOpen ? regionOpen=false : openRegions()">{{ weather?.location?.fullname || '江苏省 / 徐州市（请选择区县）' }} ▾</button><span>{{ weather?.available ? `${fmt(weather.temperature_c,1)} °C` : '气温暂不可用' }}</span><small class="muted">{{ weather?.observed_at ? `腾讯位置服务 · ${weather.observed_at}` : weather?.error }}</small><div v-if="regionOpen" class="panel region-menu"><button class="plain" @click="openRegions()">全国</button><button v-for="(r,i) of regionTrail" :key="r.id" class="plain" @click="openRegions(r.id,regionTrail.slice(0,i+1))"> / {{ r.fullname }}</button><p v-if="environmentBusy">正在读取地区…</p><div class="region-options"><button v-for="r of regions" :key="r.id" class="plain" :disabled="environmentBusy" @click="pickRegion(r)">{{ r.fullname }}</button></div><p v-if="environmentError" class="error">{{ environmentError }}</p></div></div></div>
+        <p v-if="!isPole && environmentError && !regionOpen" class="error">{{ environmentError }}</p>
+        <div class="analysis-grid" :class="{ 'support-layout': !isPole }">
           <section class="panel"><h2>{{ isPole ? '立柱' : '支架' }}画面 <small class="muted">{{ mediaKind }}</small></h2><div class="video-box"><video v-if="media?.type === 'file' && !mediaErr" :key="media.media" :src="media.media" controls playsinline preload="metadata" @timeupdate="videoTime($event)" @seeked="videoTime($event,true)" @pause="videoTime($event,true)" @ended="videoTime($event,true)" @error="mediaError"></video><img v-else-if="media?.type === 'stream' && !mediaErr" :key="media.media" :src="media.media" alt="相机原始画面" @error="mediaErr=true"><div v-else class="empty">{{ mediaErr ? '视频暂不可用' : '暂无原始画面' }} <button v-if="mediaErr" class="plain" @click="mediaErr=false">重试</button></div></div><p class="muted">{{ camId || '未配置相机' }}<template v-if="fileTime !== null"> · 播放 {{ fmt(fileTime,1) }} s</template><template v-else> · 帧号 {{ val(cam?.frame_id) }}</template></p><p v-if="fileErr" class="error" role="alert">{{ fileErr }}</p></section>
           <div class="metrics">
             <template v-if="isPole"><section class="panel"><h2>当前倾角</h2><p class="muted">{{ poleSnap ? `视频对应帧 ${poleSnap.frame_id}` : '后端最近测量' }} · 单位 °</p><div class="table-wrap"><table><thead><tr><th>立柱</th><th>左右</th><th>前后</th><th>总倾角</th><th>Δ左右</th><th>Δ前后</th><th>状态</th><th>告警</th></tr></thead><tbody><tr v-for="[id,p] of entries(poleRows)" :key="id"><th>{{ id }}</th><td>{{ fmt(p.lr_deg,3) }}</td><td>{{ cam?.fb_supported ? fmt(p.fb_deg,3) : '不支持' }}</td><td>{{ fmt(p.total_deg,3) }}</td><td>{{ fmt(p.delta_lr_deg,3) }}</td><td>{{ cam?.fb_supported ? fmt(p.delta_fb_deg,3) : '不支持' }}</td><td>{{ val(p.status) }}</td><td :class="p.alarm?'warn':''">{{ p.alarm ? '超限' : '未触发' }}</td></tr><tr v-if="!entries(poleRows).length"><td class="empty" colspan="8">暂无对应立柱测量</td></tr></tbody></table></div></section>
-            <section class="panel"><h2>初始化基准</h2><div class="table-wrap"><table><thead><tr><th>立柱</th><th>左右 (°)</th><th>前后 (°)</th><th>总倾角 (°)</th></tr></thead><tbody><tr v-for="[id,p] of entries(cam?.init?.poles ?? cam?.init?.targets)" :key="id"><td>{{ p.pid || id }}</td><td>{{ fmt(p.lr_deg,3) }}</td><td>{{ cam?.fb_supported ? fmt(p.fb_deg,3) : '不支持' }}</td><td>{{ fmt(p.total_deg,3) }}</td></tr><tr v-if="!entries(cam?.init?.poles ?? cam?.init?.targets).length"><td class="empty" colspan="4">暂无基准</td></tr></tbody></table></div></section></template>
-            <template v-else><section class="panel"><h2>振动频率反演索力 <span class="chip">双索等效水平力</span></h2><p class="muted">{{ markerWindow?.t1 == null ? '固定窗口累积中' : `固定窗 ${fmt(markerWindow?.t0,1)} – ${fmt(markerWindow?.t1,1)} s` }} · 模型估算，不等同于实测索力</p><div v-for="[id,v] of spans" :key="id" class="method-row"><b>{{ id }}</b><div>独立选峰 <strong>{{ fmt(v.f1_hz,4) }} Hz</strong> · {{ fmt(v.cable_force_kN) }} kN <span class="chip" :class="{warn:v.force_source!=='frequency_model'}">{{ forceState[v.force_status] || v.force_source || '未更新' }}</span></div><div class="muted">垂度引导峰 / 参考 {{ fmt(v.sag_selected_frequency_hz,4) }} / {{ fmt(v.sag_formula_reference_hz,4) }} Hz<template v-if="v.sag_total_force_kN != null"> · 垂度反算双索水平力 {{ fmt(v.sag_total_force_kN) }} kN</template></div><small>振型：{{ val(v.mode_status) }} · <template v-if="v.force_age_s != null">距今 {{ fmt(v.force_age_s,1) }} s</template><template v-else>无历史估算</template> · {{ val(v.force_reason || v.reason) }}</small></div><p v-if="!spans.length" class="empty">{{ markerWindow?.fft_reason ? `本窗口暂不出频率结果：${markerWindow.fft_reason}` : '暂无跨级频率结果' }}</p></section>
-            <section class="panel"><h2>力学模型索力计算 <span class="chip">{{ forceSource === 'stream' ? '实时采集 · 生产窗口' : forceSource === 'file' ? '手动温度模拟 · 最近完整窗' : '等待数据源' }}</span></h2><p class="muted">按窗均位移反算单索平均轴向张力。窗内上拱、强振或已标记荷载异常时暂停更新。持续未知荷载无法自动排除。</p>
-            <ForceTemperature v-if="forceSource" v-model:input="manualTemperatureInput" :applied="appliedTemperature" :live="forceSource === 'stream'" :error="forceSource === 'file' ? elongationError : ''" @apply="applyTemperature" />
-            <div class="table-wrap"><table><thead><tr><th>跨 / 靶标</th><th>温度 (°C)</th><th>平衡垂度 (mm)</th><th>振幅 (mm)</th><th>下沉 (mm)</th><th>绝对垂度 (mm)</th><th>平均轴向张力 (kN)</th><th>状态</th></tr></thead><tbody><template v-for="[id,v] of sagRows" :key="id"><tr v-for="[m,s] of entries(v.sag_forces)" :key="m"><th>{{ id }} / {{ m }}</th><td>{{ fmt(s.calculation_temperature_c,1) }} {{ s.simulated ? '模拟' : s.temperature_basis === 'air_temperature_proxy' ? '气温代理' : s.temperature_basis ? '假设' : '' }}</td><td>{{ fmt(s.corrected_sag_mm,3) }}</td><td>{{ fmt(s.amplitude_mm ?? v.amp_by_marker?.[m],3) }}</td><td>{{ fmt(s.offset_mm,3) }}</td><td>{{ fmt(s.absolute_sag_mm,3) }}</td><td>{{ fmt(s.mean_axial_tension_kN) }}</td><td><small v-if="!s.force_quantity" class="warn">旧记录仅有水平力 · </small><span :class="s.held?'warn':''">{{ s.source === 'initial_theoretical' ? '初始理论值·未更新' : s.held ? (s.static_valid ? '保持' : '本窗无效·保持') : '更新' }}</span><small v-if="s.source !== 'initial_theoretical' && s.age_s != null"> · {{ fmt(s.age_s,1) }} s 前</small><small v-if="s.held && s.updated_at != null"> · 更新于 {{ fmt(s.updated_at,1) }} s</small><small v-if="s.reason && !s.static_valid"> · {{ sagReason[s.reason] || s.reason }}</small></td></tr></template><tr v-if="!sagRows.some(([,v]) => entries(v.sag_forces).length)"><td class="empty" colspan="8">{{ forceSource === 'stream' ? '暂无逐索实时窗口数据' : forceSource === 'file' ? '等待有效模拟温度及首个完整窗口' : '等待数据源' }}</td></tr></tbody></table></div></section></template>
+            <section class="panel"><h2>初始化基准</h2><div class="table-wrap"><table><thead><tr><th>立柱</th><th>左右 (°)</th><th>前后 (°)</th><th>总倾角 (°)</th></tr></thead><tbody><tr v-for="[id,p] of entries(cam?.init)" :key="id"><td>{{ id }}</td><td>{{ fmt(p.lr_init,3) }}</td><td>{{ cam?.fb_supported ? fmt(p.fb_init,3) : '不支持' }}</td><td>{{ fmt(p.total_init,3) }}</td></tr><tr v-if="!entries(cam?.init).length"><td class="empty" colspan="4">暂无基准</td></tr></tbody></table></div></section></template>
+            <template v-else>
+              <div class="support-charts"><section class="panel"><h2>跨中竖向位移</h2><Trend :lines="shifts" x-unit="s" y-unit="mm"/></section><section class="panel"><h2>功率谱 <span class="muted">后端固定窗</span></h2><Trend :lines="spectra" x-unit="Hz" y-unit="功率" :empty="markerWindow?.fft_reason || '等待频谱数据'"/></section></div>
+            </template>
           </div>
+            <section v-if="!isPole" class="panel support-forces"><h2>振动频率和力学模型索力计算 <span class="chip">{{ forceSource === 'stream' ? '实时采集 · 生产窗口' : forceSource === 'file' ? '手动温度模拟 · 最近完整窗' : '等待数据源' }}</span></h2><p class="muted">{{ markerWindow?.t1 == null ? '频率窗口累积中' : `频率窗 ${fmt(markerWindow?.t0,1)} – ${fmt(markerWindow?.t1,1)} s` }} · 频率为双索水平力，力学模型为单索平均张力。温度模拟不改写原频谱。</p>
+            <div class="table-wrap"><table class="combined-force-table"><thead><tr class="force-groups"><th colspan="4">振动频率 · 双索等效水平力</th><th colspan="7">力学模型 · 单索平均轴向张力</th></tr><tr><th>跨</th><th>识别频率 (Hz)</th><th>力学模型引导频率 (Hz)</th><th>双索等效水平力 (kN)</th><th>跨 / 靶标</th><th>温度 (°C)</th><th title="当前固定窗口内去趋势及滤波后的半峰峰振幅，非全历史最大值">最大振幅 (mm)</th><th>下沉 (mm)</th><th>绝对垂度 (mm)</th><th>平均轴向张力 (kN)</th><th>状态</th></tr></thead><tbody><template v-for="group of combinedForceRows" :key="group.id"><tr v-for="([m,s],index) of group.sides" :key="m">
+<template v-if="index === 0"><th :rowspan="group.sides.length">{{ group.id }}</th><td :rowspan="group.sides.length"><strong>{{ fmt(group.frequency.f1_hz,4) }}</strong></td><td :rowspan="group.sides.length">{{ fmt(group.frequency.sag_selected_frequency_hz,4) }}<small class="force-note">理论参考：{{ fmt(group.frequency.sag_formula_reference_hz,4) }} Hz · 原频谱记录</small></td><td :rowspan="group.sides.length">{{ fmt(group.frequency.cable_force_kN,3) }}</td></template>
+<th>{{ group.id }} / {{ m }}</th><td>{{ fmt(s.calculation_temperature_c,1) }} {{ s.simulated ? '模拟' : s.temperature_basis === 'air_temperature_proxy' ? '气温代理' : s.temperature_basis ? '假设' : '' }}</td><td>{{ fmt(s.amplitude_mm ?? group.mechanical.amp_by_marker?.[m],3) }}</td><td>{{ fmt(s.offset_mm,3) }}</td><td>{{ fmt(s.absolute_sag_mm,3) }}</td><td>{{ fmt(s.mean_axial_tension_kN) }}</td><td><small v-if="!s.force_quantity" class="warn">旧记录仅有水平力 · </small><span :class="s.held?'warn':''">{{ s.source === 'initial_theoretical' ? '初始理论值·未更新' : s.held ? (s.static_valid ? '保持' : '本窗无效·保持') : '更新' }}</span><small v-if="s.source !== 'initial_theoretical' && s.age_s != null"> · {{ fmt(s.age_s,1) }} s 前</small><small v-if="s.held && s.updated_at != null"> · 更新于 {{ fmt(s.updated_at,1) }} s</small><small v-if="s.reason && !s.static_valid"> · {{ sagReason[s.reason] || s.reason }}</small></td></tr></template><tr v-if="!combinedForceRows.length"><td class="empty" colspan="11">{{ forceSource === 'stream' ? '暂无逐索实时窗口数据' : forceSource === 'file' ? '等待有效模拟温度及首个完整窗口' : '等待数据源' }}</td></tr></tbody></table></div></section>
         </div>
         <section v-if="isPole" class="panel"><h2>倾角趋势 <span class="muted">最近最多 1000 条后端快照</span></h2><Trend :lines="poleCurves" x-unit="s" y-unit="°"/></section>
-        <template v-else><div class="trend-grid"><section class="panel"><h2>跨中竖向位移</h2><Trend :lines="shifts" x-unit="s" y-unit="mm"/></section><section class="panel"><h2>功率谱 <span class="muted">后端固定窗</span></h2><Trend :lines="spectra" x-unit="Hz" y-unit="功率" :empty="markerWindow?.fft_reason || '等待频谱数据'"/></section></div>
-          <section class="panel"><h2>几何模型索力计算 <span class="chip">{{ forceSource === 'stream' ? '实时采集' : forceSource === 'file' ? '手动温度模拟' : '等待数据源' }} · 单索平均轴向张力</span></h2><p class="muted">按整跨抛物线估算弧长变化，上拱与强振时仍按有效帧更新。弹性伸长相对当前温度自然长度，张力增量相对同温平衡张力。页面抽样显示，不参与告警。{{ forceSource === 'file' ? '模拟将录像位移作为相对同温平衡位置的偏移。' : '实测位移以靶标初始化位置为零。' }}向下为正、向上为负。</p>
-          <ForceTemperature v-if="forceSource" v-model:input="manualTemperatureInput" :applied="appliedTemperature" :live="forceSource === 'stream'" :error="elongationError" @apply="applyTemperature" />
-          <p v-else-if="elongationError" class="error">{{ elongationError }}</p><p v-if="elongation" class="muted">计算温度 {{ fmt(elongation.temperature_c,1) }} °C · {{ temperatureLabels[elongation.temperature_basis] || elongation.temperature_basis }}</p><div class="table-wrap"><table><thead><tr><th>靶标</th><th>时刻 (s)</th><th>计算温度 (°C)</th><th>初始自然长度 (m)</th><th>初始垂度 (mm)</th><th>初始弧长 (m)</th><th>温度修正自然长度 (m)</th><th>温度修正垂度 (mm)</th><th>温度修正弧长 (m)</th><th>温度修正张力 (kN)</th><th :title="forceSource === 'file' ? '模拟：相对同温平衡位置' : '实测：相对相机初始化位置'">竖向位移 (mm)</th><th>绝对垂度 (mm)</th><th title="基于整跨抛物线索形的模型估算值">弧长 (m)</th><th>弹性伸长 (mm)</th><th>平均轴向张力 (kN)</th></tr></thead>
+        <template v-else>
+          <section class="panel support-geometry"><h2>几何模型索力计算 <span class="chip">{{ forceSource === 'stream' ? '实时采集' : forceSource === 'file' ? '手动温度模拟' : '等待数据源' }} · 单索平均轴向张力</span></h2><p class="muted">抛物线索形估算，不参与告警。{{ forceSource === 'file' ? '模拟将录像位移作为相对同温平衡位置的偏移。' : '实测位移以靶标初始化位置为零。' }}向下为正、向上为负。</p>
+          <p v-if="elongationError" class="error">{{ elongationError }}</p><p v-if="elongation" class="muted">计算温度 {{ fmt(elongation.temperature_c,1) }} °C · {{ temperatureLabels[elongation.temperature_basis] || elongation.temperature_basis }}</p><div class="table-wrap"><table class="geometry-table"><thead><tr class="geometry-groups"><th scope="colgroup" colspan="3">测量信息</th><th scope="colgroup" colspan="3">初始状态 · 设计温度</th><th scope="colgroup" colspan="4">温度修正状态 · 同温平衡</th><th scope="colgroup" colspan="6">当前状态 · 模型估算</th></tr><tr><th>靶标</th><th>时刻 (s)</th><th>计算温度 (°C)</th><th>初始自然长度 (m)</th><th>初始垂度 (mm)</th><th>初始弧长 (m)</th><th>温度修正自然长度 (m)</th><th>温度修正垂度 (mm)</th><th>温度修正弧长 (m)</th><th>温度修正张力 (kN)</th><th :title="forceSource === 'file' ? '模拟：相对同温平衡位置' : '实测：相对相机初始化位置'">竖向位移 (mm)</th><th>绝对垂度 (mm)</th><th title="基于整跨抛物线索形的模型估算值">弧长 (m)</th><th title="当前估算弧长减去同温平衡弧长，不是减初始弧长">弧长增量 (mm)</th><th>弹性伸长 (mm)</th><th>平均轴向张力 (kN)</th></tr></thead>
 <tbody><tr v-for="r of geometryRows" :key="r.pid">
 <th>{{ r.pid }}</th><td>{{ fmt(r.ts,2) }}</td><td>{{ fmt(r.calculation_temperature_c,1) }} · {{ r.temperature_basis?.startsWith('replay_') ? '模拟' : r.temperature_basis === 'air_temperature_proxy' ? '气温代理' : r.temperature_basis === 'recorded_temperature' ? '记录' : '假设' }}</td>
 <td>{{ fmt(r.initial_natural_length_m,8) }}</td><td>{{ fmt(r.initial_sag_mm,3) }}</td><td>{{ fmt(r.initial_arc_length_m,8) }}</td>
 <td>{{ fmt(r.corrected_natural_length_m,8) }}</td><td>{{ fmt(r.corrected_sag_mm,3) }}</td><td>{{ fmt(r.corrected_arc_length_m,8) }}</td><td>{{ fmt(r.corrected_tension_kN,3) }}</td>
-<td>{{ fmt(r.cum_dy_mm,3) }}</td><td>{{ fmt(r.absolute_sag_mm,3) }}</td><td>{{ fmt(r.arc_length_m,8) }}</td><td>{{ fmt(r.elastic_extension_mm,5) }}</td>
+<td>{{ fmt(r.cum_dy_mm,3) }}</td><td>{{ fmt(r.absolute_sag_mm,3) }}</td><td>{{ fmt(r.arc_length_m,8) }}</td><td>{{ fmt(r.arc_increment_mm,5) }}</td><td>{{ fmt(r.elastic_extension_mm,5) }}</td>
 <td><strong v-if="r.valid">{{ fmt(r.mean_axial_tension_kN,3) }}</strong><small v-else class="warn">{{ sagReason[r.reason] || r.reason || '无有效测量' }}</small></td>
-</tr><tr v-if="!geometryRows.length"><td colspan="15" class="empty">等待当前时刻的位移数据</td></tr></tbody></table></div>
+</tr><tr v-if="!geometryRows.length"><td colspan="16" class="empty">等待当前时刻的位移数据</td></tr></tbody></table></div>
           </section>
         </template>
       </template>
       <template v-else-if="route.path === '/settings'">
-        <p class="notice">当前为只读配置。设计温度是安装基准；区县气温仅代理索温，非钢索实测温度。</p>
+        <section class="panel"><h2>支架索力计算参数</h2>
+          <ForceTemperature v-if="forceSource" v-model:input="manualTemperatureInput" :applied="appliedTemperature" :live="forceSource === 'stream'" :error="elongationError" @apply="applyTemperature" />
+          <p v-else class="muted">等待监测源配置。实时相机自动取区县气温，本地视频使用手动温度模拟。</p>
+          <p v-if="temperatureSaved" class="muted">已保存。</p>
+        </section>
+        <p class="notice">以下工程配置只读。设计温度是安装基准；区县气温仅代理索温，非钢索实测温度。</p>
         <div v-if="settings" class="trend-grid"><section class="panel"><h2>相机和子码流</h2><dl><dt>显示通道</dt><dd>{{ settings.stream.channel }}</dd><dt>显示帧率 (fps)</dt><dd>{{ settings.stream.fps }}</dd></dl><div class="table-wrap"><table><thead><tr><th>相机</th><th>分支</th><th>来源</th></tr></thead><tbody><tr v-for="c of settings.cameras" :key="c.id"><td>{{ c.id }}</td><td>{{ c.branch==='marker'?'支架':c.branch==='pole'?'立柱':val(c.branch) }}</td><td>{{ c.type==='stream'?'实时流':'本地文件' }}</td></tr></tbody></table></div></section>
         <section class="panel"><h2>索力输入参数</h2><dl><template v-for="[k,v] of entries(settings.static)" :key="k"><dt>{{ staticLabels[k] || k }}</dt><dd>{{ val(v) }}</dd></template></dl></section><section class="panel"><h2>频谱窗口</h2><dl><dt>固定窗长度 (s)</dt><dd>{{ val(settings.fft.window_s) }}</dd><dt>最短有效覆盖 (s)</dt><dd>{{ val(settings.fft.min_span_s) }}</dd><dt>最少样本</dt><dd>{{ val(settings.fft.min_samples) }}</dd><dt>信噪比门限</dt><dd>{{ val(settings.fft.snr) }}</dd></dl></section><section class="panel"><h2>跨与靶标映射</h2><div class="table-wrap"><table><thead><tr><th>跨</th><th>低侧</th><th>高侧</th><th>跨长 (m)</th></tr></thead><tbody><tr v-for="s in settings.spans" :key="s.id"><td>{{ s.id }}</td><td>{{ s.low }}</td><td>{{ s.high }}</td><td>{{ s.L_m }}</td></tr></tbody></table></div></section></div><p v-else class="empty">等待配置数据</p>
       </template>
