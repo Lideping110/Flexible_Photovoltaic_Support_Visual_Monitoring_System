@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8" fill="#63758B"/></marker></defs>
+<rect width="1280" height="720" fill="#FFFFFF"/>
+<text x="60" y="85" font-family="Microsoft YaHei, sans-serif" font-size="34" font-weight="600" fill="#1E4FA8">柔性光伏支架视觉索力计算技术路线</text>
+<text x="60" y="115" font-family="Microsoft YaHei, sans-serif" font-size="19" font-weight="400" fill="#4A5568">同一30 s窗口：垂度反算与独立选频并行，垂度参考另行约束谱峰选择</text>
+<rect x="60" y="140" width="1160" height="65" rx="9" fill="#F0F5FC" stroke="#A9BDDA"/>
+<text x="76" y="167" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="600" fill="#1E4FA8">视频采集 → 靶标检测与身份匹配 → 亚像素 / ECC跟踪 → 像素位移换算为毫米</text>
+<text x="76" y="192" font-family="Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#4A5568">100 mm外圈标定；相对初始帧的竖向位移；按跨配对 S1：M1/M2，S2：M3/M4</text>
+<path d="M245 205 L245 250" fill="none" stroke="#63758B" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M850 205 L850 250" fill="none" stroke="#63758B" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="60" y="250" width="370" height="65" rx="9" fill="#F0F5FC" stroke="#A9BDDA"/>
+<text x="76" y="277" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="600" fill="#1E4FA8">① 垂度法：30 s窗内位移均值</text>
+<text x="76" y="302" font-family="Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#4A5568">保留静态分量，计算各侧相对下沉 Δdᵢ</text>
+<rect x="480" y="250" width="740" height="65" rx="9" fill="#F0F5FC" stroke="#A9BDDA"/>
+<text x="496" y="277" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="600" fill="#1E4FA8">② 频谱分析：同窗双通道位移序列</text>
+<text x="496" y="302" font-family="Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#4A5568">数据质量检查 → 公共时间网格 → 去趋势 → 0.3 Hz高通</text>
+<path d="M245 315 L245 335" fill="none" stroke="#63758B" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M850 315 L850 335" fill="none" stroke="#63758B" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="60" y="335" width="370" height="65" rx="9" fill="#F0F5FC" stroke="#A9BDDA"/>
+<text x="76" y="362" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="600" fill="#1E4FA8">绝对垂度 → 弹性悬链线逆解</text>
+<text x="76" y="387" font-family="Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#4A5568">dᵢ = d₀,ᵢ + Δdᵢ；逐索水平力 Hᵢ</text>
+<rect x="480" y="335" width="740" height="65" rx="9" fill="#F0F5FC" stroke="#A9BDDA"/>
+<text x="496" y="362" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="600" fill="#1E4FA8">双通道互功率谱 / FDD → 同窗合格候选峰池</text>
+<text x="496" y="387" font-family="Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#4A5568">RMS ≥ 0.2 mm；峰显著性 ≥ 8.5；相干性 ≥ 0.7</text>
+<path d="M245 400 L245 425" fill="none" stroke="#63758B" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M655 400 L655 425" fill="none" stroke="#63758B" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M1045 400 L1045 425" fill="none" stroke="#63758B" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="60" y="425" width="370" height="65" rx="9" fill="#F0F5FC" stroke="#A9BDDA"/>
+<text x="76" y="452" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="600" fill="#1E4FA8">逐索力相加：HΣ = H₁ + H₂</text>
+<text x="76" y="477" font-family="Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#4A5568">每个有效窗重新逆解，无垂度更新死区</text>
+<rect x="480" y="425" width="350" height="65" rx="9" fill="#F0F5FC" stroke="#A9BDDA"/>
+<text x="496" y="452" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="600" fill="#1E4FA8">③ 垂度约束选频</text>
+<text x="496" y="477" font-family="Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#4A5568">使用同窗合格峰池，不直接显示公式值</text>
+<rect x="870" y="425" width="350" height="65" rx="9" fill="#F0F5FC" stroke="#A9BDDA"/>
+<text x="886" y="452" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="600" fill="#1E4FA8">独立选频：原始谱峰功率最强</text>
+<text x="886" y="477" font-family="Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#4A5568">不受垂度参考频带及100 mm门限制</text>
+<path d="M245 490 L245 510" fill="none" stroke="#63758B" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M655 490 L655 510" fill="none" stroke="#63758B" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M1045 490 L1045 510" fill="none" stroke="#63758B" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="60" y="510" width="370" height="65" rx="9" fill="#F0F5FC" stroke="#A9BDDA"/>
+<text x="76" y="537" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="600" fill="#1E4FA8">公式参考频率 fref</text>
+<text x="76" y="562" font-family="Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#4A5568">fref = √[1000HΣ / (4μΣL²)]</text>
+<rect x="480" y="510" width="350" height="65" rx="9" fill="#F0F5FC" stroke="#A9BDDA"/>
+<text x="496" y="537" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="600" fill="#1E4FA8">参考 ±10% 内选最近合格峰</text>
+<text x="496" y="562" font-family="Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#4A5568">任一侧振幅 &gt;100 mm则停用此项选峰</text>
+<rect x="870" y="510" width="350" height="65" rx="9" fill="#F0F5FC" stroke="#A9BDDA"/>
+<text x="886" y="537" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="600" fill="#1E4FA8">频率法估算总索力 Hf</text>
+<text x="886" y="562" font-family="Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#4A5568">Hf = 4μΣL²fpeak² / 1000  （kN）</text>
+<path d="M430 543 L480 543" fill="none" stroke="#63758B" stroke-width="2" marker-end="url(#arrow)" stroke-dasharray="6 4"/>
+<text x="60" y="610" font-family="Microsoft YaHei, sans-serif" font-size="20" font-weight="600" fill="#1E4FA8">输出：逐索力、垂度法总力 ｜ 约束频率 / 公式参考频率 ｜ 独立峰频率、频率法估算总力</text>
+<text x="60" y="642" font-family="Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#4A5568">当前配置：L = 16.81379 m，μΣ = 32.18 kg/m；相位仅诊断，不做固定频带或跨窗匹配。</text>
+<text x="60" y="678" font-family="Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#4A5568">口径：d₀来自安装后理论初态；频率未做一阶振型认证，索力结果为模型估算。</text>
+</svg>
