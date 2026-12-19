@@ -288,12 +288,15 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
     thermal_service = EnvironmentService(Path(__file__).resolve().parents[1], runtime['output_dir'], {},
                                          force_path=marker_cfg.get('cable_force_config'))
     file_sample = thermal_service.temperature_snapshot(False)
-    live_ids = {c['id'] for c in cameras if str(c.get('url', '')).lower().startswith(('rtsp://', 'rtsps://', 'http://', 'https://'))}
+    from utils.common import is_realtime_source
+    live_ids = {c['id'] for c in cameras if is_realtime_source(c.get('url', ''))}
     live_sample = [dict(file_sample, basis='weather_unavailable_design_assumption')]
     if live_ids:
+        weather_ready = threading.Event()
         def refresh_weather():
             while not stop_event.is_set():
                 live_sample[0] = thermal_service.temperature_snapshot(True)
+                weather_ready.set()
                 if stop_event.wait(30):
                     return
         threading.Thread(target=refresh_weather, daemon=True, name='weather-sample').start()
@@ -308,6 +311,9 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
     # 预热模型：把首帧冷启动移出采集关键路径，完成后置位就绪事件，
     # 通知 capture 开始抽帧（避免早期帧被有界队列冲掉）。
     engine.warmup()
+    # 首次取温与模型预热并行，避免天气尚未返回就永久锁定设计温度零点。
+    if live_ids and not weather_ready.wait(timeout=5.0):
+        log(tag, '首次天气查询超时，暂用设计温度，后台继续更新')
     if ready_event is not None:
         ready_event.set()
         log(tag, "预热完成，已通知 capture 开始抽帧")
