@@ -123,6 +123,110 @@ class TargetBranchSelector:
                 joint['reason'] = 'target_not_matched'
 
 
+class SagGuidedSelector:
+    """Window-local engineering constraint, never a physical mode certificate."""
+    def __init__(self, params, span):
+        from utils.cable_force import CableStatics
+        self.model = CableStatics(params['static_model'], span['L_m'])
+        self.L = float(span['L_m'])
+        self.mu = float(params['paired_model']['mu_total_kg_m'])
+        self.options = params['paired_model']['sag_guidance']
+
+    def update(self, joint, seg):
+        joint['single_window_valid'] = bool(joint.get('valid'))
+        joint['single_window_f1_hz'] = joint.get('f1_hz')
+        joint.update(valid=False, f1_hz=None, selected_frequency_hz=None,
+                     target_frequency_hz=None, target_branch_id=None,
+                     selected_modal_vector=None, selected_phase_deg=None,
+                     selected_phase_kind=None, physical_mode_verified=False,
+                     selection_basis='sag_guidance', selection_status='waiting',
+                     mode_status='response_branch_order_unconfirmed',
+                     frequency_status='unavailable',
+                     sag_reference_frequency_hz=None, sag_reference_force_kN=None,
+                     sag_reference_side_forces_kN=None, sag_absolute_mm=None,
+                     sag_frequency_relative_error=None,
+                     sag_amplitude_basis='common_grid_detrended_hp_0.3Hz_peak_to_peak_half',
+                     sag_max_amplitude_mm=self.options['max_amplitude_mm'],
+                     sag_frequency_tolerance=self.options['frequency_tolerance'])
+
+        def reject(reason):
+            joint.update(reason=reason, selection_status=reason)
+
+        if not joint.get('complete_window', True):
+            reject('sag_incomplete_window')
+            return
+        amplitudes = joint.get('amplitudes_mm')
+        if (amplitudes is None or len(amplitudes) != 2 or
+                not all(v is not None and np.isfinite(v) and v >= 0 for v in amplitudes)):
+            reject('sag_amplitude_unavailable')
+            return
+        if max(amplitudes) > self.options['max_amplitude_mm']:
+            reject('sag_amplitude_exceeded')
+            return
+        offsets = joint.get('offsets_mm')
+        sides = joint.get('static_valid_sides', [])
+        if (len(sides) != 2 or not all(sides) or offsets is None or len(offsets) != 2
+                or not all(v is not None and np.isfinite(v) for v in offsets)):
+            reject('sag_static_measurement_invalid')
+            return
+        contexts = joint.get('static_contexts')
+        absolute = ([c['signed_sag_mm'] for c in contexts] if contexts else
+                    [self.model.initial['installed']['sag_mm']+v for v in offsets])
+        joint['sag_absolute_mm'] = absolute
+        try:
+            # Direct current-window inversion; do not reuse deadband-held display values.
+            forces = [self.model.invert_sag(d)['horizontal_force_kN'] for d in absolute]
+        except ValueError:
+            reject('sag_outside_model_domain')
+            return
+        total = sum(forces)
+        reference = float(np.sqrt(total*1000/(4*self.mu*self.L*self.L)))
+        joint.update(sag_reference_frequency_hz=reference, sag_reference_force_kN=total,
+                     sag_reference_side_forces_kN=forces)
+        candidates = unique_candidates(joint)
+        matches = sorted(((abs(c['f_hz']/reference-1), c) for c in candidates
+                          if np.isfinite(c['f_hz']) and c['f_hz'] > 0
+                          and abs(c['f_hz']/reference-1) <=
+                          self.options['frequency_tolerance']+1e-12), key=lambda item: item[0])
+        if not matches:
+            reject('sag_no_credible_candidate_in_range')
+            return
+        # Only an actual numerical tie is ambiguous; spectral spacing is not uncertainty.
+        if len(matches) > 1 and np.isclose(matches[1][0], matches[0][0], rtol=0., atol=1e-12):
+            reject('sag_nearest_candidate_ambiguous')
+            return
+        select(joint, matches[0][1], 'sag_guidance')
+        joint.update(selection_status='sag_constrained_candidate',
+                     reason='sag_guided_candidate_selected',
+                     sag_frequency_relative_error=matches[0][0])
+
+
+def select_dual_frequencies(joint, selector, seg):
+    """Independent strongest accepted FDD peak plus separate sag-nearest peak."""
+    guided = copy.deepcopy(joint)
+    selector.update(guided, seg)
+    joint.update({k: v for k, v in guided.items() if k.startswith('sag_')})
+    joint.update(sag_selected_frequency_hz=guided.get('target_frequency_hz'),
+                 sag_selection_reason=guided.get('reason'),
+                 sag_selection_status=guided.get('selection_status'))
+    candidates = joint.get('credible_vibration_candidates', [])
+    joint.update(valid=False, f1_hz=None, target_frequency_hz=None,
+                 selected_frequency_hz=None, selected_modal_vector=None,
+                 selection_basis='independent_strongest_peak',
+                 dual_frequency_paths=True, physical_mode_verified=False,
+                 reason='no_credible_independent_peak')
+    if joint.get('complete_window', True) and candidates:
+        strongest = max(candidates, key=lambda c: (c['peak_power'], -c['f_hz']))
+        select(joint, strongest, 'independent_strongest_peak')
+        joint['reason'] = 'independent_strongest_peak_selected'
+
+
+def make_target_selector(params, span):
+    if params['paired_model'].get('sag_guidance', {}).get('enabled', False):
+        return SagGuidedSelector(params, span)
+    return TargetBranchSelector(span.get('modal_reference'), params['paired_model'])
+
+
 def offline_backtrack(rows):
     """Return a copy; annotate only unique predecessor paths from causal targets.
 

@@ -394,8 +394,9 @@ def matched_subwindows(x, nsub, fs, f, vectors, singular, band, i, vector, p):
             ids.append(j)
             j += direction
     df = f[1]-f[0]
-    lo = max(p['f_min_hz'], min(f[ids])-df/2, f[i]*.85)
-    hi = min(p['f_max_hz'], max(f[ids])+df/2, f[i]*1.15)
+    lower, upper = pair_frequency_bounds(p, fs)
+    lo = max(lower, min(f[ids])-df/2, f[i]*.85)
+    hi = min(upper, max(f[ids])+df/2, f[i]*1.15)
     stable, values = [], []
     for a, b in zip(np.array_split(x[0], nsub), np.array_split(x[1], nsub)):
         z = np.array([np.fft.rfft((v-v.mean())*np.hanning(len(v))) for v in (a, b)])
@@ -419,6 +420,14 @@ def matched_subwindows(x, nsub, fs, f, vectors, singular, band, i, vector, p):
         if value is not None:
             stable.append(value)
     return stable, values, [float(lo), float(hi)]
+
+
+def pair_frequency_bounds(params, fs):
+    """None means no configured cutoff; sampling still bounds the spectrum."""
+    lower = params.get('f_min_hz')
+    upper = params.get('f_max_hz')
+    return (0.0 if lower is None else float(lower),
+            fs/2 if upper is None else min(float(upper), fs/2))
 
 
 def evaluate_pair(low, high, params, window_s, *, complete=True):
@@ -452,9 +461,15 @@ def evaluate_pair(low, high, params, window_s, *, complete=True):
            "singular_values": [], "spectrum_kind": "unavailable",
            "frequency_status": "unavailable", "mode_status": "unconfirmed",
            "mode_verified": False, "selected_frequency_hz": None}
+    out.update(static_window_inputs(low, high, p, window_s, complete))
+    return _evaluate_dynamic_pair(low, high, p, window_s, complete, out, csd, welch, find_peaks)
+
+
+def static_window_inputs(low, high, p, window_s, complete):
+    out = {}
     # Static channels are independently qualified BEFORE joint-frequency gates.
     # A missing/bad cable must not freeze the other cable's valid static estimate.
-    offsets, side_valid = [], []
+    offsets, side_valid, static_inputs = [], [], []
     for samples in (low, high):
         rates_side = [s.get("source_fps") for s in samples]
         ids_side = [s.get("frame_id") for s in samples]
@@ -476,7 +491,21 @@ def evaluate_pair(low, high, params, window_s, *, complete=True):
                   and np.max(np.diff(good_ids), initial=1) <= p["max_gap_frames"]+1)
         side_valid.append(bool(ok))
         offsets.append(float(np.mean([s["dy_mm"] for s in good_side])) if ok else None)
-    out.update(offsets_mm=offsets, static_valid_sides=side_valid, static_valid=all(side_valid))
+        info = {'load_anomaly': any(s.get('load_anomaly') or s.get('static_applicable') is False for s in samples)}
+        if ok:
+            ordered = sorted(good_side, key=lambda s: s['frame_id'])
+            last = ordered[-1]
+            info.update({k: last.get(k) for k in ('thermal_sample', 'zero_sag_mm', 'zero_basis', 'zero_temperature_c')})
+            info['mixed_reference'] = any(any(s.get(k) != last.get(k) for k in
+                ('capture_epoch', 'reference_frame_id', 'zero_sag_mm')) for s in good_side)
+            values = [s['dy_mm'] for s in ordered]
+            grid = np.interp(np.arange(good_ids[0], good_ids[-1]+1), good_ids, values)
+            info.update(min_offset_mm=float(min(values)), amplitude_mm=float(window_amplitude_mm(grid, fs=rates_side[0])))
+        static_inputs.append(info)
+    return dict(offsets_mm=offsets, static_valid_sides=side_valid, static_valid=all(side_valid), static_inputs=static_inputs)
+
+
+def _evaluate_dynamic_pair(low, high, p, window_s, complete, out, csd, welch, find_peaks):
     if not low or not high:
         return out
     rates = [s.get("source_fps") for s in low + high]
@@ -518,13 +547,16 @@ def evaluate_pair(low, high, params, window_s, *, complete=True):
     x = [fg.preprocess_window(np.interp(grid, ids, v), fs,
          {"detrend": True, "despike": False, "hp_cutoff": 0.3})[0] for v in values]
     out["rms_mm"] = [float(np.sqrt(np.mean(v*v))) for v in x]
+    out["amplitudes_mm"] = [float(np.ptp(v)/2) for v in x]
     amplitude_ok = min(out["rms_mm"]) >= p["min_rms_mm"]
     out["amplitude_quality"] = {"pass": amplitude_ok, "threshold_mm": p["min_rms_mm"]}
     nseg = min(int(p["nperseg_s"]*fs), len(grid))
     nsub = fg.stability_subwindow_count(window_s)
     need_subs = min(2, nsub)
     out.update(stability_subwindows=nsub, stability_subwindow_s=len(grid)/fs/nsub,
-               stability_min_subs=need_subs, welch_segment_s=nseg/fs)
+               stability_min_subs=need_subs, welch_segment_s=nseg/fs,
+               subwindow_checks_enabled=p.get('subwindow_checks_enabled', True),
+               same_phase_only=p.get('same_phase_only', False))
     if nseg < 8:
         return out
     kw = dict(fs=fs, nperseg=nseg, noverlap=nseg//2, window="hann")
@@ -541,7 +573,10 @@ def evaluate_pair(low, high, params, window_s, *, complete=True):
     vectors = vectors[:, :, ::-1]
     out.update(freq=f.tolist(), power=singular[:, 0].tolist(),
                singular_values=singular.T.tolist(), spectrum_kind="fdd_singular_value")
-    band = (f >= p["f_min_hz"]) & (f <= min(p["f_max_hz"], fs/2))
+    lower, upper = pair_frequency_bounds(p, fs)
+    band = (f > 0) & (f >= lower) & (f < fs/2) & (f <= upper)
+    out['search_frequency_bounds_hz'] = [lower, upper]
+    out['fixed_frequency_limits_enabled'] = any(p.get(k) is not None for k in ('f_min_hz', 'f_max_hz'))
     noise_band = (f >= 0.3) & (f < fs*0.47)
     floors = [max(float(np.median(v[noise_band])), 1e-20) for v in (a,b)]
     accepted = []
@@ -561,18 +596,25 @@ def evaluate_pair(low, high, params, window_s, *, complete=True):
             # Require energy on this FDD branch as well as both measurement channels.
             branch_ratio = float(spectrum[i]/max(float(np.median(spectrum[noise_band])),1e-20))
             significant = min(ratios+[branch_ratio]) >= p["peak_ratio_min"]
-            stable, sub_freqs, mac_band = matched_subwindows(
-                x, nsub, fs, f, vectors, singular, band, i, vector, p)
+            subwindow_checks = p.get('subwindow_checks_enabled', True)
+            stable, sub_freqs, mac_band = [], [], None
+            if subwindow_checks:
+                stable, sub_freqs, mac_band = matched_subwindows(
+                    x, nsub, fs, f, vectors, singular, band, i, vector, p)
             cv = float(np.std(stable)/np.mean(stable)) if len(stable)>=need_subs else None
             refined = float(fg.refine_logparabola(f, spectrum, i))
             failures = []
             if not amplitude_ok: failures.append("amplitude_floor")
-            if not p["f_min_hz"] <= refined <= min(p["f_max_hz"], fs/2): failures.append("frequency_band")
+            if not (0 < refined < fs/2 and lower <= refined <= upper): failures.append("frequency_band")
             if not significant: failures.append("peak_significance")
             if coherence < p["coherence_min"]: failures.append("coherence")
-            if cv is None: failures.append("insufficient_stable_subwindows")
-            elif cv > p["stability_cv_max"]: failures.append("frequency_instability")
+            if p.get('same_phase_only', False) and kind != 'same_phase':
+                failures.append('not_same_phase')
+            if subwindow_checks:
+                if cv is None: failures.append("insufficient_stable_subwindows")
+                elif cv > p["stability_cv_max"]: failures.append("frequency_instability")
             candidate = dict(mac_band_hz=mac_band, subwindow_mac_min=float(p.get('subwindow_mac_min', .8)),
+                peak_power=float(spectrum[i]),
                 f_hz=refined, fdd_branch=branch+1, mode_kind=kind,
                 modal_vector=[[float(v.real),float(v.imag)] for v in vector],
                 coherence=coherence, phase_deg=phase,

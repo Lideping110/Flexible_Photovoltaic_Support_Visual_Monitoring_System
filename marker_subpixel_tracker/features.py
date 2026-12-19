@@ -216,7 +216,9 @@ def measure_outer_diameter_px(frame, box, margin=30, rel_lo=0.25, rel_hi=0.6,
     关键改进（相比旧版"取裁剪区最大圆"）：半径范围用**检测框本身的短边**
     sbox 限定在 [rel_lo*sbox, rel_hi*sbox]，从而排除靶标附近更大的闭合边缘
     （柱子/背景框/棋盘格外环）被误套成大圆甚至超出检测框。范围内取最大半径
-    圆即外圆。HoughCircles 失败才退化为轮廓外接圆，并同样按面积过滤。
+    圆的旧规则已改为：圆心必须在所属检测框内，优先选距框中心最近的候选，
+    仅中心距离相同时优先较大半径。无合格 Hough 圆才退化为轮廓外接圆，
+    备用分支同样检查圆心归属和半径范围，避免借用邻近目标。
 
     返回：
       默认: (直径px, 圆心(原帧坐标), 半径px) 或 None
@@ -237,6 +239,8 @@ def measure_outer_diameter_px(frame, box, margin=30, rel_lo=0.25, rel_hi=0.6,
     x2 = min(w - 1, bx2 + margin); y2 = min(h - 1, by2 + margin)
     if x2 <= x1 or y2 <= y1:
         return (None, debug) if return_debug else None
+    if return_debug:
+        debug["crop_bounds_xyxy"] = [int(x1), int(y1), int(x2), int(y2)]
     crop = frame[y1:y2, x1:x2]
     if crop.size == 0:
         return (None, debug) if return_debug else None
@@ -249,13 +253,36 @@ def measure_outer_diameter_px(frame, box, margin=30, rel_lo=0.25, rel_hi=0.6,
     r_lo = max(3, int(sbox * rel_lo))
     r_hi = int(sbox * rel_hi)
     # 优先 HoughCircles：半径限定在 [r_lo, r_hi]，范围内取最大者 = 最外圈
+    # Keep nearby circles in the proposal set, then enforce target ownership.
+    # A large minDist can let a neighbouring marker suppress this marker.
     circ = cv2.HoughCircles(g, cv2.HOUGH_GRADIENT, dp=1.2,
-                            minDist=max(ww, hh) // 2, param1=80, param2=18,
+                            minDist=max(2, r_lo), param1=80, param2=18,
                             minRadius=r_lo, maxRadius=r_hi)
-    if circ is not None:
-        biggest = max(circ[0], key=lambda c: c[2])
+
+    def belongs_to_box(cx, cy):
+        return box[0] <= x1 + cx <= box[2] and box[1] <= y1 + cy <= box[3]
+
+    def center_distance(c):
+        return (((x1 + float(c[0]) - (bx1 + bx2)/2) / box_w0)**2
+                + ((y1 + float(c[1]) - (by1 + by2)/2) / box_h0)**2)
+
+    owned = ([] if circ is None else
+             [c for c in circ[0] if belongs_to_box(c[0], c[1])])
+    if return_debug:
+        debug["hough_candidate_count"] = 0 if circ is None else len(circ[0])
+        debug["hough_owned_count"] = len(owned)
+        debug["selection_rule"] = "center_inside_detection_box_then_nearest_box_center"
+        if circ is not None:
+            proposals = crop.copy()
+            for c in circ[0]:
+                color = (120, 120, 120) if belongs_to_box(c[0], c[1]) else (0, 0, 255)
+                cv2.circle(proposals, (round(float(c[0])), round(float(c[1]))),
+                           round(float(c[2])), color, 1)
+            debug["hough_proposals"] = proposals
+    if owned:
+        biggest = min(owned, key=lambda c: (center_distance(c), -float(c[2])))
         hough_img = crop.copy()
-        for c in circ[0]:
+        for c in owned:
             cv2.circle(hough_img, (int(c[0]), int(c[1])), int(c[2]),
                        (120, 120, 120), 1)
         cv2.circle(hough_img, (int(biggest[0]), int(biggest[1])),
@@ -276,11 +303,22 @@ def measure_outer_diameter_px(frame, box, margin=30, rel_lo=0.25, rel_hi=0.6,
         cnts, _ = cv2.findContours(th, cv2.RETR_EXTERNAL,
                                    cv2.CHAIN_APPROX_SIMPLE)
         cand = [c for c in cnts if amin <= cv2.contourArea(c) <= amax]
+        # Apply the same ownership/radius gates to the fallback, not only Hough.
+        owned_contours = []
+        for contour in cand:
+            (cx, cy), radius = cv2.minEnclosingCircle(contour)
+            if belongs_to_box(cx, cy) and r_lo <= radius <= r_hi:
+                owned_contours.append((contour, (cx, cy, radius)))
+        stage = "otsu_inverse" if inv == cv2.THRESH_BINARY_INV else "otsu_normal"
+        if return_debug:
+            debug[stage] = th.copy()
         vis = crop.copy()
         cv2.drawContours(vis, cand, -1, (120, 120, 120), 1)
-        if cand:
-            c = max(cand, key=cv2.contourArea)
-            (cx, cy), r = cv2.minEnclosingCircle(c)
+        if return_debug:
+            debug[stage + "_candidates"] = vis.copy()
+        if owned_contours:
+            c, (cx, cy, r) = min(
+                owned_contours, key=lambda item: (center_distance(item[1]), -item[1][2]))
             cv2.circle(vis, (int(cx), int(cy)), int(r), (0, 255, 0), 2)
             debug["binary"] = th.copy()
             debug["candidates"] = vis

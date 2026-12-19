@@ -27,6 +27,60 @@ from utils.persist import (atomic_write_json, build_init_state, init_paths,
 from .identity import MarkerTrackRegistry
 
 
+def _save_diameter_debug(root, cam_id, pid, frame_id, frame, box, res,
+                         debug, cal, real_diameter_mm):
+    """Persist the actual calibration call, never re-run circle detection."""
+    camera_dir = Path(root) / "diameter_calibration" / str(cam_id)
+    attempt_dir = camera_dir / str(pid) / f"frame_{frame_id:06d}"
+    attempt_dir.mkdir(parents=True, exist_ok=True)
+    source_dir = camera_dir / "source_frames"
+    source_dir.mkdir(exist_ok=True)
+
+    def save(path, image):
+        ok, encoded = cv2.imencode(".png", image)
+        if not ok:
+            raise IOError(f"Cannot encode calibration image: {path}")
+        encoded.tofile(str(path))
+
+    source_path = source_dir / f"frame_{frame_id:06d}.png"
+    if not source_path.exists():
+        save(source_path, frame)
+    saved = []
+    for name, image in debug.items():
+        if isinstance(image, np.ndarray):
+            save(attempt_dir / f"{name}.png", image)
+            saved.append(f"{name}.png")
+    full = frame.copy()
+    x1, y1, x2, y2 = np.round(box).astype(int)
+    cv2.rectangle(full, (x1, y1), (x2, y2), (0, 255, 255), 2)
+    if res is not None:
+        diameter, (cx, cy), radius = res
+        cv2.circle(full, (round(cx), round(cy)), round(radius), (0, 255, 0), 2)
+        text = f"{pid} D={diameter:.3f}px ({debug['method']})"
+    else:
+        text = f"{pid} diameter detection FAILED"
+    cv2.putText(full, text, (max(0, x1), max(22, y1-10)),
+                cv2.FONT_HERSHEY_SIMPLEX, .65, (0, 255, 255), 2)
+    save(attempt_dir / "fit_full.png", full)
+    summary = dict(attempts=cal["tried"], samples_px=cal["diams"],
+                   mean_diameter_px=float(np.mean(cal["diams"])) if cal["diams"] else None,
+                   real_diameter_mm=real_diameter_mm, mm_per_px=cal["mm_per_px"],
+                   ready=cal["ready"], last_frame_id=frame_id)
+    metadata = dict(frame_id=frame_id, pid=pid, box=_json_value(box),
+                    method=debug.get("method"), success=res is not None,
+                    included_in_mean=res is not None, result=_json_value(res),
+                    diameter_px=float(res[0]) if res is not None else None,
+                    circle_center_px=_json_value(res[1]) if res is not None else None,
+                    radius_px=float(res[2]) if res is not None else None,
+                    source_frame=f"../../source_frames/{source_path.name}",
+                    saved_images=saved + ["fit_full.png"],
+                    stages={k: _json_value(v) for k, v in debug.items()
+                            if not isinstance(v, np.ndarray)},
+                    calibration_after_attempt=summary)
+    atomic_write_json(attempt_dir / "metadata.json", metadata)
+    atomic_write_json(camera_dir / str(pid) / "calibration_summary.json", summary)
+
+
 def _json_value(value):
     if isinstance(value, np.ndarray):
         return _json_value(value.tolist())
@@ -55,6 +109,8 @@ class MarkerCameraSession:
         self.tag = tag
         self.result_q = result_q
         self.refresh_init = refresh_init
+        self.thermal_zero = None
+        self.thermal_sample = None
         self.persist_flag = bool(runtime["init"]["persist"])
 
         self.init_dir, self.state_path, self.frame_path = init_paths(
@@ -90,6 +146,7 @@ class MarkerCameraSession:
             return
         saved = load_json(self.state_path) if self.persist_flag else None
         if saved and not self.refresh_init and saved.get("cam_id") == self.cam_id:
+            self.thermal_zero = saved.get('thermal_zero')
             self.registry.load_targets(saved.get("targets", []), ts)
             for t in saved.get("targets", []):
                 bl = t.get("baseline") or {}
@@ -173,8 +230,9 @@ class MarkerCameraSession:
                                 if cal["ref"] is not None else None),
                       "mm_per_px": cal.get("mm_per_px")}
             targets.append({**t, "baseline": bl})
-        atomic_write_json(self.state_path, build_init_state(
-            self.cam_id, "marker", targets))
+        state = build_init_state(self.cam_id, 'marker', targets)
+        state['thermal_zero'] = self.thermal_zero
+        atomic_write_json(self.state_path, state)
 
     def finalize_init(self):
         """退出时用最终锚点集重绘 init_frame.jpg 并重写 state，确保两者一致。
@@ -196,8 +254,9 @@ class MarkerCameraSession:
                                 if cal["ref"] is not None else None),
                       "mm_per_px": cal.get("mm_per_px")}
             targets.append({**t, "baseline": bl})
-        atomic_write_json(self.state_path, build_init_state(
-            self.cam_id, "marker", targets))
+        state = build_init_state(self.cam_id, 'marker', targets)
+        state['thermal_zero'] = self.thermal_zero
+        atomic_write_json(self.state_path, state)
 
 def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                          spectrum_q, stop_event, refresh_init: bool = False,
@@ -223,6 +282,21 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
     real_diameter_mm = float(calib_cfg.get("real_diameter_mm", 100.0))
     calib_frames = int(calib_cfg.get("frames", 8))
     calib_min = int(calib_cfg.get("min_frames", 1))
+
+    from dashboard_environment import EnvironmentService
+    import threading
+    thermal_service = EnvironmentService(Path(__file__).resolve().parents[1], runtime['output_dir'], {},
+                                         force_path=marker_cfg.get('cable_force_config'))
+    file_sample = thermal_service.temperature_snapshot(False)
+    live_ids = {c['id'] for c in cameras if str(c.get('url', '')).lower().startswith(('rtsp://', 'rtsps://', 'http://', 'https://'))}
+    live_sample = [dict(file_sample, basis='weather_unavailable_design_assumption')]
+    if live_ids:
+        def refresh_weather():
+            while not stop_event.is_set():
+                live_sample[0] = thermal_service.temperature_snapshot(True)
+                if stop_event.wait(30):
+                    return
+        threading.Thread(target=refresh_weather, daemon=True, name='weather-sample').start()
 
     engine = DetInference(
         weights, model_cfg.get("confidence", 0.25),
@@ -253,6 +327,10 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
 
     def emit(session, msg, record, frame_pids, frame_records):
         pid = record["pid"]
+        if msg.get("tracking_discontinuity"):
+            record.update(continuous=False, measurement_valid=False,
+                          reason="capture_discontinuity_reinitializing")
+        record.update({k: msg[k] for k in ("capture_sequence", "capture_epoch") if k in msg})
         previous = session.output_previous.get(pid)
         record["dx_px"] = record["dy_px"] = None
         if (previous is not None
@@ -265,6 +343,23 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
             record["dx_px"] = float(record["cx"] - previous["cx"])
             record["dy_px"] = float(record["cy"] - previous["cy"])
         record.update({k: msg.get(k) for k in ("source_fps", "time_basis", "arrival_t")})
+        if getattr(session.localizer, 'fixed_readonly', False):
+            entry = session.localizer.fixed_entries.get(pid, {})
+            record['restored_reference_frame_id'] = entry.get('reference', {}).get('frame_id')
+        if record.get('source') == 'baseline_initial' and not session.registry.loaded_from_disk:
+            if session.thermal_zero is None:
+                session.thermal_zero = {'by_pid': {}}
+            session.thermal_zero['by_pid'][pid] = thermal_service.zero_snapshot(session.thermal_sample)
+            session._drawn_key = None
+        saved_zero = session.thermal_zero or {}
+        zero = saved_zero.get('by_pid', {}).get(pid, saved_zero)
+        record['thermal_sample'] = session.thermal_sample
+        record['load_anomaly'] = bool(msg.get('load_anomaly') or session.cam.get('load_anomaly') or msg.get('static_applicable') is False)
+        record['zero_sag_mm'] = zero.get('sag_by_pid_mm', {}).get(pid)
+        record['zero_temperature_c'] = zero.get('temperature_c')
+        record['zero_basis'] = zero.get('basis', 'legacy_design_assumption')
+        fixed = getattr(session.localizer, 'fixed_entries', {}).get(pid, {}).get('reference', {})
+        record['elongation'] = thermal_service.frame_tension(record, fixed.get('frame_id'))
         record = _json_value(record)
         session.output_previous[pid] = record.copy()
         session.last_outputs[pid] = record.copy()
@@ -396,6 +491,27 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                     log(tag, f"{cam_id} 推理结果不足，缺失帧输出保持值")
                     results.extend([None] * (len(frames) - len(results)))
                 for msg, frame, result in zip(msgs, frames, results):
+                    if msg.get("reset_session"):
+                        session.finalize_init()
+                        # Keep every capture epoch's initialization isolated: a
+                        # reconnect must not restore the previous fixed template.
+                        epoch_runtime = dict(runtime)
+                        epoch_runtime["output_dir"] = str(
+                            Path(runtime["output_dir"]) / "capture_epochs" /
+                            str(cam_id) / str(msg.get("capture_epoch", msg["frame_id"])))
+                        session = MarkerCameraSession(
+                            session.cam, model_cfg, anchor_cfg, epoch_runtime,
+                            True, result_q, tag)
+                        session.localizer = ContinuousLocalizer(loc_cfg.get("ecc", {}))
+                        session.localizer.attach_init(session.init_dir, session.cam_id)
+                        if session.localizer.enabled:
+                            session.persist_flag = True
+                        sessions[cam_id] = session
+                    elif msg.get("tracking_discontinuity"):
+                        # Preserve identities/calibration but never bridge an ECC gap.
+                        session.localizer = ContinuousLocalizer(loc_cfg.get("ecc", {}))
+                        session.localizer.attach_init(session.init_dir, session.cam_id)
+                        session.output_previous.clear()
                     dets = []
                     if result is not None:
                         try:
@@ -403,6 +519,7 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                         except Exception as exc:
                             log(tag, f"{cam_id} 跟踪更新失败，本帧输出保持值: {exc}")
                     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+                    session.thermal_sample = live_sample[0] if cam_id in live_ids else file_sample
                     session.handle_init(dets, msg["ts"])
                     # 复制一份帧用于绘制/发布，避免污染首帧存档（persist_init 用原帧）
                     _disp = frame.copy()
@@ -446,7 +563,11 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                         if (not cal["ready"] and center is not None
                                 and cal["tried"] < calib_frames):
                             cal["tried"] += 1
-                            res = measure_outer_diameter_px(frame, det["box"])
+                            if calib_cfg.get("save_debug", False):
+                                res, diameter_debug = measure_outer_diameter_px(
+                                    frame, det["box"], return_debug=True)
+                            else:
+                                res = measure_outer_diameter_px(frame, det["box"])
                             if res is not None:
                                 cal["diams"].append(float(res[0]))
                             if (len(cal["diams"]) >= calib_min
@@ -456,6 +577,11 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                                 cal["ready"] = True
                                 log(tag, f"{cam_id} {pid} mm/px="
                                          f"{cal['mm_per_px']:.6f}")
+                            if calib_cfg.get("save_debug", False):
+                                _save_diameter_debug(
+                                    runtime["output_dir"], cam_id, pid,
+                                    int(msg["frame_id"]), frame, det["box"],
+                                    res, diameter_debug, cal, real_diameter_mm)
 
                         if center is not None and measurement_valid and cal["ref"] is None:
                             cal["ref"] = center.copy()

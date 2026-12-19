@@ -83,7 +83,7 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
     force_states = {}
     from utils.cable_force import PairedForceEstimator
     from .gate_core import evaluate_pair, CandidateBranchTracker
-    from .target_branch import TargetBranchSelector
+    from .target_branch import make_target_selector, select_dual_frequencies
     pair_buffers, pair_states, branch_trackers, target_selectors = {}, {}, {}, {}
     # Camera-level marker presence. A span whose BOTH markers were never observed
     # on this camera is not in view (e.g. single-span videos); it must not be
@@ -109,15 +109,18 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
                                   complete=complete)
             joint["complete_window"] = complete
             state_key = (cid, span["id"])
-            if state_key not in branch_trackers:
-                branch_trackers[state_key] = CandidateBranchTracker()
-            branch_trackers[state_key].update(joint, seg)
+            if force_params['paired_model'].get('branch_tracking_enabled', True):
+                if state_key not in branch_trackers:
+                    branch_trackers[state_key] = CandidateBranchTracker()
+                branch_trackers[state_key].update(joint, seg)
+            else:
+                joint['branch_tracking'] = {'enabled': False, 'diagnostic_only': True}
             if state_key not in target_selectors:
-                target_selectors[state_key] = TargetBranchSelector(
-                    span.get('modal_reference'), force_params['paired_model'])
-            target_selectors[state_key].update(joint, seg)
+                target_selectors[state_key] = make_target_selector(force_params, span)
             if state_key not in pair_states:
                 pair_states[state_key] = PairedForceEstimator(force_params, span)
+            pair_states[state_key].prepare_static(joint, amp_threshold)
+            select_dual_frequencies(joint, target_selectors[state_key], seg)
             physical = pair_states[state_key].update(joint, result_t1)
             data = dict(joint, **physical, pid=span["id"], span_id=span["id"],
                         low_pid=span["low"], high_pid=span["high"], axis="joint",

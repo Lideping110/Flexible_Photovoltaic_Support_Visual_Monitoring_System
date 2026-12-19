@@ -41,24 +41,35 @@
 
 schema_version: "cable_force/v3"
 
-# 恒温、固定等高支点、真正跨中竖直测量；附加质量已分摊到单索。
+# 每个温度平衡态按均匀索温、固定等高支点、真正跨中竖直测量；附加质量已分摊到单索。
 # 总重量=线密度×水平跨距；elastic_catenary按自然材料坐标均布。
 # 可选 shallow_parabola（同荷载口径的浅索近似）；运行逆解不锁定旧自然长度。
 static_model:
   model: elastic_catenary
-  bare_horizontal_force_kN: 60.0
+  bare_horizontal_force_kN: 57.6
   bare_mass_kg_m: 1.099
   added_mass_kg_m: 14.991
   E_MPa: 181400.0
   area_mm2: 139.9756
   gravity_m_s2: 9.80665
-  deadband_mm: 5.0  # 相对该索上次实际更新值；边界±5mm保持
+  deadband_mm: 0.0  # 无更新死区：每个有效窗口重新反算（含位移未变化）
+  # 温度补偿参数：设计温度=安装/标定基准温度，膨胀系数按钢材取值。
+  # 逐温度重算恒载平衡态；实时可用区县气温代理索温，缺失时明确标记设计温度假设。
+  design_temperature_c: 20.0
+  thermal_expansion_alpha: 1.15e-5  # 1/°C
 
 # 视频按跨联合计算；下列判据为试运行值，待联合通道现场标定。
 paired_spans:
   - {id: S1, low: M1, high: M2, L_m: 16.81379}
   - {id: S2, low: M3, high: M4, L_m: 16.81379}
 paired_model:
+  same_phase_only: false  # 同相/反相/混合均可参与；相位仅诊断
+  subwindow_checks_enabled: false  # 不做子窗振型匹配及频率稳定性筛选
+  branch_tracking_enabled: false  # 不做跨窗振型、频率跟踪
+  sag_guidance:
+    enabled: true
+    max_amplitude_mm: 100.0  # 去趋势并高通后的半峰峰值；任一侧超限停用本窗选峰
+    frequency_tolerance: 0.10  # 相对垂度预测频率，非精度承诺
   mu_total_kg_m: 32.18
   # initial_force_kN / initial_sag_mm 在加载时由 static_model 按跨度计算，不手填
   parameters_status: pending_confirmation
@@ -74,8 +85,8 @@ paired_model:
   reference_frequency_tolerance: 0.2  # 仅填写 modal_reference 时用于匹配，未标定时不生效
   peak_ratio_min: 8.5
   min_rms_mm: 0.2  # 暂定单侧振动RMS下限，必须现场重标
-  f_min_hz: 1.23
-  f_max_hz: 3.0
+  f_min_hz: null  # 不设固定下限；0Hz直流不作为振动候选，仍保留0.3Hz高通
+  f_max_hz: null  # 不设固定上限；可分析范围由采样率决定，最终仍受垂度参考±10%约束
   nperseg_s: 8.0
   stability_cv_max: 0.08
   min_valid_fraction: 0.95

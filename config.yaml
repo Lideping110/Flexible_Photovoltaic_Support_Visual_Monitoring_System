@@ -14,7 +14,7 @@ cameras:
   # image_relative 默认 true，world_3d 默认 false（外参模式在像素点层面用
   # K/dist 反投影，再全图去畸变会重复去畸变）。marker 固定不去畸变。
   - id: pole_cam_01
-    enabled: true
+    enabled: false
     # RTSP 实时流（现场部署示例）：
       # "rtsp://admin:password@192.168.1.64:554/streaming/Channels/101"
     # 当前为联调测试，使用本地视频文件。
@@ -38,7 +38,7 @@ cameras:
   - id: pole_cam_02
     enabled: false
     # url: "rtsp://admin:hhjt110110@192.168.1.64:554/streaming/Channels/101"
-    url: "pole_video/zong.mp4"
+    url: "pole_video/heng.mp4"
     task: pole                      # pole = 立柱监测（分割模型，1fps 抽帧）
     undistort: false                 # true=抽帧后去畸变；false=用原始帧
     # 本摄像头专属标定：内参 K / 畸变 dist / 外参 R,t（OpenCV 约定 Xc = R Xw + t）
@@ -88,8 +88,8 @@ models:
     tracker: "bytetrack.yaml"
   marker_det:
     # 靶标检测模型：优先 OpenVINO 导出目录（含 .xml，dynamic 支持多 batch），回退 .pt 权重
-    openvino_dir: "./models/marker26s_det_openvino_model"
-    weights: "./models/marker26s_det.pt"
+    openvino_dir: "./models/marker26s_det_1215_openvino_model"
+    weights: "./models/marker26s_det_1215.pt"
     confidence: 0.25
     # NMS IoU：ultralytics 默认 0.7 对本模型偏高——同一靶标的两个候选框 IoU 约
     # 0.66~0.70 压不掉，会多出一个低置信度重复框。0.6 实测可消除，密集靶标场景
@@ -224,7 +224,7 @@ dashboard:
   # 实时流显示用的子码流通道：dashboard 后端 cv2 直连 RTSP 子码流（显示用），
   # 与 main 走的主码流（101）分离，两进程互不抢带宽。海康约定主码流 101 / 子码流 102；
   # 由相机 URL 末尾的 Channels/N 自动派生为 Channels/102。无 GUI / 服务器部署必开。
-  stream_channel: "101"
+  stream_channel: "102"
   stream_fps: 15                      # 子码流 MJPEG 编码帧率（仅限制推送频率，抓帧仍按源速率）
   reconnect_s: 3.0                   # RTSP 断线后重连间隔（秒）
 
@@ -260,7 +260,10 @@ runtime:
     # 因此 marker_frame / pole_frame 此处仅作为"背压缓冲深度"或"实时丢旧缓冲"，
     # 文件源下不会因队列有界而丢失中段帧。
     pole_frame: 64                  # pole 帧队列（文件源背压不丢；实时源缓冲抽样流）
-    marker_frame: 16                # marker 帧队列深度（文件源=背压缓冲, 实时源=丢旧保新）
+    marker_frame: 64                # marker 帧队列深度（文件源=背压缓冲, 实时源=丢旧保新）
+                                    # 实时源按 20fps 计约 3.2s 缓冲：强振动期亚像素
+                                    # 测量瞬时变慢时不至于立刻丢旧帧（丢帧会触发
+                                    # 静态门 95% / 丢帧门 5% 而拒绝出数）。
     result: 256                     # 推理结果 → Recorder（阻塞写，不丢）
     spectrum: 512                   # 位移时序 → SpectrumAnalyzer
 
