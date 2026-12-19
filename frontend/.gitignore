@@ -1,0 +1,4 @@
+node_modules/
+dist/
+# 后端专用天气凭据，不导入 Vue、不发布到 dist
+weather.local.json
