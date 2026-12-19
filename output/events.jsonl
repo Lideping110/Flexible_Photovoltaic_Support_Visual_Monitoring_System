@@ -1,3 +1,3 @@
-{"branch": "marker", "kind": "event", "cam_id": "marker_cam_01", "event": "camera_connected", "ts": 1797642679.7065885, "detail": ""}
-{"branch": "marker", "kind": "event", "cam_id": "marker_cam_01", "event": "init_created", "ts": 1797642683.2727149, "detail": "首帧锁定靶标 4 个"}
-{"branch": "marker", "kind": "event", "cam_id": "marker_cam_01", "event": "camera_eof", "ts": 1797642717.3396726, "detail": "marker_video/1203/back/capture_20261203_144000.mp4"}
+{"branch": "marker", "kind": "event", "cam_id": "marker_cam_01", "event": "camera_connected", "ts": 1797646612.4056075, "detail": ""}
+{"branch": "marker", "kind": "event", "cam_id": "marker_cam_01", "event": "init_created", "ts": 1797646615.5263493, "detail": "首帧锁定靶标 4 个"}
+{"branch": "marker", "kind": "event", "cam_id": "marker_cam_01", "event": "camera_eof", "ts": 1797646651.9793851, "detail": "marker_video/1203/back/capture_20261203_144000.mp4"}
