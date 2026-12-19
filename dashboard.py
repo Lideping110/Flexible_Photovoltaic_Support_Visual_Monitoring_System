@@ -705,7 +705,15 @@ def _marker_window(mdir: Path, t=None, window_s: float = 30.0,
     for row in physical_rows:
         if (row.get("axis") == "joint" and abs(float(row.get("t0", -1))-t0) < 1e-5
                 and float(row.get("t1", 1e30)) <= t1+0.1):
-            analysis[row["pid"]] = dict(row)
+            merged = dict(row)
+            # 跨级行本身不带振幅（evaluate_pair 不产 max_amp_mm）。前端表格只显示
+            # S1/S2，故把同窗两侧单靶标的振幅挂到 joint 行，口径与 sag_forces 一致。
+            merged["amp_by_marker"] = {
+                side: analysis[side].get("max_amp_mm")
+                for side in (row.get("low_pid"), row.get("high_pid"))
+                if side in analysis
+            }
+            analysis[row["pid"]] = merged
     fft_ready = bool(spectra)
     floor_s = round(need_s, 1)
     if not analysis:
@@ -789,7 +797,13 @@ def _marker_analysis(spec_rows, recent, f1_ref):
                            "force_source", "force_age_s", "mode_verified")})
     for row in spec_rows:
         if row.get("axis") == "joint":
-            analysis[row["pid"]] = dict(row)
+            merged = dict(row)
+            merged["amp_by_marker"] = {
+                side: analysis[side].get("max_amp_mm")
+                for side in (row.get("low_pid"), row.get("high_pid"))
+                if side in analysis
+            }
+            analysis[row["pid"]] = merged
     return analysis
 
 
@@ -901,9 +915,21 @@ def _marker_init_analysis(mdir: Path, window_s: float = 30.0):
         from utils.cable_force import PairedForceEstimator
         present = {item.get("pid") for item in init.get("targets", [])}
         present.update(r.get("pid") for r in spec_rows)
-        return {s["id"]: dict(PairedForceEstimator(params, s).update({}, 0), deflection_mm=0.0)
-                for s in params["paired_spans"]
-                if present & {s["id"], s["low"], s["high"]}}
+        # 首窗位移序列：给 joint 行补两侧单靶标的最大振幅，口径与实时表一致
+        # （max|dy|），否则初始状态表"最大振幅"一栏为空。
+        fw_recent, _, _ = _first_window_recent(mdir / "displacement.jsonl", window_s)
+        out = {}
+        for s in params["paired_spans"]:
+            if not (present & {s["id"], s["low"], s["high"]}):
+                continue
+            row = dict(PairedForceEstimator(params, s).update({}, 0), deflection_mm=0.0)
+            amp = {}
+            for side in (s.get("low"), s.get("high")):
+                vals = [abs(x["dy"]) for x in fw_recent.get(side, []) if "dy" in x]
+                amp[side] = round(max(vals), 3) if vals else None
+            row["amp_by_marker"] = amp
+            out[s["id"]] = row
+        return out
     return {item["pid"]: {"deflection_mm": 0.0,
             "initial_sag_mm": params["initial_sag_mm"],
             "static_initial": params["static_initial"],
@@ -1362,7 +1388,6 @@ class Handler:
 
     def __call__(self, environ, start_response):
         from urllib.parse import urlparse
-        self.environ = environ
         path = urlparse(environ["PATH_INFO"]).path
         method = environ.get("REQUEST_METHOD", "GET")
 
@@ -1380,6 +1405,14 @@ class Handler:
         if path == "/api/state":
             payload = build_state(self.output_dir, self.pole_cam, self.marker_cam,
                                   self.cam_info, fft_cfg=self.fft_cfg)
+            from urllib.parse import quote
+            for branch in ("pole", "marker"):
+                for cid, row in ((payload.get(branch) or {}).get("cams") or {}).items():
+                    info = self.cam_info.get(cid, {})
+                    if info.get("source_type") == "file" and info.get("source_url"):
+                        raw = Path(info["source_url"]).resolve()
+                        if raw.is_file() and raw.is_relative_to(Path.cwd().resolve()):
+                            row["raw_source"] = {"type": "file", "media": "/media/" + quote(raw.relative_to(Path.cwd().resolve()).as_posix())}
             body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
             start_response("200 OK", [
                 ("Content-Type", "application/json; charset=utf-8"),
@@ -1415,7 +1448,7 @@ class Handler:
             return self._stream_video(cam, start_response)
 
         if path.startswith("/media/"):
-            return self._serve_media(path[len("/media/"):], start_response)
+            return self._serve_media(path[len("/media/"):], start_response, environ.get("HTTP_RANGE"))
 
         if path in ("/records", "/records.html"):
             body = self.records_html.encode("utf-8")
@@ -1517,7 +1550,7 @@ class Handler:
                 return
         return gen()
 
-    def _serve_media(self, rel, start_response):
+    def _serve_media(self, rel, start_response, rng=None):
         """安全下发项目根目录下的媒体/图像文件（录制视频、初始帧等）。
 
         仅允许特定扩展名，且必须落在项目根目录内（防目录穿越）。用于"实时画面"
@@ -1547,7 +1580,6 @@ class Handler:
         try:
             size = full.stat().st_size
             with open(full, "rb") as f:
-                rng = (self.environ or {}).get("HTTP_RANGE")
                 m = re.match(r"bytes=(\d*)-(\d*)$", rng) if rng else None
                 if m:
                     start_s = int(m.group(1)) if m.group(1) else 0
@@ -1609,7 +1641,15 @@ class Handler:
         return [data]
 
 
-def run(config_path="config.yaml", host="127.0.0.1", port=8000):
+def run(config_path="config.yaml", host="127.0.0.1", port=8000, *, legacy=False,
+        no_stream=False, offline_summary=None):
+    from dashboard_web import DIST, DashboardWeb, settings_view
+    from utils.cable_force import load_force_config
+
+    if legacy and host != "127.0.0.1":
+        raise ValueError("旧版无登录，仅允许绑定 127.0.0.1")
+    if not legacy and not (DIST / "index.html").is_file():
+        raise RuntimeError("Vue 前端未构建，请在 frontend 运行 npm ci 和 npm run build")
     cfg = load_config(config_path)
     output_dir = cfg["runtime"]["output_dir"]
     pole_cam, marker_cam = cameras_of(cfg)
@@ -1634,7 +1674,7 @@ def run(config_path="config.yaml", host="127.0.0.1", port=8000):
         reconnect_s=float(dashboard_cfg.get("reconnect_s", 3.0)))
     n_stream = 0
     for cid, info in cam_info.items():
-        if (info.get("source_type") == "stream") and info.get("source_url"):
+        if not no_stream and info.get("source_type") == "stream" and info.get("source_url"):
             stream_url = _derive_stream_url(info["source_url"], stream_channel)
             stream_mgr.register(cid, stream_url)
             n_stream += 1
@@ -1649,6 +1689,13 @@ def run(config_path="config.yaml", host="127.0.0.1", port=8000):
 
     handler = Handler(output_dir, pole_cam, marker_cam, html, records_html, cam_info,
                       fft_cfg=mfft, stream_mgr=stream_mgr)
+    if not legacy:
+        marker = cfg.get('marker') or {}
+        handler.force_path = marker.get('cable_force_config')
+        handler.static_amp_limit = to_f((marker.get('alarm') or {}).get('amplitude_mm')) or 20.
+        handler = DashboardWeb(handler, settings_view(cfg, cam_info, load_force_config(handler.force_path)), offline_summary)
+        if not handler.password_hash:
+            print("[dashboard] 尚未设置管理员密码，请在本机浏览器打开 /login 完成首次初始化", flush=True)
 
     # 用标准库 wsgiref 承载：Handler 是标准 WSGI 应用（environ + start_response）。
     # 注意：不能用 BaseHTTPRequestHandler —— 它既没有 start_response，也没有带
@@ -1852,7 +1899,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           </div>
           <div class="sec-title">垂向频谱 dy（每__MARKER_WINDOW_S__s更新）</div>
           <div class="sec-title">上下振动分析（主频基于 dy · 每__MARKER_WINDOW_S__s更新 · <span id="anaTime"></span>）</div>
-          <table id="markerAnaTbl"><thead><tr><th>目标</th><th>最大振幅(mm)</th><th>上下振动主频率 dy (Hz)</th><th>相对下沉(mm)</th><th>频率法整体索力(kN)</th><th>垂度法逐索索力(kN)</th></tr></thead><tbody></tbody></table>
+          <table id="markerAnaTbl"><thead><tr><th>目标</th><th>最大振幅(mm)</th><th>振动频率(Hz)</th><th>垂度约束振动频率/理论频率(Hz)</th><th>相对下沉(mm)</th><th>频率法估算总索力(kN)</th><th>垂度法总索力(kN)</th><th>垂度法逐索索力(kN)</th></tr></thead><tbody></tbody></table>
         </div>
       </div>
     </div>
@@ -1995,13 +2042,17 @@ function forceCell(pid,v){
     forceMetaLog[pid]=sig;
     console.debug("[振动分析] "+pid+" 索力详情",{
       source:src, status:v&&v.force_status, reason:v&&v.force_reason,
+      selection_status:v&&v.selection_status, selection_reason:v&&v.reason,
+      sag_selected_hz:v&&v.sag_selected_frequency_hz, sag_reason:v&&v.sag_selection_reason,
+      sag_total_kN:v&&v.sag_total_force_kN, sag_reference_hz:v&&v.sag_formula_reference_hz,
       method:v&&v.force_method_label, mode:v&&v.mode_status,
       age_s:v&&v.force_age_s, parameters:v&&v.parameters_status,
       candidate_kN:v&&v.candidate_force_kN, reference_mac:v&&v.reference_mac,
       offsets:[v&&v.low_offset_mm,v&&v.high_offset_mm]
     });
   }
-  return usable?f.toFixed(2)+"kN":"无";
+  if(!usable) return "无";
+  return f.toFixed(2)+"kN";
 }
 
 function tiltDeg(deg, axis, fbSupported){
@@ -2216,6 +2267,11 @@ function sideOffsetCell(v){
   const keys=Object.keys(sides).sort();
   return keys.length ? "（"+keys.map(p=>p+":"+fmt(sides[p].offset_mm,2)).join("，")+"）" : fmt(v.deflection_mm,3);
 }
+function ampCell(v){
+  const sides=(v&&v.amp_by_marker)||{};
+  const keys=Object.keys(sides).sort();
+  return keys.length ? "（"+keys.map(p=>p+":"+fmt(sides[p],3)).join("，")+"）" : fmt(v.max_amp_mm,3);
+}
 function renderMarkerAna(ana, label, pids){
   const at=document.querySelector("#markerAnaTbl tbody");
   if(!at) return;
@@ -2224,17 +2280,17 @@ function renderMarkerAna(ana, label, pids){
   // 仍参与上面的 dy 曲线/频谱诊断，但不再进这张表。
   const raw=(pids&&pids.length)?pids:Object.keys(ana||{}).sort();
   const keys=raw.filter(p=>/^S\d+$/.test(p));
-  if(!keys.length){ at.innerHTML='<tr><td colspan="6" class="empty">等待数据…</td></tr>';
+  if(!keys.length){ at.innerHTML='<tr><td colspan="8" class="empty">等待数据…</td></tr>';
     const e0=document.getElementById("anaTime"); if(e0) e0.textContent="—"; return; }
   for(const pid of keys){
     const c=colorOf(pid,pidOrder);
     const dot=`<span style="display:inline-block;width:10px;height:3px;background:${c};vertical-align:middle;margin-right:5px"></span>`;
     const v=(ana||{})[pid];
-    if(!v){ at.innerHTML+=`<tr><td>${dot}${pid}</td><td colspan="5" class="empty">—</td></tr>`; continue; }
+    if(!v){ at.innerHTML+=`<tr><td>${dot}${pid}</td><td colspan="7" class="empty">—</td></tr>`; continue; }
     // 挠度/索力为占位值（未计算），只显示数值，不再缀"(首帧=100)"这类真实口径说明
-    at.innerHTML+=`<tr><td>${dot}${pid}</td><td>${fmt(v.max_amp_mm,3)}</td>
-      <td>${fmt(v.f1_hz,4)}</td><td>${sideOffsetCell(v)}</td>
-      <td>${forceCell(pid,v)}</td><td>${sagForceCell(v)}</td></tr>`;
+    at.innerHTML+=`<tr><td>${dot}${pid}</td><td>${ampCell(v)}</td>
+      <td>${v.dual_frequency_paths?fmt(v.f1_hz,4):'—'}</td><td>${v.dual_frequency_paths?(fmt(v.sag_selected_frequency_hz,4)+' / '+fmt(v.sag_formula_reference_hz,4)):'—'}</td><td>${sideOffsetCell(v)}</td>
+      <td>${v.dual_frequency_paths?forceCell(pid,v):'—'}</td><td>${fmt(v.sag_total_force_kN,2)}</td><td>${sagForceCell(v)}</td></tr>`;
   }
   const el=document.getElementById("anaTime");
   if(el) el.textContent = label||"—";
@@ -2796,8 +2852,20 @@ def main():
     ap.add_argument("--config", default="config.yaml")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8000)
+    ap.add_argument("--legacy", action="store_true", help="仅本机使用旧版（无登录）")
+    ap.add_argument("--no-stream", action="store_true", help="不启动 RTSP 子码流，仅检查页面和历史数据")
+    ap.add_argument("--offline-summary", type=Path, help="显式选择伸长法离线回放 summary.json")
+    ap.add_argument("--prompt-password", action="store_true", help="启动时在终端隐藏输入管理员密码")
     args = ap.parse_args()
-    run(args.config, args.host, args.port)
+    if args.prompt_password and not args.legacy:
+        from dashboard_web import ROOT
+        if (ROOT / "local_state" / "dashboard_auth.json").exists():
+            print("[dashboard] 已保存管理员密码，忽略 --prompt-password，使用原密码登录", flush=True)
+        else:
+            from getpass import getpass
+            os.environ["PV_DASHBOARD_PASSWORD"] = getpass("设置本次启动的临时 admin 密码（网页永久设置请不加 --prompt-password）: ")
+    run(args.config, args.host, args.port, legacy=args.legacy,
+        no_stream=args.no_stream, offline_summary=args.offline_summary)
 
 
 if __name__ == "__main__":
