@@ -1,6 +1,3 @@
-{"branch": "pole", "kind": "event", "cam_id": "pole_cam_01", "event": "camera_connected", "ts": 1796716484.574357, "detail": ""}
-{"branch": "marker", "kind": "event", "cam_id": "marker_cam_01", "event": "camera_connected", "ts": 1796716484.756986, "detail": ""}
-{"branch": "pole", "kind": "event", "cam_id": "pole_cam_01", "event": "camera_eof", "ts": 1796716485.2209249, "detail": "1080/1080.mp4"}
-{"branch": "pole", "kind": "event", "cam_id": "pole_cam_01", "event": "init_created", "ts": 1796716487.107222, "detail": "首帧锚点 4 个"}
-{"branch": "marker", "kind": "event", "cam_id": "marker_cam_01", "event": "init_created", "ts": 1796716488.0054376, "detail": "首帧锁定靶标 4 个"}
-{"branch": "marker", "kind": "event", "cam_id": "marker_cam_01", "event": "camera_eof", "ts": 1796716520.1020954, "detail": "babiao/1203/back/capture_20261203_144000.mp4"}
+{"branch": "marker", "kind": "event", "cam_id": "marker_cam_01", "event": "camera_connected", "ts": 1797642679.7065885, "detail": ""}
+{"branch": "marker", "kind": "event", "cam_id": "marker_cam_01", "event": "init_created", "ts": 1797642683.2727149, "detail": "首帧锁定靶标 4 个"}
+{"branch": "marker", "kind": "event", "cam_id": "marker_cam_01", "event": "camera_eof", "ts": 1797642717.3396726, "detail": "marker_video/1203/back/capture_20261203_144000.mp4"}
