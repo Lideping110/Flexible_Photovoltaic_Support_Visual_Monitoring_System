@@ -1,0 +1,19 @@
+# Copy to local_state/monitoring/mqtt.yaml and replace the example values.
+# Keep all private keys and this machine's configuration out of Git.
+enabled: true
+mode: split
+external_gateway: true
+results: false
+site: station01
+node: algorithm01
+# Must match the Broker's certificate SAN. No plaintext MQTT fallback.
+host: mqtt.example.invalid
+port: 8883
+dashboard:
+  ca: 'local_state/monitoring/mqtt-tls/ca.pem'
+  cert: 'local_state/monitoring/mqtt-tls/dashboard.pem'
+  key: 'local_state/monitoring/mqtt-tls/dashboard.key'
+worker:
+  ca: 'local_state/monitoring/mqtt-tls/ca.pem'
+  cert: 'local_state/monitoring/mqtt-tls/worker.pem'
+  key: 'local_state/monitoring/mqtt-tls/worker.key'

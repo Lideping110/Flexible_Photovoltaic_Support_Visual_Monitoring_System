@@ -23,7 +23,7 @@ def log(tag: str, msg) -> None:
     print(f"[{tag}] {msg}", file=sys.stdout, flush=True)
 
 
-def open_camera(source, low_latency: bool = True):
+def open_camera(source, low_latency: bool = True, timeout_ms=None):
     """打开摄像头/RTSP/视频文件源，失败返回 None。
 
     沿用 marker_subpixel_tracker 的低延迟 RTSP 设置（TCP + nobuffer）。
@@ -36,7 +36,8 @@ def open_camera(source, low_latency: bool = True):
             "OPENCV_FFMPEG_CAPTURE_OPTIONS",
             "rtsp_transport;tcp|fflags;nobuffer|probesize;32|analyzeduration;0",
         )
-        cap = cv2.VideoCapture(value, cv2.CAP_FFMPEG)
+        params = [cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, timeout_ms, cv2.CAP_PROP_READ_TIMEOUT_MSEC, timeout_ms] if timeout_ms else []
+        cap = cv2.VideoCapture(value, cv2.CAP_FFMPEG, params)
     else:
         cap = cv2.VideoCapture(value)
     if not cap.isOpened():

@@ -52,10 +52,15 @@ def main() -> int:
                         help="Web 大屏监听地址（默认 127.0.0.1）")
     parser.add_argument("--dashboard-port", type=int, default=8000,
                         help="Web 大屏监听端口（默认 8023）")
+    parser.add_argument('--managed', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
 
     from utils.config import load_config
     from utils.supervisor import clear_run_outputs, run
+
+    if args.managed:
+        from route_service import managed_run
+        return managed_run(args.config, run)
 
     # Dashboard 是独立子进程且先于 Supervisor 启动。refresh-init 时先在这里
     # 清掉上一轮快照/分析/初始帧，避免 Dashboard 在推理新一轮尚未产出数据前

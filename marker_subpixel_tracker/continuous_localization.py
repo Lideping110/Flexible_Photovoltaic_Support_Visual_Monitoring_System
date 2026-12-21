@@ -355,6 +355,18 @@ class ContinuousLocalizer:
                 'box_center': box_center.copy(), 'frame_id': int(frame_id),
                 'raw_id': int(raw_id)}
 
+    def verify_fixed(self, pid, gray, box):
+        """Check historical appearance without updating any short-term reference."""
+        fixed = self.states.get(pid, {}).get('fixed')
+        if fixed is None:
+            return False
+        box = np.asarray(box, dtype=float)
+        center = (box[:2] + box[2:]) / 2
+        xy, _ = _ecc(gray, center + fixed['center'] - fixed['box_center'], fixed, 'ecc_fixed')
+        if xy is None:
+            xy, _ = _ncc(gray, center, fixed)
+        return xy is not None and bool(np.all(xy >= box[:2]) and np.all(xy <= box[2:]))
+
     def resolve(self, pid, gray, box, baseline_center, baseline_continuous,
                 frame_id, raw_id):
         state = self._state(pid)

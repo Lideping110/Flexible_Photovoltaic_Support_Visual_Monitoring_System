@@ -1,0 +1,21 @@
+# Standalone sample. Replace the hostname with the approved dedicated DNS name.
+# Keep dashboard port 8023 and the image backend port 8024 private.
+{
+    auto_https disable_redirects
+    log {
+        exclude http.log.access http.log.error
+    }
+}
+
+images.example.com {
+    @evidence {
+        method GET HEAD
+        path_regexp ^/ding-evidence/[0-9]{10}-[a-f0-9]{48}[.]jpg$
+    }
+    handle @evidence {
+        reverse_proxy 127.0.0.1:8024
+    }
+    handle {
+        respond 404
+    }
+}

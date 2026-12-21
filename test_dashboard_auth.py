@@ -57,6 +57,28 @@ class AuthTests(unittest.TestCase):
         login["password"] = "wrong"
         self.assertEqual(self.request("/api/auth/login", login, web=restarted)["status"], 401)
 
+    def test_local_camera_management(self):
+        from unittest.mock import Mock
+        self.web.app.routes = Mock()
+        self.web.app.routes.dispatch.return_value = {'devices': []}
+        cookie = self.request('/api/auth/setup', self.setup_data())['headers']['Set-Cookie'].split(';')[0]
+        self.assertEqual(self.request('/api/routes/cameras', cookie=cookie)['status'], 200)
+        self.assertEqual(self.request('/api/routes/camera-change', {}, cookie=cookie, ip='192.168.1.10')['status'], 403)
+        self.assertEqual(self.request('/api/routes/alarm-action', {'action':'notify'}, cookie=cookie, ip='192.168.1.10')['status'], 403)
+        self.web.app.routes.dispatch.assert_called_once_with('cameras', {})
+
+    def test_notification_settings_auth(self):
+        from unittest.mock import Mock
+        self.web.app.routes = Mock()
+        self.web.app.routes.dispatch.return_value = {}
+        cookie = self.request('/api/auth/setup', self.setup_data())['headers']['Set-Cookie'].split(';')[0]
+        for action, data in [('notification-settings', None), ('notification-save', {}), ('notification-test', {})]:
+            path = '/api/routes/' + action
+            self.assertEqual(self.request(path, data)['status'], 401)
+            self.assertEqual(self.request(path, data, cookie=cookie, ip='192.168.1.10')['status'], 403)
+            self.assertEqual(self.request(path, data, cookie=cookie, origin='http://other.test')['status'], 403)
+            self.assertEqual(self.request(path, data, cookie=cookie)['status'], 200)
+
     def test_setup_boundaries(self):
         for ip in ("192.168.1.2", ""):
             self.assertEqual(self.request("/api/auth/setup", self.setup_data(), ip=ip)["status"], 403)

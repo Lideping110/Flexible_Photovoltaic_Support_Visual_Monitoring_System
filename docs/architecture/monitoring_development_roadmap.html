@@ -1,0 +1,142 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>视频监测系统开发路线 · V1.3</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f6f7;color:#253f50;font:16px/1.8 'Microsoft YaHei','PingFang SC',sans-serif;overflow-wrap:anywhere}header{background:#0e3046;color:#fff;border-bottom:5px solid #1d998c}header>div,main{max-width:1230px;margin:auto;padding:30px 4%}header small{color:#9bdfd7;letter-spacing:.6px}h1{font-size:clamp(24px,3.3vw,38px);line-height:1.4;margin:12px 0}header p{margin:0;color:#dbeaf0;max-width:980px}header strong{color:#fff}header nav{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px}header a{color:#b7f8ec;border:1px solid #4f7781;border-radius:6px;padding:5px 11px;font-size:14px}a{color:#006a63;text-decoration:none}a:hover{text-decoration:underline}main{padding-top:18px}.toc{display:flex;gap:8px 20px;flex-wrap:wrap;font-size:14px}article{margin:18px 0;background:#fff;border:1px solid #d3e1e6;padding:24px 3%;border-radius:12px}h2,h3,strong{color:#11384e}h2{font-size:23px;margin:0 0 14px;padding-bottom:10px;border-bottom:2px solid #deeeee;line-height:1.45}h2 a{float:right;font-size:13px;font-weight:400;margin-top:6px}h3{font-size:18px;margin:22px 0 10px}p{margin:12px 0}article p:last-child{margin-bottom:0}code{font: .94em Consolas,monospace;color:#00605e;background:#eaf6f5;border-radius:3px;padding:1px 3px}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:15px;line-height:1.68}th,td{text-align:left;vertical-align:top;padding:12px 14px;border:1px solid #dae5ea}th{background:#1c4259;color:white}th:first-child,td:first-child{width:22%;font-weight:600}td:first-child{color:#154557}tr:nth-child(even) td{background:#f5f9fa}table.two td:first-child,table.two th:first-child{width:40%}td span{display:none}.schedule{margin:18px 0 22px;padding:16px;background:#f4f8fa;border-radius:8px}.week{display:grid;grid-template-columns:150px repeat(12,minmax(0,1fr));align-items:center;gap:4px;font-size:14px;line-height:1.6;margin:5px 0}.week small{color:#486476;text-align:center}.week i{border-radius:4px;height:12px;background:#168477}.week:nth-child(n+6) i{background:#326da5}.week:last-child i{background:#946629}.week b{font-weight:500}.schedule>small{color:#486476}footer{text-align:center;font-size:13px;color:#647987}
+@media(max-width:760px){header>div,main{padding:18px 3%}article{padding:16px 4%}body{font-size:15px}h2{font-size:20px}h2 a{display:none}.week{grid-template-columns:113px repeat(12,minmax(0,1fr));font-size:12px;gap:1px}.week small{font-size:10px}.schedule{padding:9px}.schedule>small{font-size:12px}table,tbody,tr,td,table.two td:first-child,td:first-child{width:100%;display:block}thead{display:none}tr{margin:14px 0;border:1px solid #d5e4e7;border-radius:6px;overflow:hidden}td{border:0;padding:8px 10px}td:first-child,tr:nth-child(even) td:first-child{background:#dceeed}td:not(:first-child) span{display:block;color:#006a63;font-size:13px;font-weight:bold}}
+@media print{@page{size:A4;margin:13mm}*{print-color-adjust:exact}body{font-size:10pt;background:white}main,header>div{padding:10px}article{border:0;padding:0}.toc,nav,h2 a,header nav{display:none}h2,h3{break-after:avoid}tr,.schedule{break-inside:avoid}table{font-size:9pt}th,td{padding:5px}}
+</style></head><body id="top">
+<header><div><small>V1.3 · 2026-12-20 · 单站首版开发计划，非已上线功能</small><h1>柔性光伏支架视频监测系统开发路线</h1><p><strong>第一项交付是“配置一路并验证生效”。</strong> 现场人员第一次添加相机或文件时就选定任务、完成标定、填写施工资料并确认分析参数。以后值班员只需选择已发布的路线，点击「开始分析」。返回任务编号并不等于正在测量；只有基准验证通过且首条有效结果已入库，才显示监测正常。</p><nav><a href="monitoring_platform_plan.html">系统建设方案</a><a href="monitoring_dataflow.html#configure">路线配置演示</a><a href="monitoring_dataflow.html#enroll">首次建库</a><a href="monitoring_dataflow.html#restore">切回匹配</a><a href="monitoring_dataflow.html">全链路演示</a></nav></div></header><main>
+<nav class="toc"><a href="#p1">01　交付排期</a><a href="#p2">02　路线向导</a><a href="#p3">03　标定与温度</a><a href="#p4">04　代码改造</a><a href="#p5">05　数据与接口</a><a href="#p6">06　运行与通知</a><a href="#p7">07　验收回退</a><a href="#p8">08　原方案对照</a></nav>
+<article id="p1"><h2><a href="#top">返回目录 ↑</a>1. 交付顺序与排期</h2>
+<p><strong>先打通一条立柱路线和一条支架路线，再扩展到多路。</strong> 复用 Vue 大屏、Python 多进程和两条现有算法链。按一名前端、一名后端、一名算法工程师并行开发，测试与现场人员配合，首版估算 10–12 周。以验收结果推进，不把相机到场、工程参数确认和客户渠道审批当成已完成事项。单人开发或增加算法范围需要重估。</p>
+<div class="schedule" aria-label="各阶段预计周次"><div class="week"><b>计划周次</b><small>1</small><small>2</small><small>3</small><small>4</small><small>5</small><small>6</small><small>7</small><small>8</small><small>9</small><small>10</small><small>11</small><small>12</small></div><div class="week"><b>P0　基线核验</b><i style="grid-column:2/3"></i></div><div class="week"><b>P1　配置模型</b><i style="grid-column:2/4"></i></div><div class="week"><b>P2　配置向导</b><i style="grid-column:3/5"></i></div><div class="week"><b>P3　运行与基准</b><i style="grid-column:4/7"></i></div><div class="week"><b>P4　入库与报警</b><i style="grid-column:6/9"></i></div><div class="week"><b>P5　实时与预览</b><i style="grid-column:7/10"></i></div><div class="week"><b>P6　手机通知</b><i style="grid-column:9/11"></i></div><div class="week"><b>P7　试运行</b><i style="grid-column:11/14"></i></div><small>第 5 周：网页启动两条路线　 /　第 7 周：图片报警可复核　 /　第 9 周：授权手机收图</small></div>
+<table><thead><tr><th scope="col">阶段 / 周次</th><th scope="col">负责人及交付</th><th scope="col">进入下一阶段的条件</th></tr></thead><tbody>
+<tr><td><span>阶段 / 周次</span>P0 · 第 1 周</td><td><span>负责人及交付</span>算法 + 测试：保留现有样本、配置和输出对照；现场同步试一路 RTSP 和授权手机渠道</td><td><span>进入下一阶段的条件</span>四个文件可读性、帧率与时钟已核查；冻结一立柱、一支架参考输出，约定误差和缺帧标准；记录现场阻塞项</td></tr>
+<tr><td><span>阶段 / 周次</span>P1 · 第 1–2 周</td><td><span>负责人及交付</span>后端 + 算法：选定一种关系库，完成表迁移、配置模型、YAML 导入和双向校验报告</td><td><span>进入下一阶段的条件</span>导入 4 路、启用 3 路；停用项可编辑但不调度；导出运行配置经旧加载器校验，凭据不进入响应、快照或日志</td></tr>
+<tr><td><span>阶段 / 周次</span>P2 · 第 2–3 周</td><td><span>负责人及交付</span>前端 + 后端：路线配置向导、测试帧、条件表单、保存草稿、发布与版本对比</td><td><span>进入下一阶段的条件</span>一立柱、一支架能从空白配置到发布。无效参数被后端拒绝；重开页面与数据库、运行预检三处值一致</td></tr>
+<tr><td><span>阶段 / 周次</span>P3 · 第 3–5 周</td><td><span>负责人及交付</span>算法 + 后端：按路线传参、任务启停、特征建库、切回恢复；先写入首条有效测量，前端接入状态</td><td><span>进入下一阶段的条件</span>不手改 YAML 即可运行；两路不同温度和跨度不串用；关网页继续；重启、换源不归零。首个可运行版本</td></tr>
+<tr><td><span>阶段 / 周次</span>P4 · 第 5–7 周</td><td><span>负责人及交付</span>后端 + 算法：全量结果、环境数据、候选图片、数据库规则作业；前端历史和图片复核</td><td><span>进入下一阶段的条件</span>逐帧与窗口核数；改报警线不改索力；三类报警都有对应图片，文件与实时链路均无新报警片段。离线验收版</td></tr>
+<tr><td><span>阶段 / 周次</span>P5 · 第 6–8 周</td><td><span>负责人及交付</span>媒体 + 前端：网关统一拉流、浏览器预览、实时重连、通道监控。可与 P4 并行</td><td><span>进入下一阶段的条件</span>对照无预览、分屏、多人高清的源连接数、处理帧率、丢帧和窗口有效率；验收按 P0 约定，不以画面流畅代替</td></tr>
+<tr><td><span>阶段 / 周次</span>P6 · 第 8–9 周</td><td><span>负责人及交付</span>后端 + 前端：客户绑定、图文预览、人工发送、重试与审计</td><td><span>进入下一阶段的条件</span>一条授权实时测试报警在指定手机核对成功；未确认、离线回放、缺图、越权、重复请求均不能误发</td></tr>
+<tr><td><span>阶段 / 周次</span>P7 · 第 10–12 周</td><td><span>负责人及交付</span>测试 + 运维：现场试运行、备份还原、故障与升级回退演练</td><td><span>进入下一阶段的条件</span>建议连续运行至少 72 小时，交付核数报告、恢复记录和操作手册。按第 7 节签收，未通过项不转生产</td></tr>
+</tbody></table>
+<p><strong>依赖关系：</strong> P0 明确样本和口径，P1 定义数据与接口，P2、P3 共用同一份配置契约。P3 完成后分别推进 P4 和 P5；P6 的渠道试发从 P0 开始，正式联调必须等到有真实事件、图片和站点权限。若现场可直连 RTSP，P7 后再按合同增加多站 MQTT 或国标 SIP。若只能走国标，P0 就要验证网关、P5 完成接入，并据此调整排期。</p>
+</article>
+<article id="p2"><h2><a href="#top">返回目录 ↑</a>2. 第一个页面：新建视频路线</h2>
+<p><strong>视频源是“从哪里取画面”，路线是“用哪个视角、哪套参数测什么”。</strong> 一个摄像头的主流和子流属于同一来源。首版一条路线只选一种任务，同一源、视角和分支仅保留一条生效路线；同一画面确需两种任务时，分别建路线、共享网关上游连接、隔离模型状态与基准。视频文件使用同一向导，隐藏直播专属项。</p>
+<table><thead><tr><th scope="col">向导步骤</th><th scope="col">一次性录入或确认</th><th scope="col">后台动作与拦截条件</th></tr></thead><tbody>
+<tr><td><span>向导步骤</span>① 来源与位置</td><td><span>一次性录入或确认</span>电站、区域、机位、路线名称、设备与通道、预置位、实时或文件、启用开关；实时填主流和可选子流及凭据，文件选已上传文件</td><td><span>后台动作与拦截条件</span>受控连接测试，读取首张可解码画面、尺寸、编码、时间基准、帧率；记录设备身份或文件指纹。测试不建库、不写零点。存凭据引用；禁止任意服务器路径</td></tr>
+<tr><td><span>向导步骤</span>② 选择任务</td><td><span>一次性录入或确认</span>立柱分析 <code>pole</code> 或支架分析 <code>marker</code>；选择模型版本、分析分辨率、旋转及裁剪区域</td><td><span>后台动作与拦截条件</span>切换任务立即切换表单，清除无关的运行字段，原版本留档。路线不可借用另一分支的基准</td></tr>
+<tr><td><span>向导步骤</span>③ 相机标定</td><td><span>一次性录入或确认</span>手工录入或导入标定文件，填写标定时宽高、内参 K、畸变系数 dist、去畸变开关；三维模式补外参 R、t</td><td><span>后台动作与拦截条件</span>显示原图与实际算法输入图，标出坐标系、有效开关及原因。按第 3 节联动；校验失败定位到字段，不能只在前端校验</td></tr>
+<tr><td><span>向导步骤</span>④ 施工与测点</td><td><span>一次性录入或确认</span>安装日期、施工时温度和依据、设计参考温度；选支架/跨、靶标物理编号与高低侧、跨长、材料与荷载模板</td><td><span>后台动作与拦截条件</span>施工记录随路线保存。纯立柱测角可标不适用；启用温度相关计算时要求工程数据已确认。靶标未检测前先登记预期测点，初建时核对实际 PID</td></tr>
+<tr><td><span>向导步骤</span>⑤ 算法与规则</td><td><span>一次性录入或确认</span>立柱采样率与测角模式，或靶标直径、标定采样、FFT 窗口、质量门限、温度来源。选择规则模板、阈值、持续次数、恢复条件、联系人组</td><td><span>后台动作与拦截条件</span>单位随字段显示，区分继承值与本路覆盖值。校验模型、资源、跨映射、窗口和报警版本；联系人可后配，未绑定不能发送</td></tr>
+<tr><td><span>向导步骤</span>⑥ 预检与发布</td><td><span>一次性录入或确认</span>汇总有效参数、实际预览、标定版本、建库状态、规则及修改影响；保存草稿或发布</td><td><span>后台动作与拦截条件</span>未完成允许存草稿，不能启动。发布生成不可变版本；只读测试不等于发布，发布不自动拉流分析。首次建库在点击开始后执行</td></tr>
+</tbody></table>
+<p><strong>日常操作：</strong> 路线清单展示站点、名称、任务、启用状态、预检状态、标定与基准版本、施工温度来源、最近有效数据时间。值班员勾选已发布路线并启动，不再临时选择分支或手输工程参数。停用路线保留全部配置和历史。配置员可复制参数模板，但不能复制设备身份、凭据、目标零点和已绑定的基准。</p>
+</article>
+<article id="p3"><h2><a href="#top">返回目录 ↑</a>3. 哪些参数必须配置，哪些不能混用</h2>
+<h3>3.1 相机与任务联动</h3>
+<table><thead><tr><th scope="col">分支</th><th scope="col">发布时的要求</th><th scope="col">分析时的实际行为</th></tr></thead><tbody>
+<tr><td><span>分支</span>立柱 · 图像相对角 <code>image_relative</code></td><td><span>发布时的要求</span>按当前立柱加载约束提供 K、dist、标定分辨率；去畸变默认开，可显式关闭。已校正的输入必须注明</td><td><span>分析时的实际行为</span>按有效开关处理采样帧。保存原始画面与测量坐标标识，框和拟合线在匹配的坐标系展示；切换坐标系后不得直接沿用旧角度</td></tr>
+<tr><td><span>分支</span>立柱 · 三维 <code>world_3d</code></td><td><span>发布时的要求</span>K、dist、经现场验证的 R 和 t、平移单位与坐标约定必填。禁止把示例矩阵当实测外参</td><td><span>分析时的实际行为</span>整帧去畸变锁定关闭，按像素点反投影。旧配置冲突需在导入报告中提示修正，不能重复校正</td></tr>
+<tr><td><span>分支</span>支架 · 靶标 <code>marker</code></td><td><span>发布时的要求</span>填真实外圈直径、自动标定采样和目标映射。可归档镜头参数，但明确显示“本算法不使用”，整帧去畸变锁定关闭</td><td><span>分析时的实际行为</span>保留原始像素域的亚像素定位，以靶标外圈求每目标 <code>mm_per_px</code>。比例未就绪仅显示像素与质量，不输出虚假毫米值或毫米报警</td></tr>
+</tbody></table>
+<p><strong>表单校验：</strong> K 为 3×3，焦距为正，主点与标定尺寸核对；标准五参数按 k1、k2、p1、p2、k3 录入，其他长度仅接收已验证模型。R 为有效旋转矩阵，t 为三元素向量，数字必须有限。禁止将空值自动转成 0。标定与分析尺寸不同先阻断：确认只是缩放后才可生成换算后的新内参并复核，裁剪、变焦或视角改变需重新核对标定与基准。原理参考：<a href="https://docs.opencv.org/4.13.0/d9/d0c/group__calib3d.html">OpenCV 标定文档</a>中的内参与分辨率说明。</p>
+<p><strong>当前风险：</strong> <code>utils/capture.py</code> 捕获去畸变错误后会返回原帧。改造时明确返回失败状态，原图可用于诊断，但不能作为已校正帧继续判警。<code>utils/config.py</code> 的 <code>camera_undistort()</code> 仍作为最终开关依据，页面和运行端不得各自推断。</p>
+<h3>3.2 施工温度不是实时气温</h3>
+<table><thead><tr><th scope="col">数据与归属</th><th scope="col">谁提供、何时固定</th><th scope="col">使用规则</th></tr></thead><tbody>
+<tr><td><span>数据与归属</span>施工/张拉温度 <code>construction_temperature_c</code></td><td><span>谁提供、何时固定</span>在路线向导录入或关联到对应跨的施工记录，含时间、测点、索温或气温、实测/资料来源及确认人</td><td><span>使用规则</span>不同跨允许不同值；同一物理跨被多路观察时共用已确认记录。未知显式标记待补，不能用当前天气回填</td></tr>
+<tr><td><span>数据与归属</span>模型参考温度 <code>design_temperature_c</code></td><td><span>谁提供、何时固定</span>来自设计或经批准的安装参考值。允许主动选择“采用已确认施工温度”，保存来源和版本</td><td><span>使用规则</span>传给 <code>static_model</code>。现有 20°C 只作迁移示例，不冒充施工实测。施工与设计值不同须确认采用依据，不自动覆盖</td></tr>
+<tr><td><span>数据与归属</span>建库零点 <code>thermal_zero.by_pid</code></td><td><span>谁提供、何时固定</span>每个靶标首次建立有效零点时，冻结当帧温度、来源、时间及对应平衡垂度</td><td><span>使用规则</span>与几何零点、模板分别存储。重新启动恢复当时记录；后来添加的目标单独记录，不用今天的温度重置</td></tr>
+<tr><td><span>数据与归属</span>运行温度 <code>thermal_sample</code></td><td><span>谁提供、何时固定</span>记录时刻、值和质量。按项目配置优先接入实测索温，现有区县气温只作代理；文件回放优先原始记录</td><td><span>使用规则</span>缺测时区分假设、过期和不可用。允许的设计温度回退只作标记估算；手动或用当前天气重算历史均为模拟，不能覆盖实测或参与正式告警</td></tr>
+</tbody></table>
+<p><strong>缺参数时怎么办：</strong> 支架路线若只测位移、振幅和挠度，可把施工温度标为待补，明确关闭未满足条件的温度派生计算。启用温补、伸长量或需要这些输入的索力估算时，必须先确认参考温度、施工记录、材料参数、跨长及测点映射。暂缺时拒绝发布该计算组合，不能悄悄用默认值。初始参考与运行温度应按同一模型定义，未经工程确认的索力只显示为模型估算。</p>
+<p><strong>验收样例（非现场值）：</strong> A 跨施工 12°C、设计参考 20°C、M2 建库 18°C、当前代理气温 25°C。必须能查到四条独立依据；若批准按设计参考计算，传给模型的是 20°C，零点仍为 18°C。切换 B 后再切回 A，四项不得被 B 或当前气温覆盖。只修订施工记录且未改变生效参考时，不重新归零。</p>
+<h3>3.3 现有参数该放在哪一层</h3>
+<table><thead><tr><th scope="col">参数层级</th><th scope="col">首版处理方式</th><th scope="col">修改后的影响</th></tr></thead><tbody>
+<tr><td><span>参数层级</span>站点 / 设备</td><td><span>首版处理方式</span>站点权限、凭据引用、媒体地址、设备号和通道、模板默认值</td><td><span>修改后的影响</span>改显示名或预览清晰度不重建；换硬件重新登记，改地址需重新核验身份</td></tr>
+<tr><td><span>参数层级</span>路线 / 视角</td><td><span>首版处理方式</span>任务、采样、模型、标定、画面变换、靶标直径、FFT 与质量设置</td><td><span>修改后的影响</span>改分析配置发布新版本并受控重启。影响坐标、比例或身份的改动先判兼容；不兼容须复核，不自动重建</td></tr>
+<tr><td><span>参数层级</span>物理跨 / 测点</td><td><span>首版处理方式</span>施工记录、长度、低侧/高侧、载荷、弹性模量、截面积、膨胀系数、模型参考温度</td><td><span>修改后的影响</span>工程参数变化生成新版本，复核热基准所依赖的平衡垂度；保留原测量和旧估算，必要时另建重算批次</td></tr>
+<tr><td><span>参数层级</span>规则 / 通知</td><td><span>首版处理方式</span>倾角、振幅、挠度报警线、恢复线、连续次数、等级、联系人及渠道</td><td><span>修改后的影响</span>独立发布规则版本，下一采样或下一完整窗口生效。改联系人无需重启，不追发历史报警</td></tr>
+</tbody></table>
+<p><strong>迁移默认值需要逐项确认：</strong> 当前配置采用立柱 1 帧/秒、支架逐帧、FFT 30 秒、靶标直径 100 mm，S1 对应 M1/M2，S2 对应 M3/M4。它们是试运行输入，不是新站点通用值。跨与靶标绑定以路线、视角、基准版本和 PID 定位，避免另一路的同名 M2 被误用。</p>
+</article>
+<article id="p4"><h2><a href="#top">返回目录 ↑</a>4. 现有项目改造清单</h2>
+<p><strong>最容易漏掉的工作是参数传递。</strong> 当前 <code>cameras[]</code> 已有每路任务、启用开关和部分标定，但 <code>pole.measurement.mode</code>、<code>marker.calibration</code>、<code>marker.fft</code> 与 <code>marker.cable_force_config</code> 仍由分支共享。只把表单写进数据库，不能证明每路计算都用了自己的参数。</p>
+<table><thead><tr><th scope="col">当前入口</th><th scope="col">保留什么</th><th scope="col">开发任务与检查点</th></tr></thead><tbody>
+<tr><td><span>当前入口</span><code>config.yaml</code>、<code>cable_force.yaml</code>、<code>utils/config.py</code></td><td><span>保留什么</span>旧配置导入、默认值、任务和矩阵基本校验</td><td><span>开发任务与检查点</span>先读原始清单再筛选。<code>load_config()</code> 会过滤停用项，不能用它直接导入资产；导入报告不含密码明文、可重复执行、可查看差异。数据库为运行配置唯一发布源</td></tr>
+<tr><td><span>当前入口</span><code>frontend/App.vue</code>、<code>dashboard_web.py</code>、<code>dashboard.py</code></td><td><span>保留什么</span>登录、总览、立柱、支架、报警与环境展示</td><td><span>开发任务与检查点</span>把只读设置拆成路线清单、向导、标定对照、工程模板、特征库和规则页。新业务 API 建议 FastAPI；过渡期保留查询兼容，沿用认证边界，不另开免登录入口</td></tr>
+<tr><td><span>当前入口</span><code>main.py</code>、<code>utils/supervisor.py</code></td><td><span>保留什么</span>独立启动、现有分支进程和进程间队列</td><td><span>开发任务与检查点</span>常驻任务管理器持有租约和运行号；按 <code>run_id</code> 隔离输出与清理目录。禁止普通启动触发 <code>--refresh-init</code> 或清除历史。旧 CLI 只作受控调试</td></tr>
+<tr><td><span>当前入口</span><code>utils/capture.py</code>、<code>pole_tilt_monitor/worker.py</code></td><td><span>保留什么</span>文件和实时采集、立柱检测和测角</td><td><span>开发任务与检查点</span>将分支级测角模式与采样率解析至各路线；采集与测角读取同一版本。记录实际去畸变结果、帧号、采集会话及时间依据</td></tr>
+<tr><td><span>当前入口</span><code>marker_subpixel_tracker/worker.py</code>、<code>spectrum.py</code>、<code>dashboard_environment.py</code>、<code>utils/cable_force.py</code></td><td><span>保留什么</span>亚像素定位、窗口计算、按跨联合计算和热零点</td><td><span>开发任务与检查点</span>将单一温度服务、物理参数、频谱配置改为按路线及工程版本取值，跨模型再按物理跨分开。逐帧估算、窗口估算、历史查询引用同一快照，不能有一路仍读取全局默认文件</td></tr>
+<tr><td><span>当前入口</span><code>utils/persist.py</code>、<code>utils/anchor.py</code>、<code>identity.py</code>、<code>continuous_localization.py</code></td><td><span>保留什么</span>立柱持久编号、靶标身份、精确 ECC 固定模板</td><td><span>开发任务与检查点</span>增加数据库读写层与只读本地缓存。旧 <code>init_frame.jpg</code> 仅作标注图；另存有效原帧。旧模板缺失或损坏须复核，不随便用新帧替换</td></tr>
+<tr><td><span>当前入口</span><code>utils/recorder.py</code>、<code>utils/alarm_store.py</code></td><td><span>保留什么</span>结果结构、图片标注、现有 JSONL 对照能力</td><td><span>开发任务与检查点</span>增加批量事务写入、补写去重、同帧证据和规则作业。过渡期文件与数据库并行核数，但只允许一个正式判警来源</td></tr>
+<tr><td><span>当前入口</span><code>utils/capture.py</code>、<code>utils/supervisor.py</code>、<code>marker_subpixel_tracker/spectrum.py</code>、<code>viz/clip_retention.py</code></td><td><span>保留什么</span>保留源文件解码和用户独立选择的非报警导出</td><td><span>开发任务与检查点</span>同时关闭实时滚动缓存、切片队列、文件抽取、定时及收尾补切、报警转码和前端视频入口。<code>keep_clips=0</code> 不是关闭录制。旧证据只读保留</td></tr>
+</tbody></table>
+<p><strong>过渡策略：</strong> 先把路线解析为唯一的有效参数快照。仍使用旧接口时，只把分支公共配置完全相同的路线放在同一兼容组，不同参数用独立配置和工作目录；资源不足时明确拒绝，不准后选覆盖先选。逐步将工作进程改为按 <code>route_id + config_version</code> 读取，模型权重可共享，跟踪器、窗口、跨状态、温度缓存和输出必须隔离。新流程通过对照后再移除旧依赖。</p>
+</article>
+<article id="p5"><h2><a href="#top">返回目录 ↑</a>5. 数据库与接口的第一批任务</h2>
+<h3>5.1 数据模型与版本</h3>
+<table><thead><tr><th scope="col">数据组</th><th scope="col">建议表</th><th scope="col">核心约束</th></tr></thead><tbody>
+<tr><td><span>数据组</span>来源与路线</td><td><span>建议表</span><code>site</code>、<code>source</code>、<code>source_alias</code>、<code>video_route</code>、<code>config_version</code></td><td><span>核心约束</span>按站点隔离。设备号与通道或规范文件名做 MD5 候选索引；核对原键及设备身份或文件大小与内容指纹。<code>route_id</code> 绑定来源、视角、任务，不用名称作主键</td></tr>
+<tr><td><span>数据组</span>标定与工程</td><td><span>建议表</span><code>calibration_version</code>、<code>physical_span</code>、<code>construction_record</code>、<code>engineering_version</code>、<code>route_target_map</code></td><td><span>核心约束</span>每个已发布配置固定引用标定与工程版本，引用的模板后续编辑不影响在跑任务。保留单位、来源、审批和修改记录</td></tr>
+<tr><td><span>数据组</span>基准与会话</td><td><span>建议表</span><code>baseline</code>、<code>baseline_target</code>、<code>baseline_asset</code>、<code>baseline_match_log</code>、<code>run</code>、<code>run_source</code></td><td><span>核心约束</span>每路视角与分支只有一个生效基准，兼容性包含实际坐标和尺度。原图、编号图和模板二进制入库；运行绑定配置、实际基准与采集会话</td></tr>
+<tr><td><span>数据组</span>测量与环境</td><td><span>建议表</span><code>pole_measurement</code>、<code>marker_sample</code>、<code>marker_window</code>、<code>spectrum_result</code>、<code>span_result</code>、<code>environment_sample</code>、<code>engineering_estimate</code></td><td><span>核心约束</span>保存正常、异常、缺测原因和质量。按运行、路线、会话、目标/跨、帧或窗口及指标维度去重。保留原始时间轴与入库时间</td></tr>
+<tr><td><span>数据组</span>规则与交付</td><td><span>建议表</span><code>rule_version</code>、<code>evaluation_job</code>、<code>alarm_state</code>、<code>alarm_event</code>、<code>evidence</code>、<code>contact_binding</code>、<code>delivery</code>、<code>audit_log</code></td><td><span>核心约束</span>测量与待判任务同事务；报警关联触发数据、规则和图片。手机发送冻结描述、图片和授权收件人，重复请求去重</td></tr>
+</tbody></table>
+<p><strong>联调和上线分开：</strong> 当前受管任务使用本地 SQLite/WAL；正式版默认 PostgreSQL，不同时维护两套业务主库。现场若强制 MySQL/InnoDB，需重新验证迁移与恢复。详见<a href="monitoring_database_design.md">数据库设计</a>和<a href="monitoring_schema_postgresql.sql">建表 SQL</a>。报警 JPEG 存私有目录或对象存储，数据库保留引用、校验值和状态。无需把所有原始视频帧写进数据库，也不额外引入向量库。</p>
+<h3>5.2 开发接口顺序（拟新增）</h3>
+<table class="two"><thead><tr><th scope="col">接口</th><th scope="col">约定</th></tr></thead><tbody>
+<tr><td><span>接口</span><code>POST /api/files</code>、<code>POST /api/sources</code>、<code>POST /api/sources/{id}/test</code></td><td><span>约定</span>返回源编号、媒体信息、限时测试图与失败原因；文件仅接受受控上传编号，连接超时不污染基准</td></tr>
+<tr><td><span>接口</span><code>POST /api/routes</code>、<code>PUT /api/routes/{id}/draft</code></td><td><span>约定</span>创建和修改草稿，带版本检查。管理员可看停用项；前端只持凭据引用，不回显密码</td></tr>
+<tr><td><span>接口</span><code>POST /api/routes/{id}/validate</code>、<code>POST /api/routes/{id}/publish</code></td><td><span>约定</span>返回字段级错误、实际生效值、基准兼容性和影响范围。发布再次校验版本与权限，不依赖网页是否执行过预检</td></tr>
+<tr><td><span>接口</span><code>GET /api/routes/{id}/effective</code>、<code>GET /api/sources/{id}/baselines</code></td><td><span>约定</span>查看脱敏后的最终配置、参数来源、版本及基准对照；区分草稿、已发布和当前运行三个状态</td></tr>
+<tr><td><span>接口</span><code>POST /api/runs</code>、<code>GET /api/runs/{id}</code>、<code>POST /api/runs/{id}/stop</code></td><td><span>约定</span>启动只提交已发布路线版本列表和幂等请求号；后台从库取配置，拒绝停用或过期版本。返回 202 与运行号，停止须排空写入队列</td></tr>
+<tr><td><span>接口</span><code>GET /api/measurements</code>、<code>PUT /api/alarm-rules/{id}</code>、<code>POST /api/alarms/{id}/send</code></td><td><span>约定</span>按授权站点和路线查询、改规则、人工发送；通过 WebSocket 推状态与事件编号，断线按游标补查。图片另走授权 HTTPS</td></tr>
+</tbody></table>
+</article>
+<article id="p6"><h2><a href="#top">返回目录 ↑</a>6. 从点击开始到客户收到图片</h2>
+<h3>6.1 运行与特征恢复</h3>
+<p><strong>已发布 → 预检 → 连接 → 识别来源 → 初建或复用基准 → 有效测量 → 结果入库。</strong> 初建用分析流首个稳定有效帧，逐个补齐预期目标，核对靶标与跨的实际对应关系。可唯一确认时自动发布初版；存在歧义时停在“待复核”，不以检测顺序猜测高低侧。无目标不建空库，查库失败不当成新源。</p>
+<p><strong>恢复时一次载入，不逐帧查库。</strong> 后端比对固定背景、几何版本及模板完整性，再恢复立柱锚框和基准角、靶标 PID、位移零点、比例与热零点。相机偏移或目标不确定时，暂停受影响测量和判警；不填零、不覆盖旧基准。实际换源或断线后清除临时跟踪和频谱缓存，禁止跨会话拼窗。单纯切换网页画面不触发上述操作。</p>
+<h3>6.2 实时视频与可选通信</h3>
+<p><strong>分析优先，预览独立。</strong> 媒体网关按相机复用主流，后端通过内网读取分析流，浏览器多画面看子流，单路可切高清主流。仅预览需要时转码；上游连接复用不代表出口带宽和解码零成本。超载先限高清预览、再暂停离线任务。文件任务直接读受控文件，不跟随页面拖动。</p>
+<p><strong>接入分层。</strong> 单站用 HTTPS、WebSocket、现有 Python 队列和数据库作业。多站才增加 MQTT，传命令编号、版本、状态与事件索引，不传视频、原图或相机密码。合同要求国标注册与点播时再接 SIP 信令与 RTP 媒体网关。详细协议见建设方案第 3 节。</p>
+<h3>6.3 结果先入库，图片再次核对后外发</h3>
+<p><strong>先留候选图，再做判定。</strong> 立柱使用触发采样帧；支架保留同窗少量代表帧，关联时间与坐标。批量写入所有结果，规则作业只读已提交数据，分别判断倾角变化、振幅和挠度。持续、恢复、迟到和无效窗口按规则版本处理，缺测不作恢复。未判定的候选图不能提前清理。主频、索力与伸长量暂不作新报警依据。</p>
+<p><strong>隔离工程计算与报警。</strong> 将 <code>prepare_static()</code> 及大屏重算使用的振幅筛选值拆成独立工程参数。迁移时固定原有效值；更改报警阈值不允许改变测量、频谱或索力。验证帧时间轴、频谱门控校准文件与实际相机和采样率，未通过时标记相应结果不可用。</p>
+<p><strong>图文人工外发。</strong> 报警卡显示站点、路线、目标、类别、发生时间、测量值、单位、阈值、描述和标注图。支架注明统计窗口和代表帧时间。点击「发送给客户」后核对联系人和实际内容，再由后端检查权限、图片和重复请求。微信渠道按客户账号能力试发；若要求聊天中直接见图，只有链接不算验收。备选短信加受控详情或邮件。渠道受理不能显示为已读，超时未知先核查，离线文件禁止对客外发。</p>
+</article>
+<article id="p7"><h2><a href="#top">返回目录 ↑</a>7. 回归、试运行与回退</h2>
+<p><strong>现有测试起点：</strong> 使用项目虚拟环境运行 <code>python -m unittest test_dashboard_auth test_dashboard_environment test_sag_tension</code>，本次 16 项通过。覆盖现有认证、环境温度与部分索力逻辑，不代表新平台端到端验收。以下用例须随对应阶段开发。</p>
+<table><thead><tr><th scope="col">用例</th><th scope="col">操作</th><th scope="col">必须可观察的结果</th></tr></thead><tbody>
+<tr><td><span>用例</span>T01 · 配置迁移</td><td><span>操作</span>导入现有清单两次，切换停用项</td><td><span>必须可观察的结果</span>4 路登记、3 路启用；<code>marker_cam_02</code> 默认停用，显式启用后再参与四路联测。无重复记录、不泄露凭据</td></tr>
+<tr><td><span>用例</span>T02 · 坐标一致</td><td><span>操作</span>两路立柱分别开关去畸变；提交三维重复校正、错分辨率及无效 K</td><td><span>必须可观察的结果</span>预览和运行有效值一致；错误被拒绝；模拟处理失败不把原帧冒充校正帧。支架选项明确锁定</td></tr>
+<tr><td><span>用例</span>T03 · 路线隔离</td><td><span>操作</span>两路支架同名 M2 但设不同直径、跨度、温度和窗口；改变一条再重启</td><td><span>必须可观察的结果</span>分别查运行快照、逐帧、窗口和历史计算，另一条结果不变；按第 3 节核查温度来源</td></tr>
+<tr><td><span>用例</span>T04 · 复用与失效</td><td><span>操作</span>A → B → A；同名异文件、文件改名、移机、模板损坏、数据库不可用</td><td><span>必须可观察的结果</span>能识别同源、保留原零点；错源和损坏不自动重建。原值 400 px、现值 406 px、比例 0.5 mm/px 时仍为 +3 mm</td></tr>
+<tr><td><span>用例</span>T05 · 生命周期</td><td><span>操作</span>重复开始、关浏览器、重启服务、主动停止、断流重连</td><td><span>必须可观察的结果</span>单一路线无重复实例；主动停止不复活，采集会话不拼窗；输出目录隔离，旧运行数据可查</td></tr>
+<tr><td><span>用例</span>T06 · 核数与图片</td><td><span>操作</span>回放同一批样本，对比 JSONL 与库记录；模拟连续越限、缺测、重复消费、改报警线</td><td><span>必须可观察的结果</span>正常和异常均可查，缺口有原因；事件不重复，索力不随报警线变化。实时和文件均无新增报警 MP4，图文同窗</td></tr>
+<tr><td><span>用例</span>T07 · 负载与故障</td><td><span>操作</span>多人高清、断库、磁盘告急、断电恢复、数据库与证据联合还原</td><td><span>必须可观察的结果</span>记录源连接、帧序、窗口有效率、积压及延迟。未判证据可恢复，补写不重复，容量不足明确告警，恢复后版本与图片可追溯</td></tr>
+<tr><td><span>用例</span>T08 · 外发安全</td><td><span>操作</span>未确认、跨站访问、缺图、重复点击、渠道超时和一次授权手机试发</td><td><span>必须可观察的结果</span>非授权与回放请求全部拒绝；同一请求仅一份通知。手机图文与复核快照相同，发送结果可查询</td></tr>
+</tbody></table>
+<p><strong>回退方案：</strong> 先备份配置、旧基准目录、数据库与图片，单站小范围试运行。旧文件与新库并行核数期间关闭真实外发。切换后若出现错绑零点、静默丢数、重复通知或跨站访问，先停外发并隔离异常路线，保存积压与证据，回退到已验证的程序和匹配版本。旧程序仅作隔离对照，不自动恢复截取报警视频。不得清空新库、删除旧基准或用新零点覆盖历史。</p>
+<p><strong>开工前需现场确认：</strong> 每路设备与任务清单、标定文件及对应分辨率；每跨施工/张拉记录和温度口径、靶标直径与测点图；站点路数和同时观看人数、最低分析帧率和可接受延迟；数据保留期、数据库运维条件、客户微信类型及手机收图形式。资料未齐时先用本地 MP4 做受限联调，不把示例数值当正式工程参数。</p>
+</article>
+<article id="p8"><h2><a href="#top">返回目录 ↑</a>8. 对照原建设方案：逐章交付与验收</h2>
+<p><strong>建设方案定义要做什么，本路线定义先后顺序和完成标准。</strong> 原方案第 8.1 节的五个交付阶段保留。下表把前七章的需求及第八章的部署、试运行要求落实到 P0–P7，各行可跳转到原文。T01–T08 见本路线第 7 节。</p>
+<table><thead><tr><th scope="col">建设方案</th><th scope="col">对应开发工作</th><th scope="col">交付证据</th></tr></thead><tbody>
+<tr><td><span>建设方案</span><a href="monitoring_platform_plan.html#s1">第 1 章 · 前端操作</a></td><td><span>对应开发工作</span>P1–P3：路线先配后用，调度只接收已发布版本。P4–P6：补历史明细、导出、报警中心与联系人</td><td><span>交付证据</span>T01、T02、T03、T05；一条路线的表单、快照、分析记录三方对照，关闭网页仍运行</td></tr>
+<tr><td><span>建设方案</span><a href="monitoring_platform_plan.html#s2">第 2 章 · 主子码流</a></td><td><span>对应开发工作</span>P0、P5：将 <code>dashboard.py</code> 独立连接的预览迁至 MediaMTX；主流给分析，WebRTC 优先、HLS 备用。无子流时共享低清转码或限并发</td><td><span>交付证据</span>T07；对比网关前后的主流连接数、帧率、时钟和窗口。浏览器拖动离线文件不影响分析进度</td></tr>
+<tr><td><span>建设方案</span><a href="monitoring_platform_plan.html#s3">第 3 章 · 通信部署</a></td><td><span>对应开发工作</span>P1–P3、P5–P6：HTTPS、WebSocket、站内队列与授权预览。启用多站后按原方案补 MQTT 命令去重、有效期、回执和权限</td><td><span>交付证据</span>T05、T07、T08；实测断线重连和状态补查。若交付 MQTT，另测重复/过期命令、中心离线和站内延续</td></tr>
+<tr><td><span>建设方案</span><a href="monitoring_platform_plan.html#s4">第 4 章 · 结果与基准</a></td><td><span>对应开发工作</span>P1、P3、P4：版本表、哈希字典、原图和模板、逐帧/窗口/跨与环境数据。切回先验证视角和 PID，库异常不当新源</td><td><span>交付证据</span>T03、T04、T06、T07；按报警反查运行、画面、实际配置、基准与原始测量记录</td></tr>
+<tr><td><span>建设方案</span><a href="monitoring_platform_plan.html#s5">第 5 章 · 图片报警</a></td><td><span>对应开发工作</span>P4：先入库后判警，按目标、路线、站点顺序取最具体规则。振幅与挠度同窗可共用一图，但状态独立。缺图保留事件、禁发</td><td><span>交付证据</span>T06、T08；报警图来自分析时间窗而非预览截图；测试连续越限与恢复；无新增切片或报警录像</td></tr>
+<tr><td><span>建设方案</span><a href="monitoring_platform_plan.html#s6">第 6 章 · 客户手机</a></td><td><span>对应开发工作</span>P0 试发，P6 接入。钉钉群机器人验证加签和群送达，当前仅出站提交经确认的摘要，受控详情后续评估</td><td><span>交付证据</span>T08；手机端项目权限、限时访问、撤销、重复发送与回执核对。分别验收“消息内见图”和“点击详情看图”</td></tr>
+<tr><td><span>建设方案</span><a href="monitoring_platform_plan.html#s7">第 7 章 · 代码改造</a></td><td><span>对应开发工作</span>P0–P6：按本路线第 4 节改造原有模块，复用两条算法链。先比对再换读路径，不运行两套正式报警任务</td><td><span>交付证据</span>T01–T06；同一输入的旧文件与新库对照报告、参数来源清单、兼容和回退说明</td></tr>
+<tr><td><span>建设方案</span><a href="monitoring_platform_plan.html#s8">第 8 章 · 上线验收</a></td><td><span>对应开发工作</span>P0、P7：单站部署、容量校核、断网断库、备份恢复与真实授权试发。原方案 8.2–8.6 均纳入现场检查</td><td><span>交付证据</span>T01–T08；签收运行报告、储存预算、证据样例、手机验收及恢复记录</td></tr>
+</tbody></table>
+<h3>8.1 现场资源与故障验收</h3>
+<p><strong>沿用原方案 8.3–8.5 的假设，不当作实测。</strong> 首站先按一台分析主机部署网关、算法、API、任务管理、作业与数据库；规则和通知使用不同队列。以 2 路支架、每路 4 个目标、25 帧/秒估算为 200 行/秒。若每行含索引 200 字节，30 天约 104 GB，另计图片、日志、备份与余量。P7 需交付 24 小时实测增量、断库时候选图峰值和多人高清带宽，决定是否分离转码、算法或数据库。</p>
+<p><strong>恢复不能漏掉待判任务。</strong> 短时断库把测量、待判信息和图片引用一起写入本地持久队列，保留候选图；恢复后按原时间补写、去重和判警，不自动外发。磁盘告急先停离线任务，不覆盖未判数据。页面显示积压条数、最早待处理时间、缺测区间和恢复进度。</p>
+<h3>8.2 一条验收样例穿过全部模块</h3>
+<p><strong>复用建设方案 8.6 的测试序列。</strong> 在隔离测试站点完成支架路线、温度资料和 M2 映射，发布 30 秒窗口、20 mm 试验报警线、一窗触发。输入 18.0、20.0、28.6 mm，库中保留三窗；第二窗建警，第三窗只更新峰值。触发图保留 20.0 mm 和原时间，不被 28.6 mm 覆盖。恢复设连续两窗低于 18 mm：输入 17、缺测、17 不恢复，再输入 17 才恢复。以上数值不是安全限值。</p>
+<p><strong>同一条证据查到底。</strong> 由事件编号查触发窗、规则版本、代表帧、基准和路线版本，再核对施工记录、计算温度与模型版本。离线回放到此为止；另用授权实时测试事件经值班员确认后核对手机图片和描述。重复点击只建一份通知，历史发送快照不因峰值或恢复而改变。</p>
+</article><footer>柔性光伏支架视觉监测系统 · 开发路线 V1.3</footer></main></body></html>

@@ -64,6 +64,9 @@ def save_anchor_frame(frame, anchor_boxes: dict, frame_path) -> None:
     """
     import cv2
 
+    raw_path = Path(frame_path).with_name('init_original.png')
+    if not raw_path.exists() and not cv2.imwrite(str(raw_path), frame):
+        raise OSError('无法写入未标注基准帧')
     vis = frame.copy()
     palette = [(255, 255, 0), (255, 0, 255), (0, 255, 255),
                (255, 128, 0), (128, 255, 0), (0, 128, 255)]

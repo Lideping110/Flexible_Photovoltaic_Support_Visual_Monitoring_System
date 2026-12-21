@@ -1,5 +1,10 @@
 # 柔性光伏支架可视化监测系统
 
+生产模式可按 [Windows NSSM 常驻部署](docs/architecture/monitoring_nssm_setup.md) 将看板、算法节点和媒体网关拆成手动启动的服务。看板按路线发 MQTT 启停指令，算法节点无任务时在线待命。
+
+Windows 单机 PostgreSQL 部署与切换见 [切换手册](docs/architecture/monitoring_postgres_cutover.md)。切换后运行以下 Python 命令时，将 `uv run python` 改为 `uv run --extra postgres python`。
+
+
 统一入口多进程监测系统：**立柱倾角监测**（分割模型）+ **靶标亚像素跟踪与主频提取**（检测模型），一条命令拉起全部摄像头，输出结构化 JSONL 供可视化消费。
 
 ## 启动
@@ -15,6 +20,10 @@ uv run python main.py --refresh-init   # 推理 + Web 大屏（默认 8023）
 | `--refresh-init` | 关 | 忽略已保存的初始基准，强制重建 init_state.json |
 | `--no-dashboard` | 关 | 仅运行采集/推理，不启动 Web 大屏 |
 | `--dashboard-port` | `8023` | 统一入口启动的大屏端口 |
+
+## 受管分析与 PostgreSQL
+
+业务部署使用 `dashboard.py --config config.yaml` 启动看板，由「摄像头路线」发布配置并启动受管任务。Windows 原生 PostgreSQL 切换完成后使用 `start-dashboard-postgres.cmd`，部署账户通过 DPAPI 连接，勿再设置 `PV_POSTGRES_DSN`。受管任务支持独立队列断线补传，不回退旧 SQLite 业务库。告警中心支持确认、处置、[钉钉群告警通知](docs/architecture/dingtalk_setup.md)（在看板「告警记录 → 通知设置」配置），默认不外发。旧 `main.py` 直接启动方式仍是兼容模式。切换、迁移及 MQTT/媒体网关边界见 [部署说明](docs/architecture/monitoring_postgres_cutover.md)。
 
 ## 目录结构
 
@@ -79,12 +88,20 @@ output/
 > **先清后跑**：每个相机的 `{measurements,displacement,spectrum}.jsonl` 会在本次运行的**首次写入时截断**（Recorder 以 `"w"` 开文件，同一次运行内后续写入仍是追加）。原因是 `ts` 为「相对源视频/流的秒」，每次运行都从 0 重新计时——若沿用追加，同一相机的文件里会叠出多段各自从 0 开始的时序，采样间隔中位数被拉小后 FFT 频率轴随之错乱（实测把 0.06Hz 主频算成 25.9Hz、索力算成千万级）。`latest.json` 仍覆盖写，`init/` 仍按 `--refresh-init` 语义持久化。
 > 换摄像头/换源后必须重跑 main，否则旧数据的时间基准与新媒体文件对不上（例如把 RTSP 的 48s 数据配到 11.9s 的视频上）。
 
-> **实时画面与 main 解耦**：main 进程只做推理，把位移/频谱/测量结果写入 jsonl（**不发布任何图片**）；Web 大屏的实时画面由 **dashboard 后端自行 cv2 直连 RTSP 子码流**（默认通道 102，由相机 URL 的 `Channels/101` 派生为 `Channels/102`）拉流、以 MJPEG 推给浏览器，纯原始画面、无叠加。main 走主码流 101，两进程是相机的两个独立消费者，互不通信、互不抢带宽。两路视频源的差异见下表：
+### 本机媒体网关（Vue 看板）
 
-| 相机源 | 大屏实时画面 | 说明 |
-|---|---|---|
-| RTSP（实时流） | `GET /video/<cam>` MJPEG（dashboard 直连子码流 102） | `<img>` 直接播放，main 不参与 |
-| 本地文件 | `<video>` 播 `output/<branch>/<cam>/<cam>_annotated.mp4` | 由 supervisor 对 file 源自动生成 |
+先安装 FFmpeg（包含 libx264）和 MediaMTX（本机验证版本 v1.22.1），加入 PATH，或用 `PV_MEDIAMTX` 指定 MediaMTX 可执行文件。首次部署或更新前端时运行 `npm --prefix frontend ci` 和 `npm --prefix frontend run build`。
+
+```powershell
+uv run python dashboard.py --config config.yaml --port 8023
+```
+
+1. 使用服务器本机浏览器访问 `http://127.0.0.1:8023`，登录后打开「参数设置 → 摄像头管理 → 添加摄像头」。输入稳定设备号、局域网 IPv4 的 RTSP 主码流地址和可选的同机子码流地址。设备号只允许小写字母开头的字母数字组合，最长 32 位，`zzsub` 为保留前缀。
+2. 点击「保存并应用」。看板使用当前 Windows 用户的 DPAPI 加密保存 `local_state/gateway/cameras.dpapi`，不回显地址。重启看板自动恢复，使用其他账户或迁移机器时需重新登记或恢复原账户环境。解密失败时禁止覆盖。仅该加密清单受此保护，不包括历史配置、进程环境和旧脚本。
+3. 「总览 → 网关预览」最多同时选择 4 路；单画面看主码流，多画面优先按需拉子码流，未配置则复用主流。放大切回主流。播放顺序为 WebRTC 原流 → WebRTC H.264 → HLS H.264。主流就绪仅表示本机 RTSP DESCRIBE 成功，不证明画面持续更新，请同时检查实际播放。
+4. 在「参数设置 → 来源与任务」选择 RTSP 摄像头及已登记的设备，核对设备号、标定，测试首帧后再发布。分析端读取 `rtsp://127.0.0.1:18554/cam64` 等主流地址。既有路线不会自动改写。原配置直连仍可能另开摄像头连接。更换物理设备或视角请使用新编号并重新标定。
+
+**运行限制：** 设备变更会重启网关，全部预览短暂中断；受管任务未结束时禁止变更，有已发布路线引用的设备不可直接删除。关闭看板也会停止其托管网关，请先停止使用它的分析任务。只关闭浏览器不影响网关。`--no-stream` 不启动托管网关。独立启动方式 `uv run python media_gateway.py --camera cam64` 仅供单独调试，不能与托管网关共用端口。本机回环访问，不要通过反向代理公开设备管理入口。
 
 > 注：RTSP 相机目前**没有落盘的「处理好的录像」**（supervisor 仅对 file 源生成 `_annotated.mp4`，RTSP 源跳过）。非实时/录像回放形态待后续接入「持续录制 + 离线标注」能力后再补齐。
 
@@ -105,7 +122,7 @@ uv run python dashboard.py --config config.yaml --port 8023
 | `GET /` | 大屏页面 |
 | `GET /api/state` | 左（立柱 初始基准 + 当前快照 + 时间线）/ 右（测振 最新 30s 窗口） |
 | `GET /api/marker_window?cam=<id>&t=<sec>` | 测振**播放联动**：返回「以 t 结尾的最近 30s」窗口的时移曲线 + **同一窗口**的振动分析 + 频谱出图门限（`fft_ready` / `fft_cover_s` / `fft_need_s` / `fft_reason`）；`t` 省略 = 最新 |
-| `GET /video/<cam>` | RTSP 相机 MJPEG 实时帧流（dashboard 直连子码流，纯原始画面） |
+| `GET /video/<cam>` | RTSP 相机 MJPEG 实时帧流（旧版直连源，纯原始画面） |
 | `GET /media/...` | 原始视频、标注视频、初始帧图（支持 Range，`<video>` 可直接播） |
 
 ### 视频文件源的播放联动

@@ -1,16 +1,34 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import NotificationSettings from './NotificationSettings.vue';
+import AlarmActions from './AlarmActions.vue';
 import Trend from './Trend.vue';
+import LiveStream from './LiveStream.vue';
+import CameraManager from './CameraManager.vue';
+import RouteEditor from './RouteEditor.vue';
 import ForceTemperature from './ForceTemperature.vue';
 const props = defineProps({ pages: Array });
+const editor = ref(null), previews = ref([]), fullSize = ref('');
+const visiblePreviews = computed(() => previews.value.filter(id => state.value?.gateways?.includes(id)));
+function togglePreview(id) {
+  previews.value = visiblePreviews.value.includes(id) ? visiblePreviews.value.filter(x => x !== id) : [...visiblePreviews.value, id];
+  if (fullSize.value === id) fullSize.value = '';
+}
+function useSub(id) {
+  return visiblePreviews.value.length > 1 && fullSize.value !== id && !!state.value?.substreams?.includes(id);
+}
+function onlineLabel(id) {
+  const entry = state.value?.inventory?.devices.find(d => d.id === id);
+  return entry ? (entry.online == null ? '检测中' : entry.online ? '主流就绪' : '主流离线') : '独立网关';
+}
 const route = useRoute(), router = useRouter();
 const isInitial = computed(() => ['/pole', '/support'].includes(route.path) && route.query.view === 'init');
 const navOpen = ref({ '/pole': true, '/support': true });
 const initialRows = computed(() => [...(cam.value?.saved_init?.targets ?? [])].sort((a, b) => String(a.pid).localeCompare(String(b.pid), 'en', { numeric: true })));
 const initialImage = computed(() => {
   const url = cam.value?.init_frame_url;
-  return typeof url === 'string' && url.startsWith('/media/output/') ? url : null;
+  return typeof url === 'string' && (url.startsWith('/media/output/') || url.startsWith('/api/route-image/')) ? url : null;
 });
 const title = '柔性光伏支架智慧监测系统';
 const username = ref('admin'), password = ref(''), show = ref(false), busy = ref(false), loginError = ref('');
@@ -23,7 +41,7 @@ async function loadAuthStatus() {
 }
 const state = shallowRef(null), records = shallowRef(null), settings = shallowRef(null);
 const err = ref(''), fileErr = ref(''), mediaErr = ref(false), fileTime = ref(null), picked = ref(''), historical = shallowRef(null);
-const alarmFilter = ref('all'), expanded = ref(null);
+const alarmFilter = ref('all'), handlingFilter = ref('all'), expanded = ref(null);
 const weather = ref(null), environmentError = ref(''), regionOpen = ref(false);
 const regions = ref([]), regionTrail = ref([]), environmentBusy = ref(false), elongation = shallowRef(null);
 const savedSimulationTemperature = Number(localStorage.getItem('support_simulation_temperature_c') ?? 2);
@@ -135,6 +153,7 @@ async function refresh(epoch, path, signal) {
 function resetFile() { elongationSequence++; elongation.value = null; elongationError.value = ''; fileSequence++; fileController?.abort(); fileTime.value = null; historical.value = null; lastFileQuery = -Infinity; fileErr.value = ''; mediaErr.value = false; rawFailed.value = false; }
 function changePage(path) {
   clearTimeout(timer); pageController?.abort(); pageController = new AbortController();
+  previews.value = []; fullSize.value = '';
   const epoch = ++routeEpoch; picked.value = ''; expanded.value = null; err.value = ''; loginError.value = ''; resetFile();
   if (path === '/login') { state.value = records.value = settings.value = null; password.value = confirmPassword.value = ''; show.value = false; loadAuthStatus(); return; }
   refresh(epoch, path, pageController.signal);
@@ -159,7 +178,7 @@ const forceSource = computed(() => cam.value?.source?.type === 'stream' ? 'strea
   (cam.value?.source?.type?.startsWith('file') || cam.value?.raw_source?.type === 'file') ? 'file' : null);
 const mediaKind = computed(() => media.value?.type === 'stream' ? '实时原始画面' : media.value?.type === 'file' ? (cam.value?.raw_source && !rawFailed.value ? '原始录像' : '标注视频（含检测框）') : '无画面来源');
 function mediaError() { if (cam.value?.raw_source && !rawFailed.value) rawFailed.value = true; else mediaErr.value = true; }
-watch(camId, resetFile);
+watch([camId, () => cam.value?.run_id], resetFile);
 async function videoTime(e, force = false) {
   const v = e.target, t = v.currentTime;
   fileTime.value = t;
@@ -171,8 +190,9 @@ async function videoTime(e, force = false) {
   fileController = new AbortController();
   try {
     const q = new URLSearchParams({ cam: id, t: t.toFixed(3), flush: v.ended ? '1' : '0' });
+    if (cam.value?.run_id) q.set('run_id', cam.value.run_id);
     const w = await api(`/api/marker_window?${q}`, { signal: fileController.signal });
-    if (seq === fileSequence && w.cam_id === camId.value && route.path === '/support') { historical.value = w; fileErr.value = ''; }
+    if (seq === fileSequence && w.cam_id === camId.value && w.run_id === cam.value?.run_id && route.path === '/support') { historical.value = w; fileErr.value = ''; }
   } catch (e) { if (seq === fileSequence && e.name !== 'AbortError') fileErr.value = `播放窗口读取失败：${e.message}`; }
 }
 const poleSnap = computed(() => {
@@ -206,8 +226,13 @@ const spans = computed(() => entries(markerWindow.value?.analysis).filter(([id])
 const chartLines = (map, x, y) => entries(map).map(([name, d]) => ({ name, points: (d[x] ?? []).flatMap((t, i) => Number.isFinite(t) ? [[t, d[y]?.[i] ?? null]] : []) }));
 const shifts = computed(() => chartLines(markerWindow.value?.series, 't', 'dy'));
 const spectra = computed(() => chartLines(markerWindow.value?.spectra, 'freq', 'power'));
-const alarmRows = computed(() => (records.value?.records ?? []).filter(r => alarmFilter.value === 'all' || r.type === alarmFilter.value).slice().reverse());
-const uid = (r, i) => `${r.id}-${i}`;
+const handling = r => !r.actions ? '仅查看' : r.actions.resolve ? '已处置' : r.actions.ack ? '已确认' : '待确认';
+const recentAlarms = computed(() => (records.value?.records ?? []).slice().reverse());
+const openAlarmCount = computed(() => recentAlarms.value.filter(r => r.actions && !r.actions.resolve).length);
+const alarmRows = computed(() => recentAlarms.value.filter(r =>
+  (alarmFilter.value === 'all' || r.type === alarmFilter.value) &&
+  (handlingFilter.value === 'all' || handling(r) === handlingFilter.value)));
+const uid = (r, i) => r.actions ? `${r.data.run}-${r.id}` : `${r.id}-${i}`;
 const pathLink = (p, alarm = false) => typeof p === 'string' && p.startsWith('output/') ? (alarm && p.startsWith('output/alarms/') ? '/alarms/' + p.slice(14).split('/').map(encodeURIComponent).join('/') : '/media/' + p.split('/').map(encodeURIComponent).join('/')) : null;
 const staticLabels = { model:'垂度模型', bare_horizontal_force_kN:'裸索水平预拉力 (kN)', design_temperature_c:'安装设计温度 (°C)', thermal_expansion_alpha:'钢索膨胀系数 (1/°C)', E_MPa:'弹性模量 (MPa)', area_mm2:'截面积 (mm²)', bare_mass_kg_m:'裸索线密度 (kg/m)', added_mass_kg_m:'单索附加线密度 (kg/m)', deadband_mm:'静态更新死区 (mm)' };
 const timeLabel = computed(() => state.value?.server_time ? new Date(state.value.server_time * 1000).toLocaleString('zh-CN', { hour12:false }) : '');
@@ -246,8 +271,18 @@ const timeLabel = computed(() => state.value?.server_time ? new Date(state.value
           <article class="panel"><span class="muted">告警留存</span><strong>{{ records ? records.records.length : '—' }} <small>条</small></strong><RouterLink to="/alarms">查看记录</RouterLink></article>
           <article class="panel"><span class="muted">支架分析配置</span><strong>{{ val(state?.marker?.window_s) }} <small>s 固定窗</small></strong><RouterLink to="/settings">查看参数</RouterLink></article>
         </div>
-        <section class="panel"><h2>监测通道</h2><div class="table-wrap"><table><thead><tr><th>分支</th><th>相机</th><th>视频来源</th><th>最近帧号</th></tr></thead><tbody><template v-for="[branch,name] in [['pole','立柱'],['marker','支架']]" :key="branch"><tr v-for="[id,d] of entries(state?.[branch]?.cams)" :key="id"><td>{{ name }}</td><td>{{ id }}</td><td>{{ d.source?.type === 'stream' ? '实时子码流' : '本地文件' }}</td><td>{{ val(d.frame_id) }}</td></tr></template><tr v-if="!state?.pole && !state?.marker"><td colspan="4" class="empty">{{ state ? '暂无配置的监测通道' : '等待后端数据' }}</td></tr></tbody></table></div></section>
-        <section class="panel"><h2>近期告警</h2><ul v-if="alarmRows.length" class="events"><li v-for="(r,i) of alarmRows.slice(0,5)" :key="uid(r,i)"><span class="chip warn">{{ labelType[r.type] }}</span><b>{{ r.pid }}</b><span>{{ r.detail || '无附加描述' }}</span></li></ul><p v-else class="empty">{{ records ? '暂无告警留存' : '等待告警数据' }}</p></section>
+        <section v-if="state?.gateways?.length" class="panel">
+          <h2>网关预览 <small class="muted">{{ visiblePreviews.length }} / 4 · 多画面优先使用子码流</small></h2>
+          <button v-for="id in state.gateways" :key="id" class="plain" :disabled="visiblePreviews.length >= 4 && !visiblePreviews.includes(id)" @click="togglePreview(id)">{{ visiblePreviews.includes(id) ? '关闭' : '预览' }} · {{ id }} · {{onlineLabel(id)}}</button>
+          <div class="camera-grid">
+            <div v-for="id in visiblePreviews" :key="id" :class="{ enlarged: fullSize===id }">
+              <div class="camera-title"><b>{{id}}</b><button v-if="visiblePreviews.length>1" class="plain" @click="fullSize=fullSize===id?'':id">{{fullSize===id?'还原':'放大看主流'}}</button></div>
+              <LiveStream :key="id + ':' + useSub(id)" :camera="id" :sub="useSub(id)"/>
+            </div>
+          </div>
+        </section>
+        <section class="panel"><h2>监测通道</h2><div class="table-wrap"><table><thead><tr><th>分支</th><th>相机</th><th>视频来源</th><th>最近帧号</th></tr></thead><tbody><template v-for="[branch,name] in [['pole','立柱'],['marker','支架']]" :key="branch"><tr v-for="[id,d] of entries(state?.[branch]?.cams)" :key="id"><td>{{ name }}</td><td>{{ id }}</td><td>{{ d.source?.type === 'stream' ? (d.source.gateway ? '网关主码流' : '实时视频') : '本地文件' }}</td><td>{{ val(d.frame_id) }}</td></tr></template><tr v-if="!state?.pole && !state?.marker"><td colspan="4" class="empty">{{ state ? '暂无配置的监测通道' : '等待后端数据' }}</td></tr></tbody></table></div></section>
+        <section class="panel"><h2>近期告警</h2><ul v-if="recentAlarms.length" class="events"><li v-for="(r,i) of recentAlarms.slice(0,5)" :key="uid(r,i)"><span class="chip warn">{{ labelType[r.type] }}</span><b>{{ r.pid }}</b><span>{{ r.detail || '无附加描述' }}</span></li></ul><p v-else class="empty">{{ records ? '暂无告警留存' : '等待告警数据' }}</p></section>
       </template>
       <template v-else-if="isInitial">
         <div class="analysis-head"><label v-if="camId">监测相机 <select v-model="picked"><option value="" disabled>默认相机</option><option v-for="id of Object.keys(cams)" :key="id" :value="id">{{ id }}</option></select></label><span class="chip">{{ cam?.saved_init?.initialized ? '已保存初始化基准' : '暂无初始化基准' }}</span></div>
@@ -263,7 +298,7 @@ const timeLabel = computed(() => state.value?.server_time ? new Date(state.value
         <div class="analysis-head"><label v-if="camId">监测相机 <select v-model="picked"><option value="" disabled>默认相机</option><option v-for="id of Object.keys(cams)" :key="id" :value="id">{{ id }}</option></select></label><div v-if="!isPole" class="environment-control"><button class="plain" type="button" :aria-expanded="regionOpen" @click="regionOpen ? regionOpen=false : openRegions()">{{ weather?.location?.fullname || '江苏省 / 徐州市（请选择区县）' }} ▾</button><span>{{ weather?.available ? `${fmt(weather.temperature_c,1)} °C` : '气温暂不可用' }}</span><small class="muted">{{ weather?.observed_at ? `腾讯位置服务 · ${weather.observed_at}` : weather?.error }}</small><div v-if="regionOpen" class="panel region-menu"><button class="plain" @click="openRegions()">全国</button><button v-for="(r,i) of regionTrail" :key="r.id" class="plain" @click="openRegions(r.id,regionTrail.slice(0,i+1))"> / {{ r.fullname }}</button><p v-if="environmentBusy">正在读取地区…</p><div class="region-options"><button v-for="r of regions" :key="r.id" class="plain" :disabled="environmentBusy" @click="pickRegion(r)">{{ r.fullname }}</button></div><p v-if="environmentError" class="error">{{ environmentError }}</p></div></div></div>
         <p v-if="!isPole && environmentError && !regionOpen" class="error">{{ environmentError }}</p>
         <div class="analysis-grid" :class="{ 'support-layout': !isPole }">
-          <section class="panel"><h2>{{ isPole ? '立柱' : '支架' }}画面 <small class="muted">{{ mediaKind }}</small></h2><div class="video-box"><video v-if="media?.type === 'file' && !mediaErr" :key="media.media" :src="media.media" controls playsinline preload="metadata" @timeupdate="videoTime($event)" @seeked="videoTime($event,true)" @pause="videoTime($event,true)" @ended="videoTime($event,true)" @error="mediaError"></video><img v-else-if="media?.type === 'stream' && !mediaErr" :key="media.media" :src="media.media" alt="相机原始画面" @error="mediaErr=true"><div v-else class="empty">{{ mediaErr ? '视频暂不可用' : '暂无原始画面' }} <button v-if="mediaErr" class="plain" @click="mediaErr=false">重试</button></div></div><p class="muted">{{ camId || '未配置相机' }}<template v-if="fileTime !== null"> · 播放 {{ fmt(fileTime,1) }} s</template><template v-else> · 帧号 {{ val(cam?.frame_id) }}</template></p><p v-if="fileErr" class="error" role="alert">{{ fileErr }}</p></section>
+          <section class="panel"><h2>{{ isPole ? '立柱' : '支架' }}画面 <small class="muted">{{ mediaKind }}</small></h2><div class="video-box"><video v-if="media?.type === 'file' && !mediaErr" :key="[cam?.run_id, media.media].join(':')" :src="media.media" controls playsinline preload="metadata" @timeupdate="videoTime($event)" @seeked="videoTime($event,true)" @pause="videoTime($event,true)" @ended="videoTime($event,true)" @error="mediaError"></video><LiveStream v-else-if="media?.gateway" :key="media.gateway" :camera="media.gateway"/><img v-else-if="media?.type === 'stream' && !mediaErr" :key="media.media" :src="media.media" alt="相机原始画面" @error="mediaErr=true"><div v-else class="empty">{{ mediaErr ? '视频暂不可用' : '暂无原始画面' }} <button v-if="mediaErr" class="plain" @click="mediaErr=false">重试</button></div></div><p class="muted">{{ camId || '未配置相机' }}<template v-if="fileTime !== null"> · 播放 {{ fmt(fileTime,1) }} s</template><template v-else> · 帧号 {{ val(cam?.frame_id) }}</template></p><p v-if="fileErr" class="error" role="alert">{{ fileErr }}</p></section>
           <div class="metrics">
             <template v-if="isPole"><section class="panel"><h2>当前倾角</h2><p class="muted">{{ poleSnap ? `视频对应帧 ${poleSnap.frame_id}` : '后端最近测量' }} · 单位 °</p><div class="table-wrap"><table><thead><tr><th>立柱</th><th>相对倾角变化</th><th>前后</th><th>总倾角</th><th>Δ前后</th><th>状态</th><th>告警</th></tr></thead><tbody><tr v-for="[id,p] of entries(poleRows)" :key="id"><th>{{ id }}</th><td>{{ fmt(p.delta_lr_deg,3) }}</td><td>{{ cam?.fb_supported ? fmt(p.fb_deg,3) : '不支持' }}</td><td>{{ fmt(p.total_deg,3) }}</td><td>{{ cam?.fb_supported ? fmt(p.delta_fb_deg,3) : '不支持' }}</td><td>{{ val(p.status) }}</td><td :class="p.alarm?'warn':''">{{ p.alarm ? '超限' : '未触发' }}</td></tr><tr v-if="!entries(poleRows).length"><td class="empty" colspan="7">暂无对应立柱测量</td></tr></tbody></table></div></section>
             <section class="panel"><h2>初始化基准</h2><div class="table-wrap"><table><thead><tr><th>立柱</th><th>左右 (°)</th><th>前后 (°)</th><th>总倾角 (°)</th></tr></thead><tbody><tr v-for="[id,p] of entries(cam?.init)" :key="id"><td>{{ id }}</td><td>{{ fmt(p.lr_init,3) }}</td><td>{{ cam?.fb_supported ? fmt(p.fb_init,3) : '不支持' }}</td><td>{{ fmt(p.total_init,3) }}</td></tr><tr v-if="!entries(cam?.init).length"><td class="empty" colspan="4">暂无基准</td></tr></tbody></table></div></section></template>
@@ -291,17 +326,24 @@ const timeLabel = computed(() => state.value?.server_time ? new Date(state.value
         </template>
       </template>
       <template v-else-if="route.path === '/settings'">
-        <section class="panel"><h2>支架索力计算参数</h2>
+        <CameraManager :api="api" :post="post" @changed="editor?.refreshGateways().catch(e=>err=e.message)" />
+        <RouteEditor ref="editor" :api="api" :post="post" />
+        <section class="panel"><h2>回放温度模拟 · 不修改路线配置</h2>
           <ForceTemperature v-if="forceSource" v-model:input="manualTemperatureInput" :applied="appliedTemperature" :live="forceSource === 'stream'" :error="elongationError" @apply="applyTemperature" />
           <p v-else class="muted">等待监测源配置。实时相机自动取区县气温，本地视频使用手动温度模拟。</p>
           <p v-if="temperatureSaved" class="muted">已保存。</p>
         </section>
-        <p class="notice">以下工程配置只读。设计温度是安装基准；区县气温仅代理索温，非钢索实测温度。</p>
-        <div v-if="settings" class="trend-grid"><section class="panel"><h2>相机和子码流</h2><dl><dt>显示通道</dt><dd>{{ settings.stream.channel }}</dd><dt>显示帧率 (fps)</dt><dd>{{ settings.stream.fps }}</dd></dl><div class="table-wrap"><table><thead><tr><th>相机</th><th>分支</th><th>来源</th></tr></thead><tbody><tr v-for="c of settings.cameras" :key="c.id"><td>{{ c.id }}</td><td>{{ c.branch==='marker'?'支架':c.branch==='pole'?'立柱':val(c.branch) }}</td><td>{{ c.type==='stream'?'实时流':'本地文件' }}</td></tr></tbody></table></div></section>
-        <section class="panel"><h2>索力输入参数</h2><dl><template v-for="[k,v] of entries(settings.static)" :key="k"><dt>{{ staticLabels[k] || k }}</dt><dd>{{ val(v) }}</dd></template></dl></section><section class="panel"><h2>频谱窗口</h2><dl><dt>固定窗长度 (s)</dt><dd>{{ val(settings.fft.window_s) }}</dd><dt>最短有效覆盖 (s)</dt><dd>{{ val(settings.fft.min_span_s) }}</dd><dt>最少样本</dt><dd>{{ val(settings.fft.min_samples) }}</dd><dt>信噪比门限</dt><dd>{{ val(settings.fft.snr) }}</dd></dl></section><section class="panel"><h2>跨与靶标映射</h2><div class="table-wrap"><table><thead><tr><th>跨</th><th>低侧</th><th>高侧</th><th>跨长 (m)</th></tr></thead><tbody><tr v-for="s in settings.spans" :key="s.id"><td>{{ s.id }}</td><td>{{ s.low }}</td><td>{{ s.high }}</td><td>{{ s.L_m }}</td></tr></tbody></table></div></section></div><p v-else class="empty">等待配置数据</p>
       </template>
       <template v-else-if="route.path === '/alarms'">
-        <section class="panel"><div class="panel-head"><h2>告警记录</h2><label>类别 <select v-model="alarmFilter" @change="expanded=null"><option value="all">全部</option><option v-for="[k,v] of entries(labelType)" :key="k" :value="k">{{ v }}</option></select></label></div><div class="table-wrap"><table><thead><tr><th>触发时标 (原始)</th><th>类别</th><th>目标</th><th>等级</th><th>描述</th><th>操作</th></tr></thead><tbody><template v-for="(r,i) of alarmRows" :key="uid(r,i)"><tr><td>{{ fmt(r.ts,2) }}</td><td><span class="chip warn">{{ labelType[r.type] || r.type }}</span></td><td>{{ r.pid }}</td><td>{{ r.level }}</td><td>{{ r.detail || '—' }}</td><td><button class="plain" type="button" :aria-expanded="expanded===uid(r,i)" @click="expanded=expanded===uid(r,i)?null:uid(r,i)">{{ expanded===uid(r,i)?'收起':'详情' }}</button></td></tr><tr v-if="expanded===uid(r,i)"><td colspan="6" class="alarm-detail"><p>相机：{{ val(r.data?.cam_id) }} · 来源：{{ val(r.source) }}</p><div class="alarm-media"><a v-if="pathLink(r.original,true)" :href="pathLink(r.original,true)" target="_blank" rel="noopener">原始快照</a><a v-if="pathLink(r.snapshot,true)" :href="pathLink(r.snapshot,true)" target="_blank" rel="noopener">标注快照</a><video v-if="pathLink(r.clip)" :src="pathLink(r.clip)" controls preload="metadata"></video><span v-if="!pathLink(r.clip) && !pathLink(r.original,true) && !pathLink(r.snapshot,true)" class="muted">无可浏览的留存媒体</span></div></td></tr></template><tr v-if="!alarmRows.length"><td colspan="6" class="empty">{{ records ? '没有符合条件的告警' : '等待告警数据' }}</td></tr></tbody></table></div></section>
+        <NotificationSettings :api="api" :post="post" />
+        <section class="panel"><div class="panel-head"><h2>告警记录 <small v-if="records">近期未处置 {{ openAlarmCount }} 条</small></h2>
+          <label>状态 <select v-model="handlingFilter" @change="expanded=null">
+            <option value="all">全部</option>
+            <option v-for="status in ['待确认','已确认','已处置','仅查看']" :key="status">{{ status }}</option>
+          </select></label>
+          <label>类别 <select v-model="alarmFilter" @change="expanded=null"><option value="all">全部</option><option v-for="[k,v] of entries(labelType)" :key="k" :value="k">{{ v }}</option></select></label></div><div class="table-wrap"><table><thead><tr><th>触发时标 (原始)</th><th>类别</th><th>目标</th><th>等级</th><th>描述</th><th>处置状态</th><th>操作</th></tr></thead><tbody><template v-for="(r,i) of alarmRows" :key="uid(r,i)"><tr><td>{{ fmt(r.ts,2) }}</td><td><span class="chip warn">{{ labelType[r.type] || r.type }}</span></td><td>{{ r.pid }}</td><td>{{ r.level }}</td><td>{{ r.detail || '—' }}</td><td>{{ handling(r) }}</td><td><button class="plain" type="button" :aria-expanded="expanded===uid(r,i)" @click="expanded=expanded===uid(r,i)?null:uid(r,i)">{{ expanded===uid(r,i)?'收起':'详情' }}</button></td></tr><tr v-if="expanded===uid(r,i)"><td colspan="7" class="alarm-detail"><p>相机：{{ val(r.data?.cam_id) }} · 来源：{{ val(r.source) }}</p>
+          <AlarmActions v-if="r.actions && r.data?.run" :record="r" :post="post" />
+          <div class="alarm-media"><a v-if="r.picture" :href="r.picture" target="_blank" rel="noopener"><img :src="r.picture" alt="报警标注图" style="max-width:100%;width:640px"></a><a v-if="pathLink(r.original,true)" :href="pathLink(r.original,true)" target="_blank" rel="noopener">原始快照</a><a v-if="pathLink(r.snapshot,true)" :href="pathLink(r.snapshot,true)" target="_blank" rel="noopener">标注快照</a><video v-if="pathLink(r.clip)" :src="pathLink(r.clip)" controls preload="metadata"></video><span v-if="!r.picture && !pathLink(r.clip) && !pathLink(r.original,true) && !pathLink(r.snapshot,true)" class="muted"> {{ r.evidence_reason === "candidate_unreadable" ? "候选图片无法读取" : r.evidence_reason === "candidate_missing" ? "没有对应帧的候选图片" : "无可浏览的留存媒体" }}</span></div></td></tr></template><tr v-if="!alarmRows.length"><td colspan="7" class="empty">{{ records ? '没有符合条件的告警' : '等待告警数据' }}</td></tr></tbody></table></div></section>
       </template>
     </main>
   </div>

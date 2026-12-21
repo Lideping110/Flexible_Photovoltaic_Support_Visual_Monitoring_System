@@ -16,6 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
+from utils.live_baseline import allow_measurements
 from utils.anchor import AnchorRegistry
 from utils.common import (SENTINEL, get_any, is_realtime_source, log, now_ts,
                           put_blocking, select_model_weights, to_float,
@@ -77,10 +78,10 @@ class PoleCameraSession:
         self.refresh_init = refresh_init
         self.persist_flag = bool(runtime["init"]["persist"])
 
-        init_dir, self.state_path, self.frame_path = init_paths(
+        self.init_dir, self.state_path, self.frame_path = init_paths(
             runtime["output_dir"], "pole", self.cam_id)
         calib_path = write_calibration_yaml(
-            init_dir.parent / "calibration.yaml", cam.get("calibration", {}))
+            self.init_dir.parent / "calibration.yaml", cam.get("calibration", {}))
         self.monitor = _build_pole_monitor(
             calib_path, geom, bc, fc, self.relative_mode)
         self.tracker = make_byte_tracker(
@@ -224,6 +225,7 @@ def run_pole_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
 
     pole_cfg = cfg.get("pole", {})
     runtime = cfg["runtime"]
+    live_guard = runtime["capture"].get("live_baseline") if runtime.get("managed_run") else None
     anchor_cfg = runtime["init"]["anchor"]
     alarm_cfg = pole_cfg.get("alarm", {})
     batch_timeout = float(runtime["batch"]["pole"]["timeout_ms"]) / 1000.0
@@ -248,6 +250,7 @@ def run_pole_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
         for cam in cameras
     }
 
+    capture_epochs = {}
     online = {c["id"] for c in cameras}
     queues = [(c["id"], frame_queues[c["id"]]) for c in cameras]
     # 已成功出过至少一帧的相机。攒批只等"已建立连接的相机"齐批；
@@ -325,10 +328,16 @@ def run_pole_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
             for cid, frame, result in zip(cam_ids, frames, results):
                 session = sessions[cid]
                 msg = pending[cid]
+                if live_guard and msg['capture_epoch'] != capture_epochs.setdefault(cid, 0):
+                    capture_epochs[cid] = msg['capture_epoch']
+                    session = sessions[cid] = PoleCameraSession(
+                        session.cam, model_cfg, pole_cfg, anchor_cfg, runtime, False, result_q, tag)
                 dets = tracker_update(session.tracker, result, frame,
                                       with_mask=True)
 
                 session.handle_init(dets, msg["ts"])
+                if not allow_measurements(session, live_guard, session.anchors.anchors, dets, 'owner', loaded=session.anchors.loaded_from_disk):
+                    continue
                 mapping = session.anchors.assign(dets, msg["ts"])
                 frame_pids = []
 
@@ -367,15 +376,18 @@ def run_pole_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                         "box": [float(v) for v in det["box"]],
                         "top": to_float_list(m.get("top")),
                         "bottom": to_float_list(m.get("bottom")),
-                        "alarm": alarm,
+                        "alarm": alarm if not runtime.get('managed_run') else False,
                     }
+                    if runtime.get('managed_run'):
+                        from utils.result_store import candidate
+                        candidate(runtime['output_dir'], f"p{record['frame_id']}_{pid}.jpg", frame)
                     put_blocking(result_q, {
                         "branch": "pole", "kind": "measurement",
                         "cam_id": cid, "ts": float(msg["ts"]), "data": record,
                     })
                     # 立柱报警留存：原始帧 + 重新编码帧（画框+拟合直线）成对落盘，
                     # 供大屏报警记录页回溯。受 session 级 cooldown 节流，不会刷屏。
-                    if alarm:
+                    if alarm and not runtime.get("managed_run"):
                         try:
                             from utils.alarm_store import save_pole_alarm_snapshot
                             # 命名区分实时/文件源：实时→当前时间，文件→frame_id

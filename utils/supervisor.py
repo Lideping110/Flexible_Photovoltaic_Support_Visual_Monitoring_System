@@ -255,6 +255,12 @@ def run(config_path: str, refresh_init: bool = False) -> int:
 
     cfg = load_config(config_path)
     runtime = cfg["runtime"]
+    managed = runtime.get('managed_run')
+    if managed:
+        import os
+        source = os.environ.pop('PV_ANALYSIS_SOURCE', '')
+        if source:
+            cfg['cameras'][0]['url'] = source
     pole_cams = cameras_by_task(cfg, "pole")
     marker_cams = cameras_by_task(cfg, "marker")
     if not pole_cams and not marker_cams:
@@ -271,8 +277,9 @@ def run(config_path: str, refresh_init: bool = False) -> int:
     spectrum_q = mp.Queue(int(queue_cfg["spectrum"])) if marker_cams else None
     # 振动报警切窗请求队列：spectrum 进程写入、capture 进程（仅实时 marker 相机）
     # 消费，从滚动缓冲切出 {当前时间}_original.mp4。无 marker 实时源时为 None。
-    clip_q = mp.Queue(512) if marker_cams else None
+    clip_q = mp.Queue(512) if marker_cams and not managed else None
     stop_event = mp.Event()
+    capture_stop = mp.Event() if managed else stop_event
 
     # 每个摄像头一条有界帧队列
     frame_queues = {}
@@ -305,7 +312,7 @@ def run(config_path: str, refresh_init: bool = False) -> int:
     procs = {}
     procs["recorder"] = _spawn(
         "recorder", run_recorder,
-        (result_q, runtime["output_dir"], stop_event))
+        (result_q, runtime["output_dir"], stop_event, managed))
 
     if pole_cams:
         from pole_tilt_monitor.worker import run_pole_inference
@@ -314,8 +321,9 @@ def run(config_path: str, refresh_init: bool = False) -> int:
         pole_ready = mp.Event()
         procs["pole_capture"] = _spawn(
             "pole_capture", run_capture,
-            ("pole", pole_cams, pole_queues, result_q, stop_event,
-             runtime["capture"], cfg.get("pole", {}), pole_ready))
+            ("pole", pole_cams, pole_queues, result_q, capture_stop,
+             runtime["capture"], cfg.get("pole", {}), pole_ready, None,
+             str(runtime["output_dir"])))
         procs["pole_inference"] = _spawn(
             "pole_inference", run_pole_inference,
             (cfg, pole_cams, pole_queues, result_q, stop_event,
@@ -328,7 +336,7 @@ def run(config_path: str, refresh_init: bool = False) -> int:
         marker_ready = mp.Event()
         procs["marker_capture"] = _spawn(
             "marker_capture", run_capture,
-            ("marker", marker_cams, marker_queues, result_q, stop_event,
+            ("marker", marker_cams, marker_queues, result_q, capture_stop,
              runtime["capture"], None, marker_ready, clip_q,
              str(runtime["output_dir"]),
              float(runtime["capture"].get("rtsp_rolling_s", 120.0)),
@@ -362,6 +370,8 @@ def run(config_path: str, refresh_init: bool = False) -> int:
                 "output_dir": str(runtime["output_dir"]),
                 "file_sources": file_marker_sources,
                 "gate_config": gate_cfg,
+                "managed": bool(managed),
+                "static_limit": cfg["marker"].get("static_amp_limit_mm"),
                 "force_config_path": cfg.get("marker", {}).get("cable_force_config", "cable_force.yaml"),
             })
 
@@ -403,6 +413,10 @@ def run(config_path: str, refresh_init: bool = False) -> int:
         log("supervisor", f"全部进程已终止（exit={exit_code}）")
         return exit_code
 
+    from .live_baseline import TERMINAL as BASELINE_STOP
+    run_folder = Path(runtime['output_dir']).parent
+    baseline_stop = bool(managed and runtime['capture'].get('live_baseline'))
+
     def _finish():
         # 生产者全部结束 → 通知 Recorder 冲刷退出
         try:
@@ -414,6 +428,8 @@ def run(config_path: str, refresh_init: bool = False) -> int:
         if r.is_alive():
             r.terminate()
             r.join(timeout=5)
+        if managed:
+            return 0 if r.exitcode == 0 and not (baseline_stop and (run_folder / BASELINE_STOP).exists()) else 1
         # 收尾后自动生成每相机标注视频（file 源）到各自相机文件夹下
         _export_annotated_videos(cfg)
         # 振动报警留存：文件源相机抽取原始片段 + 振动分析数据（在标注视频之后，
@@ -440,13 +456,17 @@ def run(config_path: str, refresh_init: bool = False) -> int:
                     return _terminate_all(1)
 
             # 文件源相机推理结束 → 即时导出该路标注视频（无需等 main 整体退出）
-            _poll_done_exports(cfg, exported)
+            if managed:
+                if (run_folder / 'STOP').exists() or (baseline_stop and (run_folder / BASELINE_STOP).exists()):
+                    capture_stop.set()
+            else:
+                _poll_done_exports(cfg, exported)
 
             # 振动报警视频周期留存（文件源报警经此从源文件抽片段，RTSP 源补全 json
             # 侧车与 _h264 副本；_retain_vibration_clips 幂等，已抽取窗口跳过）。
             # 关键修复：含 RTSP 长驻相机时 main 绝不退出，仅靠收尾抽片段会让文件源
             # 报警视频永不生成、连 output/vibration 目录都不建。
-            if marker_cams and (time.monotonic() - last_retain) >= retain_interval_s:
+            if not managed and marker_cams and (time.monotonic() - last_retain) >= retain_interval_s:
                 last_retain = time.monotonic()
                 _retain_vibration_clips(cfg)
 

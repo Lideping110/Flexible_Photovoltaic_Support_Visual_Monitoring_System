@@ -66,7 +66,7 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
                           placeholder_deflection=0.0,
                           realtime_cam_ids=None, clip_q=None,
                           output_dir="output", file_sources=None,
-                          gate_config=None, force_config_path="cable_force.yaml"):
+                          gate_config=None, force_config_path="cable_force.yaml", managed=False, static_limit=None):
     """主频分析进程入口。gate_config=load_gate_config() 返回值；None 走 legacy。"""
     tag = "spectrum"
     window = float(window_s)
@@ -89,6 +89,7 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
     # on this camera is not in view (e.g. single-span videos); it must not be
     # reported as a missing-side failure.
     seen_pair_pids = {}
+    first_epoch_segment = {}
 
     def flush_pairs(cid, boundary_reached=False):
         bucket = pair_buffers.pop(cid, None)
@@ -119,7 +120,7 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
                 target_selectors[state_key] = make_target_selector(force_params, span)
             if state_key not in pair_states:
                 pair_states[state_key] = PairedForceEstimator(force_params, span)
-            pair_states[state_key].prepare_static(joint, amp_threshold)
+            pair_states[state_key].prepare_static(joint, amp_threshold if static_limit is None else static_limit)
             select_dual_frequencies(joint, target_selectors[state_key], seg)
             physical = pair_states[state_key].update(joint, result_t1)
             data = dict(joint, **physical, pid=span["id"], span_id=span["id"],
@@ -257,6 +258,16 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
         defl_alarm = (deflection_threshold > 0 and deflection is not None
                       and deflection >= deflection_threshold)
         # 索力不设振动报警；频率法/垂度法只输出独立模型估算。
+        if managed:
+            result_t1 = samples[-1]["t"] if allow_partial else t1
+            good_count = sum(s.get('measurement_valid') is True and s.get('continuous') is True
+                             and s.get('source') != 'hold' for s in samples)
+            valid = (complete_window and good_count >= min_samples and
+                     good_count >= force_params['min_valid_fraction'] * max(len(samples), round(rate * window)))
+            put_blocking(result_q, {'branch':'marker', 'kind':'window', 'cam_id':cam_id, 'ts':result_t1,
+                         'data':dict(pid=pid, window=seg, t0=t0, t1=result_t1, amplitude_mm=amp,
+                                     deflection_mm=deflection, valid=valid, valid_samples=good_count)})
+            return
         any_alarm = amp_alarm or defl_alarm
         if any_alarm:
             # 振动报警事件：全局事件日志（events.jsonl）承载"报警"语义；
@@ -368,12 +379,28 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
                 continue
             if item is SENTINEL:
                 break
+            if item.get("kind") == "capture_break":
+                cid = item['cam_id']
+                # Do not finalize the truncated pre-disconnect window or carry
+                # its rolling force/paired state into the verified connection.
+                pair_buffers.pop(cid, None)
+                seen_pair_pids.pop(cid, None)
+                for mapping in (buffers, force_states, pair_states, branch_trackers, target_selectors):
+                    for key in [key for key in mapping if key[0] == cid]:
+                        mapping.pop(key, None)
+                first_epoch_segment[cid] = int(item['t'] // window) + 1
+                continue
             if item.get("kind") == "camera_done":
                 # 单路文件 EOF 不必等待其他相机（尤其是永不结束的 RTSP）。
                 cid = item["cam_id"]
-                flush_pairs(cid)
+                discard_partial = item.get("discard_partial", False)
+                if discard_partial:
+                    pair_buffers.pop(cid, None)
+                else:
+                    flush_pairs(cid)
                 for key in [key for key in buffers if key[0] == cid]:
-                    _finalize(key, buffers[key]["last_seg"], allow_partial=True)
+                    if not discard_partial:
+                        _finalize(key, buffers[key]["last_seg"], allow_partial=True)
                     buffers.pop(key, None)
                 put_blocking(result_q, {
                     "branch": "marker", "kind": "spectrum_done",
@@ -381,6 +408,9 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
                 })
                 continue
             cid = item["cam_id"]
+            seg = int(float(item["t"]) // window)
+            if seg < first_epoch_segment.get(cid, -1):
+                continue
             seen_pair_pids.setdefault(cid, set()).add(item["pid"])
             pair_seg = int(float(item["t"]) // window)
             if cid in pair_buffers and pair_seg > pair_buffers[cid]["seg"]:
@@ -393,8 +423,7 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
             if pair_seg == bucket["seg"]:
                 bucket["rows"].setdefault(item["pid"], []).append(dict(item))
             key = (item["cam_id"], item["pid"])
-            buf = buffers.setdefault(key, {"samples": [], "last_seg": -1})
-            seg = int(float(item["t"]) // window)
+            buf = buffers.setdefault(key, {"samples": [], "last_seg": first_epoch_segment.get(cid, -1)})
             # 进入新窗口时，结算上一窗口（可能跨越多个空窗）
             if seg > buf["last_seg"]:
                 for k in range(buf["last_seg"], seg):

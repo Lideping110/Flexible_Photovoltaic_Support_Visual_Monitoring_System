@@ -11,3 +11,5 @@ __pycache__/**/*
 
 # 本机管理员凭据（盐和密码哈希，不提交）
 local_state/
+# Local Python packaging metadata
+*.egg-info/

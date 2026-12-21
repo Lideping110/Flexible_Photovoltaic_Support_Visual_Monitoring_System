@@ -13,6 +13,12 @@ dependencies = [
     "ultralytics>=8.4.147",
 ]
 
+[project.optional-dependencies]
+mqtt = ["paho-mqtt>=2.1,<3"]
+postgres = [
+    "psycopg[binary]>=3.2,<4",
+]
+
 [build-system]
 requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
@@ -27,3 +33,13 @@ cache-dir = ".uv-cache"
 name = "tsinghua"
 url = "https://pypi.tuna.tsinghua.edu.cn/simple"
 default = true
+
+[tool.uv.sources]
+paho-mqtt = { index = "pypi" }
+psycopg = { index = "pypi" }
+psycopg-binary = { index = "pypi" }
+
+[[tool.uv.index]]
+name = "pypi"
+url = "https://pypi.org/simple"
+explicit = true

@@ -1,9 +1,7 @@
-"""实时监控大屏（方案 C：dashboard 直连 RTSP 子码流）：左侧立柱倾角监测 + 右侧视频测振。
+"""实时监控大屏：立柱倾角监测与视频测振。
 
-零第三方依赖（仅 cv2 用于拉流/编码，标准库 http.server 承载）。与推理进程彻底解耦：
-main 进程只做推理、把位移/频谱/测量结果写 jsonl，不发布任何图片；本服务对 RTSP 相机
-自行 cv2 直连子码流、以 MJPEG 把原始画面推给浏览器（见 RtspStreamManager），对文件源
-相机仍用 <video> 裸播 main 收尾生成的标注视频。两进程是相机的两个独立消费者，互不通信。
+网关主码流由浏览器直接通过 WebRTC 播放，分析进程复用同一上游。
+旧版非网关 RTSP 配置仍支持 MJPEG；文件源使用视频元素播放。
 
 启动：
     uv run python dashboard.py --config config.yaml --port 8000
@@ -15,9 +13,10 @@ main 进程只做推理、把位移/频谱/测量结果写 jsonl，不发布任�
     GET  /api/marker_window?cam=<id>&t=<sec>
                             视频文件播放联动：当前固定段曲线（横轴 0~30s）
                             + 最近完成/EOF 尾段频谱（t 省略 → 最新窗口）
-    GET  /video/<cam_id>   RTSP 相机 MJPEG 实时帧流（dashboard 直连子码流，纯原始画面）
+    GET  /video/<cam_id>   RTSP 相机 MJPEG 实时帧流（仅旧版非网关源）
 """
 import argparse
+import media_gateway
 import json
 import math
 import os
@@ -142,7 +141,7 @@ def _cam_info(cfg):
     """把 config 的 cameras 汇总成 {cam_id: {branch, source_type, source_url}}。
 
     source_type:
-      - "stream"：RTSP/HTTP 等实时拉流 → 大屏由 dashboard 直连子码流、MJPEG 裸播
+      - "stream"：RTSP/HTTP 等实时拉流 → 网关 WebRTC 或旧版 MJPEG
                  （/video/<cam>，纯原始画面）；
       - "file"  ：本地视频文件 → 大屏用 <video> 原生裸播（/media/<相对路径>）。
     """
@@ -164,10 +163,7 @@ def _cam_live_source(cid, cam_info, output_dir=None):
               /media/output/<branch>/<cid>/<cid>_annotated.mp4；
               其次 viz_overlay 产物 /media/output/viz/<cid>_annotated.mp4；
               最后回退原视频 /media/<相对路径>；前端用 <video> 播放。
-    - stream：dashboard 后端 cv2 直连子码流、以 MJPEG 推送的原始画面
-              /video/<cid>；浏览器用 <img> 直接播放，纯原始、无叠加。实时分析面板
-              仍由 /api/state 每秒驱动，与视频元素解耦。main 进程不发布任何图片，
-              实时画面完全由 dashboard 自行拉流（与 main 解耦，见 RtspStreamManager）。
+    - stream：网关仅返回设备号；旧版直连源保留 /video/<cid>。
     """
     info = (cam_info or {}).get(cid) or {}
     stype = info.get("source_type", "stream")
@@ -203,39 +199,26 @@ def _cam_live_source(cid, cam_info, output_dir=None):
         return {"type": "file_processing", "media": None,
                 "hint": "录像文件处理中，跑完后自动展示处理结果"}
     elif stype == "stream":
-        # 实时流：dashboard 后端 cv2 直连子码流，MJPEG 推原始画面（零重编码/无叠加）。
-        # 浏览器 <img src="/video/<cid>"> 播放；main 不发布图片，两进程解耦。
+        camera = media_gateway.camera_id(url)
+        if camera:
+            return {"type": "stream", "gateway": camera}
         return {"type": "stream", "media": f"/video/{cid}"}
     else:
         return {"type": stype, "media": None}
 
 
-def _pole_timeline(pdir: Path):
+def _pole_timeline(pdir: Path, rows=None):
     """读 measurements.jsonl，按 frame_id 分组成按秒快照时间线。
 
     返回 [{frame_id, ts, poles:{pid:{lr_deg,fb_deg,total_deg,delta_lr_deg,delta_fb_deg,status,alarm}}}]
     按 frame_id 升序，供前端 <video> 播放时按 currentTime 联动"当前状态"表。
     """
-    p = Path(pdir) / "measurements.jsonl"
-    if not p.is_file():
-        return []
+    if rows is None:
+        rows = load_spectrum_rows(Path(pdir) / 'measurements.jsonl')
     by_frame = {}
-    try:
-        with p.open("r", encoding="utf-8") as f:
-            for ln in f:
-                ln = ln.strip()
-                if not ln:
-                    continue
-                try:
-                    r = json.loads(ln)
-                except Exception:
-                    continue
-                fid = r.get("frame_id")
-                if fid is None:
-                    continue
-                by_frame.setdefault(int(fid), []).append(r)
-    except Exception:
-        return []
+    for row in rows:
+        if row.get('frame_id') is not None:
+            by_frame.setdefault(int(row['frame_id']), []).append(row)
     out = []
     for fid in sorted(by_frame):
         ts = None
@@ -517,10 +500,26 @@ def _fft_gate(t_lists, window_s: float = 30.0, min_samples: int = 32,
     return ready, round(cover, 2), round(need, 1)
 
 
+def _managed_series(rows, calibrated):
+    series, pixels = {}, {}
+    for r in rows:
+        pid, ts = r.get('pid'), to_f(r.get('ts'))
+        if pid is None or ts is None:
+            continue
+        dx, dy = to_f(r.get('cum_dx_mm')), to_f(r.get('cum_dy_mm'))
+        series.setdefault(pid, []).append((ts, dx or 0., dy or 0.))
+        scale = to_f(r.get('mm_per_px'))
+        if calibrated and scale and dx is not None and dy is not None:
+            pixels.setdefault(pid, []).append((ts, dx / scale, dy / scale,
+                r.get('frame_id'), r.get('raw_track_id'), r.get('continuous'),
+                r.get('source'), r.get('measurement_valid')))
+    return tuple({pid: _tail_monotonic(v) for pid, v in data.items()} for data in (series, pixels))
+
+
 def _marker_window(mdir: Path, t=None, window_s: float = 30.0,
                    snr_min: float = 5.0, min_samples: int = 32,
                    min_span_s: float = _MARKER_MIN_SPAN_S, f1_ref=None,
-                   flush: bool = False, fft_cfg=None):
+                   flush: bool = False, fft_cfg=None, history=None):
     """固定不重叠 window_s 窗口：按播放时刻 t 取「当前已完成/末尾窗口」的曲线与分析。
 
     分段方式与主链路 SpectrumAnalyzer 完全一致（seg = int(t//window_s)），但本函数
@@ -532,12 +531,13 @@ def _marker_window(mdir: Path, t=None, window_s: float = 30.0,
       {"t","t0","t1","t_max","window_s","series":{pid:{t,dx,dy}},
        "spectra":{pid:{axis,freq,power}}, "analysis":{pid:{...}}, ...}
     """
-    series_all, t_max, t_min = _load_displacement_cached(mdir / "displacement.jsonl")
     gate_cfg = _gate_cfg(fft_cfg)
-    # 标定启用时，谱判定须在 px 域（与 spectrum 主链路同源）；jsonl 只落 mm，
-    # 按 cum_px = cum_mm/mm_per_px 精确反算。无标定或反算失败则退 legacy。
-    px_all = (_load_displacement_px_cached(mdir / "displacement.jsonl")
-              if gate_cfg else None)
+    if history is not None:
+        series_all, px_all = _managed_series(history.samples, gate_cfg)
+        t_max = history.end
+    else:
+        series_all, t_max, _ = _load_displacement_cached(mdir / 'displacement.jsonl')
+        px_all = _load_displacement_px_cached(mdir / 'displacement.jsonl') if gate_cfg else None
     if not series_all or t_max is None:
         return {"t": None, "t_max": None, "series": {}, "spectra": {},
                 "analysis": {}, "window_s": window_s, "analysis_updated": None,
@@ -683,7 +683,7 @@ def _marker_window(mdir: Path, t=None, window_s: float = 30.0,
             }
     # Stateful force estimates MUST come from production, never recomputed from
     # only the displayed window (would reset held/sag history on every request).
-    physical_rows = load_spectrum_rows(mdir / "spectrum.jsonl")
+    physical_rows = history.spectra if history is not None else load_spectrum_rows(mdir / "spectrum.jsonl")
     for pid, values in analysis.items():
         matches = [r for r in physical_rows if r.get("pid") == pid
                    and r.get("axis") == "dy" and "cable_force_kN" in r
@@ -904,9 +904,9 @@ def _pole_init_block(pdir: Path):
     return init_block, fb_supported
 
 
-def _marker_init_analysis(mdir: Path, window_s: float = 30.0):
+def _marker_init_analysis(mdir: Path, window_s: float = 30.0, history=None):
     """某测振相机的首窗分析，与实时分析使用同一 f1_ref 口径。"""
-    spec_rows = load_spectrum_rows(mdir / "spectrum.jsonl")
+    spec_rows = history.spectra if history is not None else load_spectrum_rows(mdir / "spectrum.jsonl")
     f1_ref = _marker_f1_ref(spec_rows)
     from utils.cable_force import load_force_config
     params = load_force_config()
@@ -917,7 +917,11 @@ def _marker_init_analysis(mdir: Path, window_s: float = 30.0):
         present.update(r.get("pid") for r in spec_rows)
         # 首窗位移序列：给 joint 行补两侧单靶标的最大振幅，口径与实时表一致
         # （max|dy|），否则初始状态表"最大振幅"一栏为空。
-        fw_recent, _, _ = _first_window_recent(mdir / "displacement.jsonl", window_s)
+        if history is None:
+            fw_recent, _, _ = _first_window_recent(mdir / 'displacement.jsonl', window_s)
+        else:
+            initial, _ = _managed_series(history.initial, False)
+            fw_recent = {pid: [{'dy': dy} for _, _, dy in samples] for pid, samples in initial.items()}
         out = {}
         for s in params["paired_spans"]:
             if not (present & {s["id"], s["low"], s["high"]}):
@@ -959,10 +963,10 @@ def _saved_init_state(camera_dir):
     }
 
 
-def _pole_camera_state(output_dir, cid, cam_info):
+def _pole_camera_state(output_dir, cid, cam_info, snapshot=None, measurements=None):
     pdir = Path(output_dir) / "pole" / cid
     init = load_json(pdir / "init" / "init_state.json") or {}
-    latest = load_json(pdir / "latest.json") or {}
+    latest = snapshot if snapshot is not None else (load_json(pdir / "latest.json") or {})
     poles_cur = latest.get("poles") or {}
     init_targets = {t["pid"]: t for t in init.get("targets", [])
                     if isinstance(t, dict) and "pid" in t}
@@ -1001,27 +1005,27 @@ def _pole_camera_state(output_dir, cid, cam_info):
         "init": init_block,
         "saved_init": _saved_init_state(pdir),
         "current": current,
-        "timeline": _pole_timeline(pdir),
+        "timeline": _pole_timeline(pdir, measurements),
         "alarm_any": bool(alarms),
         "alarms": alarms,
     }
 
 
-def _marker_camera_state(output_dir, cid, cam_info, fft_cfg):
+def _marker_camera_state(output_dir, cid, cam_info, fft_cfg, snapshot=None, history=None, completed=False):
     mdir = Path(output_dir) / "marker" / cid
     info = (cam_info or {}).get(cid) or {}
     # 持续 RTSP 源没有“播放末尾”；只能展示已完成的固定 FFT 窗口。
     # 本地文件源在 /api/state 中允许 flush，以便短视频收尾时展示整段结果。
     flush_latest = (info.get("source_type") == "file"
-                    and (mdir / ".rec_done").is_file())
-    latest = load_json(mdir / "latest.json") or {}
+                    and (completed if history is not None else (mdir / ".rec_done").is_file()))
+    latest = snapshot if snapshot is not None else (load_json(mdir / "latest.json") or {})
     targets = latest.get("targets") or {}
-    spec_rows = load_spectrum_rows(mdir / "spectrum.jsonl")
+    spec_rows = history.spectra if history is not None else load_spectrum_rows(mdir / "spectrum.jsonl")
     f1_ref = _marker_f1_ref(spec_rows)
     window_s, snr, min_samples, min_span_s = _fft_values(fft_cfg)
     win = _marker_window(mdir, t=None, window_s=window_s, snr_min=snr,
                          min_samples=min_samples, min_span_s=min_span_s,
-                         f1_ref=f1_ref, flush=flush_latest, fft_cfg=fft_cfg)
+                         f1_ref=f1_ref, flush=flush_latest, fft_cfg=fft_cfg, history=history)
     series = win["series"]
     ready = bool(win["fft_ready"] and series)
     branch = info.get("branch") or "marker"
@@ -1048,7 +1052,7 @@ def _marker_camera_state(output_dir, cid, cam_info, fft_cfg):
             for pid, t in targets.items()
         },
         "analysis": win["analysis"],
-        "init_analysis": _marker_init_analysis(mdir, window_s=window_s),
+        "init_analysis": _marker_init_analysis(mdir, window_s=window_s, history=history),
         "saved_init": _saved_init_state(mdir),
         "analysis_updated": win["analysis_updated"],
         "series": series,
@@ -1253,37 +1257,8 @@ def _placeholder_jpg(text):
            b"\xd9"
 
 
-def _derive_stream_url(url, channel):
-    """由主码流 URL 派生显示用的子码流 URL。
-
-    海康等约定：主码流 Channels/101、子码流 Channels/102。把 URL 末尾的 3 位
-    通道号替换为配置的子码流通道（默认 "102"），其余保持不变，使 dashboard 走
-    子码流、与 main 走主码流互不抢带宽。无法识别时原样返回（退化为同一条流）。
-    """
-    if not url:
-        return url
-    # 海康 URL 通常是 /Streaming/Channels/101 或 /Channels/101；匹配时
-    # 忽略大小写并允许后续 query/path，避免未识别后错误地回退到主码流。
-    m = re.search(r"(/channels/)(\d+)(?=[/?&#]|$)", url, re.I)
-    if m:
-        return url[:m.start(2)] + str(channel) + url[m.end(2):]
-    # 少数设备把码流号放在 query 中；仅替换明确的 channel/stream/substream
-    # 参数，避免误改用户名、密码或其他数字参数。
-    q = re.search(r"([?&](?:channel|stream|substream)=)(\d+)(?=[&#]|$)",
-                  url, re.I)
-    if q:
-        return url[:q.start(2)] + str(channel) + url[q.end(2):]
-    return url
-
-
 class RtspStreamManager:
-    """每个 RTSP 相机一个后台拉流线程：cv2 直连子码流、持续抓取最新帧、编码 JPEG
-    存入线程安全缓冲；WSGI 请求进来时把缓冲帧以 MJPEG 推给浏览器。
-
-    与 main 进程彻底解耦：本进程是相机的*第二个独立消费者*（走子码流），main
-    走主码流，两进程互不通信、互不抢带宽。相机离线/连接失败自动重连（后台线程
-    周期性重试），恢复后无缝续传。浏览器侧用 ``<img src="/video/<cam>">`` 直接播放。
-    """
+    """旧版非网关源按配置的原始地址拉流，绝不自动推导其他通道。"""
 
     def __init__(self, encode_fps=15, reconnect_s=3.0):
         self._lock = threading.Lock()
@@ -1330,10 +1305,10 @@ class RtspStreamManager:
                     cap = open_camera(url)
                     if cap is None:
                         raise RuntimeError("VideoCapture.open 失败")
-                except Exception as exc:
+                except Exception:
                     with self._lock:
                         self._streams[cid]["last_err"] = \
-                            f"连接失败，{self._reconnect_s:.0f}s 后重连: {exc}"
+                            f"连接失败，{self._reconnect_s:.0f}s 后重连"
                         self._streams[cid]["latest_jpg"] = None
                     time.sleep(self._reconnect_s)
                     continue
@@ -1393,7 +1368,7 @@ class Handler:
         self.records_html = records_html
         self.cam_info = cam_info or {}
         self.fft_cfg = fft_cfg or {}
-        # 实时流管理器：RTSP 相机由本进程 cv2 直连子码流，MJPEG 推浏览器。
+        # 实时流管理器：旧版非网关源由本进程 cv2 拉流，MJPEG 推浏览器。
         # 为 None 时 /video/<cam> 退化为占位图（不依赖 main 发布任何图片）。
         self.stream_mgr = stream_mgr
         # 播放联动窗口长度：与主链路 SpectrumAnalyzer 读**同一个** config
@@ -1418,12 +1393,57 @@ class Handler:
             return [body]
 
         if path == "/api/state":
-            payload = build_state(self.output_dir, self.pole_cam, self.marker_cam,
-                                  self.cam_info, fft_cfg=self.fft_cfg)
+            jobs = self.routes.latest() if hasattr(self, 'routes') else {}
+            legacy = {cid: info for cid, info in self.cam_info.items() if cid not in jobs}
+
+            def primary(cid, branch):
+                if cid not in jobs:
+                    return cid
+                return next((key for key, info in legacy.items() if info.get('branch') == branch), None)
+
+            payload = build_state(self.output_dir, primary(self.pole_cam, 'pole'),
+                                  primary(self.marker_cam, 'marker'), legacy, fft_cfg=self.fft_cfg)
             from urllib.parse import quote
+            gateway = media_gateway.registry()
+            payload['gateways'] = gateway['cameras']
+            payload['substreams'] = gateway.get('subs', [])
+            manager = getattr(getattr(self, 'routes', None), 'manager', None)
+            if manager:
+                payload['inventory'] = manager.snapshot()
+            sources = dict(self.cam_info)
+            for cid, job in jobs.items():
+                config, branch = job['config'], job['task']
+                info = {'branch':branch,'source_url':config['url'],
+                        'source_type':'file' if config['url'] != '@configured' and '://' not in config['url'] else 'stream'}
+                if config['url'] == '@configured' and cid in self.cam_info:
+                    info['source_url'] = self.cam_info[cid].get('source_url')
+                sources[cid] = info
+                folder = self.routes.home/job['id']/'output'
+                if branch == 'pole':
+                    current = _pole_camera_state(folder, cid, sources, snapshot=job['snapshot'],
+                                                 measurements=self.routes.history.pole(job['id']))
+                else:
+                    fft = config['marker']['fft']
+                    done = job['status'] == 'completed'
+                    history = self.routes.history.marker(job['id'], _fft_values(fft)[0], include_initial=True)
+                    current = _marker_camera_state(folder, cid, sources, fft, snapshot=job['snapshot'],
+                                                   history=history, completed=done)
+                if current.get('init_frame_url'):
+                    current['init_frame_url']=f"/api/route-image/{job['id']}/init_frame.jpg"
+                current['run_id']=job['id']
+                current['run_status']=job['status']
+                for b in ('pole','marker'):
+                    group=payload[b] or {}
+                    cams=group.get('cams',{})
+                    cams.pop(cid,None)
+                    if b==branch:
+                        cams[cid]=current
+                    first = self.pole_cam if b == 'pole' else self.marker_cam
+                    payload[b]=dict(cams.get(first) or next(iter(cams.values())),cams=cams) if cams else None
+                    payload['branches'][b]=bool(cams)
             for branch in ("pole", "marker"):
                 for cid, row in ((payload.get(branch) or {}).get("cams") or {}).items():
-                    info = self.cam_info.get(cid, {})
+                    info = sources.get(cid, {})
                     if info.get("source_type") == "file" and info.get("source_url"):
                         raw = Path(info["source_url"]).resolve()
                         if raw.is_file() and raw.is_relative_to(Path.cwd().resolve()):
@@ -1444,12 +1464,28 @@ class Handler:
             q = parse_qs(environ.get("QUERY_STRING", ""))
             cam = (q.get("cam") or [self.marker_cam])[0] or self.marker_cam
             tval = (q.get("t") or [None])[0]
-            try:
-                t = float(tval) if tval not in (None, "") else None
-            except (TypeError, ValueError):
-                t = None
+            t = to_f(tval)
             flush = (q.get("flush") or ["0"])[0] in ("1", "true", "True")
-            payload = self._marker_window_payload(cam, t, flush=flush)
+            job = self.routes.latest().get(cam) if hasattr(self,'routes') else None
+            requested = q.get('run_id', [None])[0]
+            if (job and job['task'] != 'marker') or (requested and (not job or job['id'] != requested)):
+                start_response('409 Conflict', [('Content-Type', 'application/json; charset=utf-8'),
+                                                ('Cache-Control', 'no-store')])
+                return [json.dumps({'error': '相机运行已切换，请等待看板刷新'}).encode()]
+            if job:
+                from copy import copy
+                current=copy(self)
+                current.output_dir=self.routes.home/job['id']/'output'
+                current.fft_cfg=job['config']['marker']['fft']
+                current.marker_window_s = _fft_values(current.fft_cfg)[0]
+                current.cam_info={cam:{'source_type':'stream' if '://' in job['config']['url'] or job['config']['url']=='@configured' else 'file'}}
+                done = job['status'] == 'completed'
+                flush = flush and done and current.cam_info[cam]['source_type'] == 'file'
+                history = self.routes.history.marker(job['id'], current.marker_window_s, t, flush)
+                payload = current._marker_window_payload(cam, t, flush=flush, history=history, completed=done)
+                payload['run_id'] = job['id']
+            else:
+                payload = self._marker_window_payload(cam, t, flush=flush)
             body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
             start_response("200 OK", [
                 ("Content-Type", "application/json; charset=utf-8"),
@@ -1478,6 +1514,9 @@ class Handler:
 
         if path == "/api/records":
             payload = build_records(self.output_dir, self.pole_cam, self.marker_cam)
+            if hasattr(self, 'routes'):
+                payload['records'].extend(self.routes.records())
+                payload['has_data']=bool(payload['records'])
             body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
             start_response("200 OK", [
                 ("Content-Type", "application/json; charset=utf-8"),
@@ -1492,7 +1531,7 @@ class Handler:
         start_response("404 Not Found", [("Content-Type", "text/plain; charset=utf-8")])
         return [b"not found"]
 
-    def _marker_window_payload(self, cam, t, flush=False):
+    def _marker_window_payload(self, cam, t, flush=False, history=None, completed=False):
         """按相机 + 时间点组装测振窗口数据。
 
         索力基准 f1_ref 与 /api/state 用同一函数提取，保证"播放联动"看到的
@@ -1505,21 +1544,21 @@ class Handler:
         info = (self.cam_info or {}).get(cam) or {}
         # 未结束文件/流源不能通过 flush 查询参数提前发布尾段。
         flush = bool(flush and info.get("source_type") == "file"
-                     and (mdir / ".rec_done").is_file())
-        f1_ref = _marker_f1_ref(load_spectrum_rows(mdir / "spectrum.jsonl"))
+                     and (completed if history is not None else (mdir / ".rec_done").is_file()))
+        f1_ref = _marker_f1_ref(history.spectra if history is not None else load_spectrum_rows(mdir / "spectrum.jsonl"))
         win = _marker_window(
             mdir, t=t, window_s=self.marker_window_s,
             snr_min=to_f(self.fft_cfg.get("snr")) or 5.0,
             min_samples=int(to_f(self.fft_cfg.get("min_samples")) or 32),
             min_span_s=to_f(self.fft_cfg.get("min_span_s")) or _MARKER_MIN_SPAN_S,
-            f1_ref=f1_ref, flush=bool(flush), fft_cfg=self.fft_cfg)
+            f1_ref=f1_ref, flush=bool(flush), fft_cfg=self.fft_cfg, history=history)
         win["cam_id"] = cam
         return win
 
     def _stream_video(self, cam, start_response):
-        """RTSP 直连 MJPEG 流：后端 cv2 拉子码流，把最新帧以 MJPEG 推给浏览器。
+        """RTSP 直连 MJPEG 流：后端 cv2 拉配置流，把最新帧以 MJPEG 推给浏览器。
 
-        与 main 进程解耦（main 走主码流，本端走子码流），实时画面为纯原始画面，
+        与 main 进程解耦，实时画面为纯原始画面，
         不做任何叠加。浏览器用 ``<img src="/video/<cam>">`` 直接播放。相机离线/连接中
         时下发占位图，避免前端闪烁。未登记为 RTSP 流的相机（如文件源）返回 404。
         """
@@ -1657,10 +1696,20 @@ class Handler:
 
 
 def run(config_path="config.yaml", host="127.0.0.1", port=8000, *, legacy=False,
-        no_stream=False, offline_summary=None):
+        no_stream=False, offline_summary=None, require_split=False):
     from dashboard_web import DIST, DashboardWeb, settings_view
     from utils.cable_force import load_force_config
 
+    if require_split:
+        from route_service import ROOT, read_config
+        from utils.managed_db import postgres_enabled
+        mqtt_config = ROOT / 'local_state' / 'monitoring' / 'mqtt.yaml'
+        mqtt_settings = read_config(mqtt_config) if mqtt_config.is_file() else None
+        if (legacy or no_stream or not isinstance(mqtt_settings, dict)
+                or mqtt_settings.get('enabled') is not True or mqtt_settings.get('mode') != 'split'
+                or mqtt_settings.get('external_gateway') is not True
+                or not postgres_enabled(mqtt_config.with_name('monitoring.sqlite3'))):
+            raise RuntimeError('NSSM 看板需要 PostgreSQL、MQTT split 和独立媒体网关，拒绝回退到看板内执行')
     if legacy and host != "127.0.0.1":
         raise ValueError("旧版无登录，仅允许绑定 127.0.0.1")
     if not legacy and not (DIST / "index.html").is_file():
@@ -1680,27 +1729,20 @@ def run(config_path="config.yaml", host="127.0.0.1", port=8000, *, legacy=False,
     marker_window_s = float(to_f(mfft.get("window_s")) or 30.0)
     html = build_html(pole_cam, marker_cam, marker_window_s)
 
-    # 实时流管理器：对每个 RTSP 相机自行 cv2 直连子码流（由主码流 URL 派生，
-    # 默认通道 102），后台线程抓帧编码、MJPEG 推浏览器。main 走主码流 101，两进程解耦。
-    dashboard_cfg = (cfg.get("dashboard") or {}) or {}
-    stream_channel = str(dashboard_cfg.get("stream_channel", "102"))
+    # 网关预览直接由浏览器订阅，不在 dashboard 二次拉流。
+    dashboard_cfg = cfg.get('dashboard') or {}
     stream_mgr = RtspStreamManager(
         encode_fps=int(dashboard_cfg.get("stream_fps", 15)),
         reconnect_s=float(dashboard_cfg.get("reconnect_s", 3.0)))
     n_stream = 0
     for cid, info in cam_info.items():
         if not no_stream and info.get("source_type") == "stream" and info.get("source_url"):
-            stream_url = _derive_stream_url(info["source_url"], stream_channel)
-            stream_mgr.register(cid, stream_url)
+            if media_gateway.camera_id(info['source_url']):
+                continue
+            stream_mgr.register(cid, info['source_url'])
             n_stream += 1
-            if stream_url != info["source_url"]:
-                print(f"[dashboard] 相机 {cid} 走子码流(显示): {stream_url}", flush=True)
-            else:
-                print(f"[dashboard] 相机 {cid} 走原始 URL(未识别子码道，已回退): "
-                      f"{stream_url}", flush=True)
     if n_stream:
-        print(f"[dashboard] 已为 {n_stream} 路 RTSP 相机启动子码流拉流（显示用）",
-              flush=True)
+        print(f"[dashboard] 已启动 {n_stream} 路旧版 MJPEG 预览", flush=True)
 
     handler = Handler(output_dir, pole_cam, marker_cam, html, records_html, cam_info,
                       fft_cfg=mfft, stream_mgr=stream_mgr)
@@ -1708,6 +1750,8 @@ def run(config_path="config.yaml", host="127.0.0.1", port=8000, *, legacy=False,
         marker = cfg.get('marker') or {}
         handler.force_path = marker.get('cable_force_config')
         handler.static_amp_limit = to_f((marker.get('alarm') or {}).get('amplitude_mm')) or 20.
+        from route_service import RouteService
+        handler.routes = RouteService(config_path)
         handler = DashboardWeb(handler, settings_view(cfg, cam_info, load_force_config(handler.force_path)), offline_summary)
         if not handler.password_hash:
             print("[dashboard] 尚未设置管理员密码，请在本机浏览器打开 /login 完成首次初始化", flush=True)
@@ -1732,6 +1776,40 @@ def run(config_path="config.yaml", host="127.0.0.1", port=8000, *, legacy=False,
 
     srv = _ThreadingWSGIServer((host, port), _QuietWSGIHandler)
     srv.set_app(handler)
+    recovery_stop = threading.Event()
+    external_gateway = False
+    if not legacy:
+        from utils.managed_db import postgres_enabled
+        from utils.upload_queue import recovery_loop
+        mqtt_config = handler.app.routes.home / 'mqtt.yaml'
+        if require_split or mqtt_config.is_file():
+            from route_service import read_config
+            from utils import node_dispatch
+            settings = mqtt_settings if require_split else read_config(mqtt_config)
+            if settings.get('enabled') is True:
+                routes = handler.app.routes
+                if not routes.postgres:
+                    raise RuntimeError('MQTT 调度要求 PostgreSQL')
+                routes.destination = node_dispatch.target(settings['site'], settings['node'])
+                routes.mqtt_results = settings.get('results') is True
+                routes.split_node = settings.get('mode') == 'split'
+                external_gateway = routes.split_node and settings.get('external_gateway') is True
+                dispatcher = node_dispatch.Dispatcher(routes, routes.destination)
+                role = 'dashboard' if routes.split_node else 'combined'
+                client = routes.mqtt_client = node_dispatch.client_for(dispatcher, settings, role)
+                threading.Thread(target=node_dispatch.serve, args=(dispatcher, client, recovery_stop, role),
+                                 daemon=True, name='mqtt-control').start()
+        if postgres_enabled(handler.app.routes.db):
+            threading.Thread(target=recovery_loop, args=(handler.app.routes.home, recovery_stop),
+                             daemon=True, name='upload-recovery').start()
+    manager = None
+    if not legacy and not no_stream:
+        from camera_manager import CameraManager, ExternalCameraManager
+        if external_gateway:
+            handler.app.routes.manager = ExternalCameraManager()
+        else:
+            manager = handler.app.routes.manager = CameraManager()
+            manager.start()
 
     url = f"http://{host}:{port}"
     print(f"[dashboard] 输出目录: {Path(output_dir).resolve()}", flush=True)
@@ -1743,6 +1821,9 @@ def run(config_path="config.yaml", host="127.0.0.1", port=8000, *, legacy=False,
         print("\n[dashboard] 已停止", flush=True)
     finally:
         try:
+            recovery_stop.set()
+            if manager:
+                manager.close()
             stream_mgr.shutdown()
         except Exception:
             pass
@@ -2212,7 +2293,7 @@ function renderLiveMedia(panel, st, force){
   } else if(src.type==="file_failed"){
     html = `<div class="empty bad">标注视频生成失败，详见后端日志</div>`;
   } else {
-    // 流源：dashboard 后端 cv2 直连子码流、MJPEG 推原始画面，浏览器 <img> 直接播放
+    // 流源：dashboard 后端 cv2 直连配置流、MJPEG 推原始画面，浏览器 <img> 直接播放
     // （纯原始、无叠加）。main 不发布图片，实时画面完全由 dashboard 自行拉流。
     html = `<img src="${src.media}" alt="实时画面">`;
   }
@@ -2868,9 +2949,10 @@ def main():
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--legacy", action="store_true", help="仅本机使用旧版（无登录）")
-    ap.add_argument("--no-stream", action="store_true", help="不启动 RTSP 子码流，仅检查页面和历史数据")
+    ap.add_argument("--no-stream", action="store_true", help="不启动托管网关及旧版 RTSP 直连预览，仅检查页面和历史数据")
     ap.add_argument("--offline-summary", type=Path, help="显式选择伸长法离线回放 summary.json")
     ap.add_argument("--prompt-password", action="store_true", help="启动时在终端隐藏输入管理员密码")
+    ap.add_argument("--require-split", action="store_true", help="仅以 MQTT 发布端和独立网关模式启动")
     args = ap.parse_args()
     if args.prompt_password and not args.legacy:
         from dashboard_web import ROOT
@@ -2880,7 +2962,7 @@ def main():
             from getpass import getpass
             os.environ["PV_DASHBOARD_PASSWORD"] = getpass("设置本次启动的临时 admin 密码（网页永久设置请不加 --prompt-password）: ")
     run(args.config, args.host, args.port, legacy=args.legacy,
-        no_stream=args.no_stream, offline_summary=args.offline_summary)
+        no_stream=args.no_stream, offline_summary=args.offline_summary, require_split=args.require_split)
 
 
 if __name__ == "__main__":

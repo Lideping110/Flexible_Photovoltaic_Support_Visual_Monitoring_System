@@ -18,6 +18,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from utils.live_baseline import allow_measurements, read_report
 from utils.common import (SENTINEL, get_any, log, now_ts, put_blocking,
                           put_backpressure, select_model_weights, to_float)
 from utils.inference import DetInference, make_byte_tracker, tracker_update
@@ -275,6 +276,7 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
     loc_cfg = marker_cfg.get("localization", {})
     calib_cfg = marker_cfg.get("calibration", {})
     runtime = cfg["runtime"]
+    live_guard = runtime["capture"].get("live_baseline") if runtime.get("managed_run") else None
     anchor_cfg = runtime["init"]["anchor"]
     max_frames = int(runtime["batch"]["marker"]["max_frames"])
     batch_timeout = float(runtime["batch"]["marker"]["timeout_ms"]) / 1000.0
@@ -331,6 +333,8 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
             # fixed 依赖同一套稳定 pid，ECC 启用时身份初始化必须一起恢复。
             session.persist_flag = True
 
+    last_candidate = {}
+
     def emit(session, msg, record, frame_pids, frame_records):
         pid = record["pid"]
         if msg.get("tracking_discontinuity"):
@@ -366,6 +370,19 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
         record['zero_basis'] = zero.get('basis', 'legacy_design_assumption')
         fixed = getattr(session.localizer, 'fixed_entries', {}).get(pid, {}).get('reference', {})
         record['elongation'] = thermal_service.frame_tension(record, fixed.get('frame_id'))
+        if runtime.get('managed_run') and record.get('measurement_valid') and record.get('continuous'):
+            from utils.result_store import candidate
+            import cv2
+            window = int(msg['ts'] // marker_cfg['fft']['window_s'])
+            key = (session.cam_id, pid)
+            if last_candidate.get(key) != window:
+                representative = msg['frame'].copy()
+                x, y, u, v = map(int, record['box'])
+                cv2.rectangle(representative, (x, y), (u, v), (0, 220, 255), 3)
+                cv2.putText(representative, f"{pid}  t={msg['ts']:.2f}s", (x, max(25,y-10)),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 220, 255), 2)
+                candidate(runtime['output_dir'], f'w{window}_{pid}.jpg', representative)
+                last_candidate[key] = window
         record = _json_value(record)
         session.output_previous[pid] = record.copy()
         session.last_outputs[pid] = record.copy()
@@ -383,6 +400,8 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                 "dx_px": record["cum_dx_px"], "dy_px": record["cum_dy_px"],
             }, stop_event)
 
+    capture_epochs = {}
+    pending_spectrum_restart = set()
     online = {c["id"] for c in cameras}
     queues = [(c["id"], frame_queues[c["id"]]) for c in cameras]
     log(tag, f"启动，摄像头: {sorted(online)}")
@@ -410,7 +429,11 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                         "cam_id": cid, "ts": now_ts()})
                     put_blocking(spectrum_q, {
                         "branch": "marker", "kind": "camera_done",
-                        "cam_id": cid, "ts": now_ts()})
+                        "cam_id": cid, "ts": now_ts(),
+                        "discard_partial": bool(live_guard and read_report(
+                            Path(runtime["output_dir"]).parent).get("phase") in
+                            ("blocked", "disconnected", "reconnecting", "checking", "targets")),
+                    })
                 else:
                     put_blocking(result_q, {
                         "branch": "marker", "kind": "camera_done",
@@ -497,7 +520,19 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                     log(tag, f"{cam_id} 推理结果不足，缺失帧输出保持值")
                     results.extend([None] * (len(frames) - len(results)))
                 for msg, frame, result in zip(msgs, frames, results):
-                    if msg.get("reset_session"):
+                    if live_guard and msg['capture_epoch'] != capture_epochs.setdefault(cam_id, 0):
+                        capture_epochs[cam_id] = msg['capture_epoch']
+                        session = sessions[cam_id] = MarkerCameraSession(
+                            session.cam, model_cfg, anchor_cfg, runtime, False, result_q, tag)
+                        session.localizer = ContinuousLocalizer(loc_cfg.get("ecc", {}))
+                        session.localizer.attach_init(session.init_dir, session.cam_id)
+                        for key in [key for key in last_candidate if key[0] == cam_id]:
+                            del last_candidate[key]
+                        pending_spectrum_restart.add(cam_id)
+                        if spectrum_q is not None:
+                            put_backpressure(spectrum_q, {'kind':'capture_break','cam_id':cam_id,
+                                                         't':msg['ts']}, stop_event)
+                    elif msg.get("reset_session"):
                         session.finalize_init()
                         # Keep every capture epoch's initialization isolated: a
                         # reconnect must not restore the previous fixed template.
@@ -527,6 +562,20 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
                     session.thermal_sample = live_sample[0] if cam_id in live_ids else file_sample
                     session.handle_init(dets, msg["ts"])
+                    def verify_target(pid, det):
+                        if session.localizer.enabled:
+                            return session.localizer.verify_fixed(pid, gray, det['box'])
+                        center, _, valid = localize_one(frame, det['box'], loc_cfg, None, None, True)
+                        return center is not None and valid
+                    if not allow_measurements(session, live_guard, session.registry.targets, dets, 'raw_id', loaded=session.registry.loaded_from_disk, validate=verify_target):
+                        continue
+                    if cam_id in pending_spectrum_restart:
+                        pending_spectrum_restart.remove(cam_id)
+                        if spectrum_q is not None:
+                            # The first complete window starts after target verification,
+                            # not after the background check alone.
+                            put_backpressure(spectrum_q, {'kind':'capture_break','cam_id':cam_id,
+                                                         't':msg['ts']}, stop_event)
                     # 复制一份帧用于绘制/发布，避免污染首帧存档（persist_init 用原帧）
                     _disp = frame.copy()
                     _dh, _dw = frame.shape[:2]

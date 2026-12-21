@@ -25,6 +25,7 @@
 <button class="btn" type="button" aria-pressed="false">前后端通信</button>
 <button class="btn" type="button" aria-pressed="false" data-scene="enroll">首次建库</button>
 <button class="btn" type="button" aria-pressed="false" data-scene="restore">切回匹配</button>
+<button class="btn" type="button" aria-pressed="false" data-scene="configure">路线配置</button>
 </div>
 <div class="pv-key"><span><i style="--k:var(--v)"></i>视频与帧</span><span><i class="pv-c" style="--k:var(--c)"></i>控制与配置</span><span><i style="--k:var(--d)"></i>分析数据</span><span><i class="pv-a" style="--k:var(--a)"></i>报警与通知</span><small id="pv-scope">单站 · 实时监测到客户通知</small></div>
 <div class="pv-tools"><div class="viz-row"><button class="btn" id="pv-play" type="button">暂停</button><button class="btn" id="pv-next" type="button">下一步</button><button class="btn" id="pv-restart" type="button">重播</button><button class="btn btn-primary" id="pv-send" type="button" hidden>模拟确认发送</button></div><div class="viz-row"><label class="form-label text-small">数据库<select id="pv-db" class="form-select"><option>PostgreSQL</option><option>MySQL</option></select></label></div></div>
@@ -51,7 +52,7 @@ const ui=['screen','监测控制台','Vue 3 · ECharts','c'],api=['api','业务�
 const confirmStep=[[],'等待人工复核','核对类别、图片及客户。未确认不外发。','gate'];
 const scenes=[{
  scope:'单站 · 实时监测到客户通知',nodes:[ui,api,job,preview,gw,cam,photo,ai,db,phone,review,rule],order:[0,1,2,5,4,3,7,6,8,11,10,9],steps:[
- [[[0,1,'HTTPS','c']],'点击开始分析','提交视频源、分析参数和规则版本，返回任务编号。'],
+ [[[0,1,'HTTPS','c']],'点击开始分析','选择已发布路线，提交路线编号和配置版本。参数在「路线配置」中预先录入，后端返回运行编号。'],
  [[[1,2,'任务编号','c']],'后台启动','调度器按任务编号启动分析进程，关闭网页不影响运行。'],
  [[[2,5,'选择源','c']],'绑定视频源','按站点和设备通道识别视频源，查找该视角与分支的基准版本。'],
  [[[5,4,'RTSP','v']],'接入视频','网关共用一路主码流，分屏需要时再拉子码流。'],
@@ -104,7 +105,7 @@ const scenes=[{
  [[[5,4,'alarm','a'],[4,3,'报警编号','a']],'仅转发事件索引','中心按报警编号通过授权 HTTPS 获取图文。MQTT 不传视频、原图或逐帧数据。']
  ]},{
  scope:'业务通信 · 不传实时视频',nodes:[ui,api,['db','配置与规则','$DB','d'],['screen','前端大屏','曲线 · 报警中心','c'],['api','业务接口','WebSocket','c'],['db','结果与事件','同一数据库','d']],order:[0,1,2,5,4,3],steps:[
- [[[0,1,'HTTPS','c']],'保存配置','前端提交源编号、算法参数与判警条件。后端验证权限、单位和取值范围。'],
+ [[[0,1,'HTTPS','c']],'保存配置','前端提交路线草稿，包含任务、标定、施工记录和判警条件。后端校验并发布版本。'],
  [[[1,2,'规则版本','c']],'持久化配置','规则带生效时间和版本。修改振幅报警线不改变算法静稳筛选参数。'],
  [[[2,5,'版本关联','d']],'按版本关联','分析结果独立写入。后台作业读取已提交数据及生效规则，生成关联版本的报警事件。'],
  [[[5,4,'事件索引','d']],'读取已提交事件','业务服务按站点过滤已提交的任务状态、指标摘要和报警编号。'],
@@ -129,6 +130,16 @@ const scenes=[{
  [[[3,6,'当前帧','v']],'重新识别 A 的 M2','多帧确认位置与模板，示例纵坐标为 406 px。若遮挡或身份有歧义，标记无效，不参与正式判警。'],
  [[[6,7,'原编号','d']],'恢复 A 的测量零点','A 的 M2 零点是 400 px，B 的是 520 px。不能套用 B 的零点，也不能把当前 406 px 设为零点。'],
  [[[7,8,'入库','d']],'真实位移仍为 +3.0 mm','示例：(406 − 400) × 0.5 mm/px = +3.0 mm。保存版本和质量，重新累积窗口，再按库中规则判警。']
+ ]},{
+ scope:'路线配置 · 先发布，后启动',nodes:[['screen','新建视频路线','站点 · 机位','c'],['cam','测试视频源','主子码流 / 文件','v'],['box','选择分析任务','立柱 / 支架','c'],['chip','工程与测点','施工温度 · 跨长','d'],['frames','预览算法输入','原图与处理图','v'],['rule','标定与校正','内参 · 畸变 · 外参','d'],['rule','算法与规则','采样 · 窗口 · 阈值','c'],['db','发布路线版本','$DB','d'],['screen','开始分析','只选已发布路线','c']],order:[0,1,2,5,4,3,6,7,8],steps:[
+ [[[0,1,'接入','c']],'登记机位和来源','选电站、设备通道或视频文件。连接测试读取画面尺寸、编码和帧率，不修改测量基准。'],
+ [[[1,2,'测试帧','v']],'先确定立柱或支架任务','一条路线对应一个视角和一种任务。选择分支后仅显示适用的测量参数。'],
+ [[[2,5,'任务','c']],'按分支配置标定','立柱填 K、dist 和标定分辨率；三维模式另填 R、t。支架按真实靶标直径标定比例。'],
+ [[[5,4,'校正','d']],'核对实际输入','立柱图像相对角允许整帧去畸变；三维反投影与支架原像素定位不做整帧校正。异常必须提示。'],
+ [[[4,3,'测点','d']],'录入施工资料','施工温度与设计参考分别记录。支架绑定跨长、高低侧和靶标，建库温度和运行温度以后单独采集。'],
+ [[[3,6,'参数','c']],'选择算法和报警规则','确认采样、标定采集、频谱窗口和报警模板。静稳筛选与报警线分开，避免改报警线影响索力。'],
+ [[[6,7,'预检','c']],'校验后发布版本','草稿可保存但不能启动。后端核验必填项、工程参数、标定与基准兼容性，保存有效版本。'],
+ [[[7,8,'版本号','c']],'值班员选择已发布路线','点击开始才由后端连接分析流。新源进入「首次建库」，已有源进入「切回匹配」。']
  ]}];
 
 const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -229,13 +240,13 @@ new ResizeObserver(()=>{if(width!==Math.floor(svg.getBoundingClientRect().width)
 <div class="wrap" id="tech">
 <div class="sheetTitle"><h2>单站首版 · 8 组核心能力</h2><a href="monitoring_platform_plan.html">查看完整建设方案 →</a></div>
 <div class="spec">
-<section><b>01</b><div><h3>监测前端<strong>Vue 3 · Vite · ECharts</strong></h3><p>保留现有大屏，补充视频源、分析参数、报警规则和客户联系人配置。支持启动、停止、历史曲线、报警复核与发送。</p></div></section>
+<section><b>01</b><div><h3>监测前端<strong>Vue 3 · Vite · ECharts</strong></h3><p><a href="monitoring_development_roadmap.html#p2">路线向导</a>先确定视频源、任务、标定、施工温度和报警规则。支持启动、停止、历史曲线、报警复核与发送。</p></div></section>
 <section><b>02</b><div><h3>业务接口<strong>Python · FastAPI · HTTPS · WebSocket</strong></h3><p>HTTPS 处理配置、任务、历史和发送请求；WebSocket 推送状态、指标摘要和事件编号。断线重连后按游标补查。</p></div></section>
 <section><b>03</b><div><h3>任务运行<strong>Supervisor · Python 多进程</strong></h3><p>复用项目的 utils/supervisor.py 和进程队列。后台管理任务生命周期，防止重复启动；实时任务优先，离线任务可限速。</p></div></section>
 <section><b>04</b><div><h3>视频接入与分流<strong>RTSP · MediaMTX · WebRTC / HLS</strong></h3><p>主码流给后端分析，网页多画面优先看子码流，单画面可切高清。网页退出只释放预览会话。预览不走 MQTT。</p></div></section>
 <section><b>05</b><div><h3>解码与图像处理<strong>FFmpeg · OpenCV</strong></h3><p>解码网络流与本地文件，保留帧号、时间戳和图像坐标。仅当浏览器编码不兼容时，对预览分支单独转码。</p></div></section>
 <section><b>06</b><div><h3>视觉测量<strong>YOLO · OpenVINO · NumPy</strong></h3><p>沿用立柱角度检测、靶标亚像素跟踪、振幅、挠度、FFT 与索力估算。拆分静稳筛选参数和报警阈值，避免改报警线导致测量结果变化。</p></div></section>
-<section><b>07</b><div><h3>数据与证据<strong>PostgreSQL 或 MySQL / InnoDB · JPEG</strong></h3><p>只部署一种关系库，原方案默认 PostgreSQL；已有 MySQL 运维体系可改用 InnoDB。正常值、异常值、缺测和质量均入库。基准原图、目标零点与 ECC 模板直接入库；报警图片单独存放。<a href="monitoring_platform_plan.html#features">查看特征库设计 →</a></p></div></section>
+<section><b>07</b><div><h3>数据与证据<strong>PostgreSQL 或 MySQL / InnoDB · JPEG</strong></h3><p>此处为正式架构演示，不代表当前后端已接入。当前联调用 SQLite/WAL；正式库默认 PostgreSQL，MySQL/InnoDB 仅作现场约束下的备选，不双主库并行。详见<a href="monitoring_database_design.md">数据库设计</a>。正常值、异常值、缺测和质量均入库。基准原图、目标零点与 ECC 模板直接入库；报警图片单独存放。<a href="monitoring_platform_plan.html#features">查看特征库设计 →</a></p></div></section>
 <section><b>08</b><div><h3>判警与客户通知<strong>后台作业 · 渠道接口</strong></h3><p>结果与待判任务同事务提交，再按生效规则判警。保存类别、描述和标注 JPEG，不生成报警视频。人工确认后发送，按通知编号去重，记录渠道回执。</p></div></section>
 </div>
 <p class="guide"><b>按能力计数，不要求部署 8 套服务。</b> 单站先部署业务 API、分析进程组、后台作业、媒体网关与一个数据库。前端可由业务服务托管，报警图片先放受控磁盘；首版无需额外引入 Kafka、Redis 或 Kubernetes。</p>
@@ -248,5 +259,5 @@ new ResizeObserver(()=>{if(width!==Math.floor(svg.getBoundingClientRect().width)
 <section><b>B</b><div><h3>数据库重启后不丢判警任务</h3><p>模拟写库故障与任务重启；本地持久化缓冲，恢复后按唯一键补写，同一窗口不能重复建警。无效窗口应显示原因，不能作为正常或恢复依据。</p></div></section>
 <section><b>C</b><div><h3>报警证据与通知一致</h3><p>核对编号、目标、时间窗和标注图。图片缺失时只报内部异常，禁止误发。微信按账号资质与授权选择消息或受控详情链接，短信、邮件可备选；演示不会真实送达手机。</p></div></section>
 <section><b>D</b><div><h3>访问隔离与恢复</h3><p>校验站点权限、TLS、短时图片授权、操作审计与备份恢复。另监控摄像头离线、网关重连、存储容量、待判队列积压和通知失败。</p></div></section></div></div>
-<footer><a href="monitoring_platform_plan.html">系统方案</a><a href="07_monitoring_platform.svg">静态架构图</a>柔性光伏支架视觉监测系统 · 方案评审版 · 非生产控制台</footer>
+<footer><a href="monitoring_development_roadmap.html">开发路线</a><a href="monitoring_platform_plan.html">系统方案</a><a href="07_monitoring_platform.svg">静态架构图</a>柔性光伏支架视觉监测系统 · 方案评审版 · 非生产控制台</footer>
 </main></body></html>

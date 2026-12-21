@@ -28,8 +28,8 @@ def _undistorter(calibration: dict):
     def und(frame):
         try:
             return cv2.undistort(frame, K, dist)
-        except cv2.error:
-            return frame
+        except cv2.error as exc:
+            raise RuntimeError('去畸变失败，禁止以原帧替代校正帧') from exc
 
     return und
 
@@ -191,12 +191,13 @@ def _clip_cut_loop(clip_q, buffers, stop_event):
 
 
 def _camera_loop(cam, out_q, result_q, stop_event, branch, sample_fps,
-                 undistort, reconnect_s, block_on_full=False, rolling=None):
+                 undistort, reconnect_s, block_on_full=False, rolling=None, guard=None, output_dir="output"):
     """单个摄像头的读流线程。out_q=帧队列；result_q=结果队列（事件）。"""
     from .common import now_ts
 
     cam_id, url = cam["id"], cam["url"]
     realtime = is_realtime_source(url)
+    source_label = cam_id if realtime else url
     und = _undistorter(cam.get("calibration")) if undistort else (lambda f: f)
     tag = f"capture-{cam_id}"
 
@@ -206,13 +207,35 @@ def _camera_loop(cam, out_q, result_q, stop_event, branch, sample_fps,
             "event": evt, "ts": now_ts(), "detail": detail,
         })
 
+    if guard:
+        from . import live_baseline as lb
+        init = Path(output_dir) / branch / cam_id / 'init'
+        init.mkdir(parents=True, exist_ok=True)
+        folder = Path(output_dir).parent
+
     frame_counter = 0
     source_offset = 0.0
+    epoch = 0
+    retries = 0
+
+    def retry_or_pause(detail):
+        nonlocal retries
+        if not guard['restore'] or retries >= 3:
+            lb.report(folder, 'disconnected', detail + '；已暂停，请检查视频后重新启动')
+            return False
+        retries += 1
+        lb.report(folder, 'reconnecting', f'{detail}；第 {retries}/3 次尝试重连并复核')
+        return not stop_event.wait(reconnect_s)
+
     while not stop_event.is_set():
-        cap = open_camera(url)
+        cap = open_camera(url, timeout_ms=6000) if guard else open_camera(url)
         if cap is None:
-            _event("camera_open_failed", str(url))
-            log(tag, f"{cam_id} 打开摄像头失败（网络/凭证/通道？），{reconnect_s}s 后重连: {url}")
+            if guard:
+                if retry_or_pause('无法打开实时视频'):
+                    continue
+                break
+            _event("camera_open_failed", str(source_label))
+            log(tag, f"{cam_id} 打开摄像头失败（网络/凭证/通道？），{reconnect_s}s 后重连: {source_label}")
             if not realtime:
                 out_q.put(SENTINEL)  # 视频文件打不开：一次性失败即下线
                 return
@@ -224,13 +247,29 @@ def _camera_loop(cam, out_q, result_q, stop_event, branch, sample_fps,
         src_fps = configured_fps or reported_fps
         if not np.isfinite(src_fps) or src_fps <= 0:
             if branch == "marker":
+                if guard:
+                    lb.report(folder, 'blocked', '缺少可信源帧率，禁止恢复靶标测量')
                 cap.release()
                 _event("camera_open_failed", "缺少可信源帧率：请配置 cameras[].source_fps；禁止猜25Hz用于索力")
                 out_q.put(SENTINEL)
                 return
             src_fps = 25.0
+        if guard:
+            try:
+                ready = lb.verify_connection(cap, stop_event, src_fps, guard, init, folder)
+            except ConnectionError:
+                cap.release()
+                if retry_or_pause('固定背景复核期间视频中断'):
+                    continue
+                break
+            except (ValueError, OSError, cv2.error) as exc:
+                lb.report(folder, 'blocked', str(exc) if isinstance(exc, ValueError) else '基准复核图像读写或解码失败')
+                ready = False
+            if not ready:
+                cap.release()
+                break
         _event("camera_connected")
-        log(tag, f"{cam_id} 摄像头已连接（realtime={realtime}, 源FPS≈{src_fps:.1f}）: {url}")
+        log(tag, f"{cam_id} 摄像头已连接（realtime={realtime}, 源FPS≈{src_fps:.1f}）: {source_label}")
 
         frame_id = frame_counter
         connection_first_id = frame_id
@@ -243,6 +282,8 @@ def _camera_loop(cam, out_q, result_q, stop_event, branch, sample_fps,
         while not stop_event.is_set():
             ok = cap.grab()
             if not ok:
+                if guard:
+                    break
                 fail_count += 1
                 if realtime and fail_count >= 30:
                     _event("camera_degraded", "连续 30 次取流失败")
@@ -263,19 +304,28 @@ def _camera_loop(cam, out_q, result_q, stop_event, branch, sample_fps,
 
             ok, frame = cap.retrieve()
             if not ok or frame is None:
+                if guard:
+                    break
                 fail_count += 1
                 frame_id += 1  # grab consumed a source frame; retain its missing identity
                 continue
+            if guard and frame.shape[1::-1] != tuple(guard['size']):
+                lb.report(folder, 'blocked', '运行中分辨率变化，禁止继续沿用原零点')
+                break
             fail_count = 0
 
             arrival_t = time.perf_counter() - started
+            if guard and retries and arrival_t >= 30 and source_t - source_offset >= 30:
+                retries = 0  # Renew the retry budget only after a stable stream.
             # CFR source clock, NOT receive/decode scheduling intervals. PTS remains
             # preferable for VFR streams or unknown upstream loss.
-            ts = source_t if branch == "marker" else (arrival_t if realtime else source_t)
+            ts = source_t if branch == "marker" else ((source_offset + arrival_t) if guard else arrival_t) if realtime else source_t
             msg = {"cam_id": cam_id, "frame_id": frame_id, "ts": ts,
                    "source_fps": src_fps, "arrival_t": arrival_t,
                    "time_basis": "source_frame_clock_cfr_assumed",
                    "frame": und(frame)}
+            if guard:
+                msg['capture_epoch'] = epoch
             # 实时流滚动缓冲：把同源 ts 的帧推入缓冲，供振动报警切窗复用
             if rolling is not None:
                 try:
@@ -304,6 +354,13 @@ def _camera_loop(cam, out_q, result_q, stop_event, branch, sample_fps,
         frame_counter += gap_frames
         source_offset += (frame_id - connection_first_id + gap_frames) / src_fps
         cap.release()
+        if guard:
+            if not stop_event.is_set() and not (folder / lb.TERMINAL).exists():
+                _event('camera_degraded', '实时视频中断；禁止跨断流续接旧窗口')
+                epoch += 1
+                if retry_or_pause('实时视频中断'):
+                    continue
+            break
         if realtime and not stop_event.is_set():
             stop_event.wait(reconnect_s)  # 断线重连循环
 
@@ -327,6 +384,8 @@ def run_capture(branch: str, cameras: list, frame_queues: dict, result_q,
         while not ready_event.is_set() and not stop_event.is_set():
             stop_event.wait(0.5)
         if stop_event.is_set():
+            for q in frame_queues.values():
+                q.put(SENTINEL)
             log(tag, "收到停止信号，放弃启动")
             return
         log(tag, "推理就绪，开始抽帧")
@@ -353,14 +412,15 @@ def run_capture(branch: str, cameras: list, frame_queues: dict, result_q,
         rolling = None
         # 仅 marker 分支的实时相机需要滚动缓冲（振动报警切窗）；pole 不产振动报警，
         # 且 RTSP 实时流的 ts 与 displacement 同源，切窗才能对齐。
-        if branch == "marker" and is_realtime_source(cam["url"]):
+        if clip_q is not None and branch == "marker" and is_realtime_source(cam["url"]):
             rolling = RollingBuffer(cam["id"], output_dir, rtsp_seg_s,
                                     rtsp_rolling_s, 25.0)
             buffers[cam["id"]] = rolling
         t = threading.Thread(
             target=_camera_loop,
             args=(cam, q, result_q, stop_event, branch, sample_fps,
-                  cam_undistort, reconnect_s, block_on_full, rolling),
+                  cam_undistort, reconnect_s, block_on_full, rolling,
+                  runtime_cfg.get("live_baseline"), output_dir),
             daemon=True,
         )
         t.start()

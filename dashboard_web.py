@@ -238,6 +238,41 @@ class DashboardWeb:
             with self.lock:
                 self.sessions.pop(self._token(env), None)
             return self._json(start, "200 OK", {"ok": True}, [self._cookie("", env)])
+        if path.startswith(('/api/routes/', '/api/route-image/')) and hasattr(self.app, 'routes'):
+            with self.lock:
+                valid = self.sessions.get(self._token(env), 0) > time.monotonic()
+            if not valid:
+                return self._json(start, '401 Unauthorized', {'error':'请先登录'})
+            if not self._same_origin(env):
+                return self._json(start, '403 Forbidden', {'error':'不接受跨站请求'})
+            action=path.rsplit('/',1)[-1]
+            image=path.startswith('/api/route-image/')
+            if action in ('cameras', 'camera-change') and not self._local(env):
+                return self._json(start,'403 Forbidden',{'error':'请在服务器本机管理摄像头'})
+            if action in ('notification-settings', 'notification-save', 'notification-test') and not self._local(env):
+                return self._json(start, '403 Forbidden', {'error':'请在服务器本机管理钉钉通知'})
+            if method != ('GET' if image or action in ('list','status','cameras','notification-settings') else 'POST'):
+                return self._json(start, '405 Method Not Allowed', {'error':'请求方式不正确'})
+            try:
+                if image:
+                    _,_,_,rid,name=path.split('/')
+                    return self._send(start,'200 OK',self.app.routes.image(rid,name),'image/jpeg')
+                data={}
+                if method=='POST':
+                    size=int(env.get('CONTENT_LENGTH') or 0)
+                    if not 0<size<=128*1024 or env.get('CONTENT_TYPE','').split(';')[0]!='application/json':
+                        raise ValueError('需要 JSON 配置，最大 128 KB')
+                    data=json.loads(env['wsgi.input'].read(size))
+                if action == 'alarm-action' and data.get('action') == 'notify' and not self._local(env):
+                    return self._json(start, '403 Forbidden', {'error':'仅允许服务器本机人工发送通知'})
+                result=self.app.routes.dispatch(action,data)
+                return self._json(start,'202 Accepted' if action=='start' else '200 OK',result)
+            except ValueError as exc:
+                return self._json(start,'400 Bad Request',{'error':str(exc)[:180]})
+            except (TypeError,KeyError,IndexError,AttributeError,OverflowError):
+                return self._json(start,'400 Bad Request',{'error':'参数格式不正确，请检查矩阵、数值与必填项'})
+            except Exception:
+                return self._json(start,'503 Service Unavailable',{'error':'操作失败，请检查视频、标定和本地存储'})
         if path == '/api/environment/location' and method == 'POST':
             with self.lock:
                 valid = self.sessions.get(self._token(env), 0) > time.monotonic()
@@ -281,7 +316,17 @@ class DashboardWeb:
                 elif path == '/api/environment/elongation':
                     t = float(q['t'][0]) if 't' in q else None
                     manual = float(q['temperature_c'][0]) if 'temperature_c' in q else None
-                    result = self.environment.elongation(q.get('cam', [''])[0], t,
+                    cam=q.get('cam',[''])[0]
+                    job=self.app.routes.latest().get(cam) if hasattr(self.app,'routes') else None
+                    service=self.environment
+                    if job and job['task']=='marker':
+                        from dashboard_environment import EnvironmentService
+                        folder=self.app.routes.home/job['id']
+                        config=job['config']
+                        info={cam:{'source_type':'stream' if '://' in config['url'] or config['url']=='@configured' else 'file'}}
+                        service=EnvironmentService(ROOT,folder/'output',info,force_path=folder/'cable_force.yaml',
+                            window_s=config['marker']['fft']['window_s'],amp_threshold=config['marker']['static_amp_limit_mm'])
+                    result = service.elongation(cam, t,
                         temperature_mode=q.get('temperature_mode', ['historical'])[0],
                         manual_temperature=manual)
                 else:

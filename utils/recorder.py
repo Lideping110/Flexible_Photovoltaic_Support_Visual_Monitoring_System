@@ -59,10 +59,17 @@ class _LatestState:
         }
 
 
-def run_recorder(result_q, output_dir, stop_event):
+def run_recorder(result_q, output_dir, stop_event, managed=None):
     tag = "recorder"
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
+    store = None
+    if managed:
+        from .result_store import ResultStore
+        from .managed_db import postgres_enabled
+        from .upload_queue import BufferedStore
+        backend = BufferedStore if postgres_enabled(output_dir.parent.parent / 'monitoring.sqlite3') else ResultStore
+        store = backend(output_dir, managed)
     handles = {}          # (branch, cam_id, kind) -> file handle
     latest = {}           # cam_id -> _LatestState
     marker_done = {}      # cam_id -> {"inference": bool, "spectrum": bool, "ts": ...}
@@ -103,6 +110,8 @@ def run_recorder(result_q, output_dir, stop_event):
                 return
         path = output_dir / branch / cam_id / "latest.json"
         tmp = path.with_suffix(".json.tmp")
+        if store:
+            store.snapshot({key: value for key, value in st.to_dict().items() if key != "spectrum"})
         try:
             with tmp.open("w", encoding="utf-8") as f:
                 json.dump(st.to_dict(), f, ensure_ascii=False)
@@ -137,6 +146,8 @@ def run_recorder(result_q, output_dir, stop_event):
             try:
                 msg = result_q.get(timeout=1.0)
             except Exception:
+                if store:
+                    store.tick()
                 continue
             if msg is SENTINEL:
                 break
@@ -146,6 +157,8 @@ def run_recorder(result_q, output_dir, stop_event):
             data = msg.get("data")
             ts = msg.get("ts")
 
+            if store:
+                store.add(msg)
             if kind == "frame_snapshot":
                 # 推理端在每个输入帧（包括“本帧无目标”）后发布当前目标集合。
                 # latest.json 只保留这一帧仍存在的目标，避免目标离开画面后
@@ -241,9 +254,13 @@ def run_recorder(result_q, output_dir, stop_event):
                 pass
         # 收尾兜底：节流可能把最后一条快照攒着没写，这里强制补齐，
         # 否则大屏在数据静态化后会一直显示倒数第二条状态。
-        for cam_id, st in list(latest.items()):
-            if st.branch:
-                _flush_latest(cam_id, st.branch, force=True)
+        try:
+            for cam_id, st in list(latest.items()):
+                if st.branch:
+                    _flush_latest(cam_id, st.branch, force=True)
+        finally:
+            if store:
+                store.close()
         try:
             events_f.close()
         except Exception:
