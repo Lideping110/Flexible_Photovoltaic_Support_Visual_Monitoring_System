@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>柔性光伏支架 · 视频监测数据流</title>
+<style>
+:root{color-scheme:light dark;--background:light-dark(#fff,#131e29);--foreground:light-dark(#172f43,#ecf3fa);--muted-foreground:light-dark(#496276,#adbfce);--border:light-dark(#d9e3ea,#394d60);--back:light-dark(#eff4f7,#0d151f);--viz-series-1:light-dark(#087c72,#53d8c4);--viz-series-2:light-dark(#1e64bf,#7fb6ff);--viz-series-3:light-dark(#7150b2,#bc9cff);--viz-series-4:light-dark(#b64c0f,#ffab6b);--secondary:light-dark(#edf3f7,#1b2b39);--font-size-base:15px}
+*{box-sizing:border-box}body{margin:0;background:var(--back);color:var(--foreground);font:15px/1.65 'Microsoft YaHei','PingFang SC',system-ui,sans-serif}main{max-width:1300px;margin:auto;padding:27px 3% 40px}header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:20px}h1,h2,h3,p{margin:0}h1{font-size:clamp(21px,3.3vw,30px);font-weight:650;letter-spacing:.02em}h2{font-size:20px}h3{font-size:16px;font-weight:600}a{color:var(--viz-series-1);text-decoration:none}header small{font-weight:600;font-size:13px;color:var(--viz-series-1);letter-spacing:.06em}.wrap{border:1px solid var(--border);border-radius:18px;background:var(--background);padding:20px 2.4%;margin-bottom:20px}.viz-row,.viz-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.viz-controls{gap:6px}.btn,select{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--border);border-radius:8px;background:var(--background);color:var(--foreground);padding:7px 12px;font:inherit;font-size:14px;cursor:pointer;line-height:1.4}.btn:hover,select:hover{background:var(--secondary)}.btn[aria-pressed=true],.btn-primary{background:var(--foreground);color:var(--background);border-color:var(--foreground)}.btn-primary:hover{opacity:.88;background:var(--foreground)}.btn:disabled{opacity:.55;cursor:auto}.form-label{display:flex;align-items:center;gap:8px}button[hidden]{display:none}.text-small,small{font-size:13px}.text-muted,small{color:var(--muted-foreground)}.tabular-nums{font-variant-numeric:tabular-nums}hr{border:none;border-top:1px solid var(--border);margin:15px 0}.viz-badge{font-size:12px;color:var(--viz-series-1);background:color-mix(in srgb,var(--viz-series-1) 8%,var(--background));padding:3px 9px;border-radius:7px}.sheetTitle{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:16px}.spec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 35px}.spec section{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;padding:14px 0;border-top:1px solid var(--border)}.spec section>b{font:500 15px/1.8 monospace;color:var(--viz-series-1)}.spec p{font-size:14px;color:var(--muted-foreground);margin-top:4px}.spec strong{font-weight:550;color:var(--viz-series-2);margin-left:8px;font-size:14px}footer{padding:0 5px;font-size:13px;color:var(--muted-foreground)}footer a{margin-right:12px}.guide{margin-top:14px;border-left:3px solid var(--viz-series-1);padding:0 14px;font-size:14px} @media(max-width:800px){.spec{grid-template-columns:1fr}main{padding:14px 2%}.wrap{padding:15px 2%;border-radius:11px}.btn,select{font-size:13px;min-height:44px;padding:6px 9px}.spec strong{display:block;margin-left:0}header{padding:0 6px}}@media print{.btn,.viz-controls,header a{display:none}body{background:var(--background)}.wrap{break-inside:avoid;border:none;padding:0}main{padding:0}.spec section{break-inside:avoid}}
+</style></head><body><main>
+<header><div><small>柔性光伏支架　 /　 技术方案　 02</small><h1>视频监测系统 · 数据流向</h1></div><a href="#tech">查看技术选型 ↓</a></header>
+<div class="wrap">
+<div id="pv-flow-map">
+<style>
+#pv-flow-map{--v:var(--viz-series-1);--c:var(--viz-series-2);--d:var(--viz-series-3);--a:var(--viz-series-4);--ink:var(--foreground);--paper:var(--background);--side:color-mix(in srgb,var(--ink) 9%,var(--paper));--line:color-mix(in srgb,var(--ink) 56%,var(--paper));--ghost:color-mix(in srgb,var(--ink) 26%,var(--paper))}
+#pv-flow-map .pv-head,#pv-flow-map .pv-tools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+#pv-flow-map .pv-head{margin-bottom:12px;padding-right:10px}#pv-flow-map .pv-key{display:flex;gap:6px 15px;flex-wrap:wrap;align-items:center;margin:14px 0 2px;font-size:13px}#pv-flow-map .pv-key span{display:inline-flex;align-items:center;gap:6px}#pv-flow-map .pv-key i{width:20px;display:inline-block;border-top:2px solid var(--k)}#pv-flow-map .pv-key .pv-c{border-top-style:dashed}#pv-flow-map .pv-key .pv-a{border-top:3px dotted var(--k)}
+#pv-flow-map .pv-art{width:100%;display:block;overflow:visible}#pv-flow-map .pv-art text{font-family:inherit;fill:var(--ink)}#pv-flow-map .pv-art .pv-sub{font-size:12px;fill:var(--muted-foreground)}#pv-flow-map .pv-art .pv-lab{font-size:12px;fill:color-mix(in srgb,currentColor 82%,var(--ink));paint-order:stroke;stroke:var(--paper);stroke-width:5px;stroke-linejoin:round}#pv-flow-map .pv-wire{fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}#pv-flow-map .pv-step{margin:8px 0 4px;display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap;font-size:14px;min-height:28px}#pv-flow-map .pv-step strong{font-weight:550}#pv-flow-map .pv-index{font:500 13px ui-monospace,monospace;color:var(--muted-foreground)}#pv-flow-map .pv-tools{border-top:1px solid var(--border);padding-top:10px;margin-top:12px}#pv-flow-map .pv-key small{margin-left:auto}#pv-flow-map .pv-current{fill:color-mix(in srgb,var(--ink) 4%,var(--paper));stroke:color-mix(in srgb,var(--ink) 15%,var(--paper))}#pv-flow-map .pv-glyph *{stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}#pv-flow-map .pv-glyph{stroke:var(--line);fill:var(--paper);stroke-width:1.3}#pv-flow-map .pv-glyph .pv-fill{fill:color-mix(in srgb,currentColor 14%,var(--paper));stroke:currentColor}#pv-flow-map .pv-glyph .pv-acc{stroke:currentColor;fill:none;stroke-width:1.9}#pv-flow-map .pv-glyph .pv-side{fill:var(--side)}#pv-flow-map .pv-glyph .pv-mark{fill:currentColor;stroke:none}
+</style>
+<div class="pv-head"><h3>8 组核心技术 · 2 组按需接入</h3><span class="text-muted text-small">方案演示 · 非实时数据</span></div>
+<div class="viz-controls" role="group" aria-label="演示场景" id="pv-modes">
+<button class="btn" type="button" aria-pressed="true">全链路</button>
+<button class="btn" type="button" aria-pressed="false">实时分析</button>
+<button class="btn" type="button" aria-pressed="false">文件分析</button>
+<button class="btn" type="button" aria-pressed="false">图片报警</button>
+<button class="btn" type="button" aria-pressed="false">国标 SIP</button>
+<button class="btn" type="button" aria-pressed="false">跨站 MQTT</button>
+<button class="btn" type="button" aria-pressed="false">前后端通信</button>
+<button class="btn" type="button" aria-pressed="false" data-scene="enroll">首次建库</button>
+<button class="btn" type="button" aria-pressed="false" data-scene="restore">切回匹配</button>
+</div>
+<div class="pv-key"><span><i style="--k:var(--v)"></i>视频与帧</span><span><i class="pv-c" style="--k:var(--c)"></i>控制与配置</span><span><i style="--k:var(--d)"></i>分析数据</span><span><i class="pv-a" style="--k:var(--a)"></i>报警与通知</span><small id="pv-scope">单站 · 实时监测到客户通知</small></div>
+<div class="pv-tools"><div class="viz-row"><button class="btn" id="pv-play" type="button">暂停</button><button class="btn" id="pv-next" type="button">下一步</button><button class="btn" id="pv-restart" type="button">重播</button><button class="btn btn-primary" id="pv-send" type="button" hidden>模拟确认发送</button></div><div class="viz-row"><label class="form-label text-small">数据库<select id="pv-db" class="form-select"><option>PostgreSQL</option><option>MySQL</option></select></label></div></div>
+<div class="pv-step" aria-live="polite"><span id="pv-no" class="pv-index"></span><strong id="pv-name"></strong><span class="text-muted" id="pv-info"></span></div>
+<svg class="pv-art" id="pv-scene" role="img" aria-label="视频监测系统模块与流向"></svg>
+<script>
+(()=>{
+const root=document.getElementById('pv-flow-map'),q=id=>root.querySelector('#pv-'+id),svg=q('scene'),buttons=[...q('modes').querySelectorAll('button')];
+const draw={
+cam:`<path class="pv-side" d="M-7 7v13h-18v6H1V8Z"/><path d="M-35-16 15-23 33-11-18 0Z"/><path class="pv-side" d="M-35-16-18 0 29-8 26 6-15 15-35 2Z"/><path class="pv-fill" d="M8-6 30-10 32 5 10 10Z"/><ellipse cx="21" cy="0" rx="7" ry="8" class="pv-mark"/><circle cx="23" cy="-2" r="2" stroke="none"/><path class="pv-acc" d="M-26-2l6 5"/>`,
+box:`<path d="M-34-12-13-24 34-13 14-1Z"/><path class="pv-side" d="M14-1 34-13V13L14 25Z"/><path d="M-34-12 14-1V25L-34 14Z"/><path d="M-34 1 14 12 34 0" fill="none"/><path class="pv-acc" d="M-27-4-13-1M-27 8-13 11M3 3l4 1M3 15l4 1"/><path class="pv-acc" d="M-14-14 6-10m-6-5 6 5-9 2"/>`,
+screen:`<path class="pv-side" d="M-7 11V21L-20 25H17L7 21V11Z"/><rect x="-34" y="-23" width="68" height="40" rx="3"/><path class="pv-fill" d="M-29-18H29V11H-29Z"/><path d="M-23 4V-7M22 4V-7M-23-7Q0 9 22-7" fill="none"/><path class="pv-acc" d="M-21-8-6-3 18-9 22-4-5 2-22-3Z"/><circle cx="19" cy="-13" r="2" class="pv-mark"/>`,
+api:`<path class="pv-side" d="M-32-9-12-22 34-11V11L13 24-32 14Z"/><path d="M-32-9 13 1 34-11-12-22Z"/><path d="M13 1V24M-32 2 13 12 34 0" fill="none"/><path class="pv-acc" d="M-26-2-11 1M-26 9-11 12M0 4l6 1M0 15l6 1M-9-14-15-12-10-8M6-12l6 4-7 2M2-15-4-6"/>`,
+file:`<path class="pv-side" d="M-23-18H9L19-9V26H-23Z"/><path d="M-17-24H12L23-13V20H-17Z"/><path class="pv-side" d="M12-24V-13H23Z"/><rect x="-11" y="-9" width="28" height="22" rx="2" class="pv-fill"/><path class="pv-mark" d="M0-4V8L9 2Z"/>`,
+frames:`<rect x="-32" y="-22" width="48" height="33" rx="3"/><rect x="-24" y="-16" width="48" height="33" rx="3" class="pv-side"/><rect x="-16" y="-10" width="48" height="33" rx="3"/><path class="pv-fill" d="M-11-5H27V17H-11Z"/><path class="pv-acc" d="M-8 12-1 3 6 8 14 0 24 12"/><circle cx="-2" cy="0" r="2" class="pv-mark"/>`,
+chip:`<path d="M-29-14H29M-29-5H29M-29 5H29M-29 14H29M-15-27V27M-5-27V27M5-27V27M15-27V27"/><rect x="-23" y="-21" width="46" height="42" rx="4" class="pv-side"/><rect x="-18" y="-16" width="36" height="32" rx="3"/><path class="pv-acc" d="M-15 1h6l4-11 6 21 5-15 4 5h5"/>`,
+db:`<path class="pv-side" d="M-25-17V17C-25 28 25 28 25 17V-17Z"/><path d="M-25-16V-4C-25 8 25 8 25-4V-16Z"/><ellipse cy="-17" rx="25" ry="8" class="pv-fill"/><path d="M-25 7C-25 19 25 19 25 7" fill="none"/><path class="pv-acc" d="M-16-7l6 1M-16 4l6 1M-16 15l6 1"/>`,
+rule:`<rect x="-28" y="-22" width="51" height="43" rx="4"/><path class="pv-acc" d="M-20 9-14 4-9 8-3-13 4-5 12-11 17-8"/><path d="M-23-2H19" stroke-dasharray="3 3"/><circle class="pv-fill" cx="17" cy="13" r="12"/><path class="pv-acc" d="M17 7V14M17 18v.5"/>`,
+photo:`<path class="pv-side" d="M-30-15 21-23 27 13-24 22Z"/><rect x="-25" y="-16" width="55" height="38" rx="3"/><path d="M-19 12V-6M24 12V-6M-19-5Q2 15 24-5" fill="none"/><path class="pv-acc" d="M-6-4H9V11H-6ZM-15 17H8"/><circle class="pv-mark" cx="2" cy="4" r="2.5"/>`,
+mail:`<path d="M-28-14H28V19H-28Z"/><path class="pv-side" d="M-28 19-5-2 5-2 28 19Z"/><path class="pv-fill" d="M-28-14 0 6 28-14Z"/><circle class="pv-fill" cx="23" cy="-13" r="11"/><path class="pv-acc" d="M18-13H28M24-17l4 4-4 4"/>`,
+phone:`<rect class="pv-side" x="-16" y="-27" width="33" height="55" rx="5"/><rect x="-17" y="-28" width="32" height="55" rx="5"/><path d="M-5-24H3M-5 23H3"/><path class="pv-fill" d="M-12-17H10V2H-12Z"/><path class="pv-acc" d="M-9-10Q-1 3 7-10M-10 8H8M-10 14H3"/>`};
+const ui=['screen','监测控制台','Vue 3 · ECharts','c'],api=['api','业务接口','Python · FastAPI','c'],job=['box','任务调度','Supervisor','c'],cam=['cam','摄像头接入','主流 / 子流','v'],gw=['box','媒体网关','MediaMTX','v'],preview=['screen','浏览器预览','WebRTC / HLS','v'],ai=['chip','解码与分析','FFmpeg · AI','v'],db=['db','结果数据库','$DB','d'],photo=['photo','候选帧暂存','JPEG · 窗口 ID','d'],review=['photo','报警中心','图文 · 人工复核','a'],rule=['rule','数据库判警','规则版本 · 质量','a'],phone=['phone','客户手机','授权图文详情','a'];
+// Each step owns one or more directed links. Links in a step are concurrent.
+const confirmStep=[[],'等待人工复核','核对类别、图片及客户。未确认不外发。','gate'];
+const scenes=[{
+ scope:'单站 · 实时监测到客户通知',nodes:[ui,api,job,preview,gw,cam,photo,ai,db,phone,review,rule],order:[0,1,2,5,4,3,7,6,8,11,10,9],steps:[
+ [[[0,1,'HTTPS','c']],'点击开始分析','提交视频源、分析参数和规则版本，返回任务编号。'],
+ [[[1,2,'任务编号','c']],'后台启动','调度器按任务编号启动分析进程，关闭网页不影响运行。'],
+ [[[2,5,'选择源','c']],'绑定视频源','按站点和设备通道识别视频源，查找该视角与分支的基准版本。'],
+ [[[5,4,'RTSP','v']],'接入视频','网关共用一路主码流，分屏需要时再拉子码流。'],
+ [[[4,7,'主码流','v'],[4,3,'按需预览','v']],'并行分流','主流首次接入时建库，已有基准先验证再测量。前端可看子流或复用主流。'],
+ [[[7,6,'代表帧','d']],'暂存同窗图片','保留原始分析帧及对应的窗口编号，不录制报警片段。'],
+ [[[7,8,'结果 + 图索引','d']],'先入库','全部结果、质量标记、图片引用与待判任务一并提交。'],
+ [[[8,11,'已提交值','d']],'按库中数据判警','读取生效规则，排除无效窗口，检查连续次数并去重。'],
+ [[[11,10,'事件 + JPEG','a']],'图文报警','按索引取同窗代表帧并标注。前端通过事件编号加载详情。'],
+ confirmStep,
+ [[[10,9,'通知服务','a']],'模拟发送完成','通过获准渠道通知客户查看图文，记录发送结果。演示不会真实发送。']
+ ]},{
+ scope:'实时 · 预览和分析并行',nodes:[cam,gw,preview,db,['chip','视觉分析','YOLO · OpenVINO','d'],['frames','主流解码','FFmpeg · OpenCV','v']],order:[0,1,2,5,4,3],steps:[
+ [[[0,1,'RTSP','v']],'一次拉主流','同一相机的高清预览与分析复用网关主流。子流单独按需接入。'],
+ [[[1,2,'预览流','v'],[1,5,'主码流','v']],'两路独立消费','分析支路保持原分辨率。若浏览器不兼容，只对预览转码并限制并发。'],
+ [[[5,4,'视频帧','v']],'验证基准后分任务计算','立柱按采样帧测角，靶标逐帧跟踪，按 30 秒窗口计算振幅等指标。'],
+ [[[4,3,'测量值','d']],'全量结果持久化','同时记录丢帧和窗口质量。资源不足时先限制预览，不用无效值判警。']
+ ]},{
+ scope:'离线 · 默认禁止通知客户',nodes:[ui,['file','文件入库登记','MP4 · 文件编号','v'],job,db,['chip','离线分析','跟踪 · 频谱','d'],['frames','顺序解码','FFmpeg · OpenCV','v'],['rule','离线判警','固定版本','a'],['photo','历史报警','描述 + JPEG','a'],['screen','结果查看','历史曲线 · 复核','c']],order:[0,1,2,5,4,3,6,7,8],steps:[
+ [[[0,1,'HTTPS','c']],'上传或选择文件','原文件放在受控目录，数据库记录文件指纹与编号。'],
+ [[[1,2,'文件编号','c']],'创建离线任务','用文件名 MD5 查候选，按大小和内容指纹确认源。首次建库，复跑先匹配。'],
+ [[[2,5,'读取文件','c']],'直接读原文件','不经过摄像头或实时媒体网关，网页拖动进度不会改变分析位置。'],
+ [[[5,4,'按序送帧','v']],'按视频时间计算','下游繁忙时等待，不因队列满主动丢帧。保留窗口代表帧。'],
+ [[[4,3,'结果 + 图索引','d']],'保存分析结果','写入原始时间轴、测量结果、质量及候选图引用。'],
+ [[[3,6,'已提交值','d']],'复算报警','用本次运行固定的规则判警，离线结果不混入现场实时报警。'],
+ [[[6,7,'标注图','a']],'留存图片','保存报警类别、数值和同窗 JPEG，不截取报警视频。'],
+ [[[7,8,'HTTPS','c']],'查看报告','前端按任务查询。默认不向客户发送离线报警。']
+ ]},{
+ scope:'图片报警 · 示例数据，非工程限值',nodes:[db,rule,['photo','证据归档','同窗 JPEG','a'],phone,['mail','通知服务','微信 / 短信等','a'],['screen','值班员复核','报警中心','a']],order:[0,1,2,5,4,3],steps:[
+ [[[0,1,'有效窗口','d']],'靶标 M2 · 振幅越限','示例：30 秒窗口振幅 28.6 mm，报警线 20 mm，连续 1 窗触发。'],
+ [[[1,2,'窗口 ID','a']],'保存标注图','按引用找回命中窗口代表帧，标注目标、时间、测量值与阈值，不抓当前直播。'],
+ [[[2,5,'图文详情','a']],'报警中心展示','推送报警编号，前端加载类别、描述与标注图。图片缺失时禁止外发。'],
+ confirmStep,
+ [[[5,4,'授权发送','a']],'提交模拟通知','校验联系人、站点权限和重复请求，冻结本次发送的描述与图片。'],
+ [[[4,3,'消息 / 链接','a']],'客户查看图文','按渠道权限发送图文或受控详情链接。渠道受理不代表客户已读。']
+ ]},{
+ scope:'可选 · GB/T 28181 设备或上级平台',nodes:[['cam','国标设备','摄像机 / NVR','v'],['box','国标网关','SIP 信令侧','c'],job,['frames','国标网关','媒体接收侧','v'],gw,ai],order:[2,1,0,3,4,5],steps:[
+ [[[0,1,'REGISTER','c']],'设备注册','示例为下级设备向国标接入网关注册；直连 RTSP 的相机可跳过该层。'],
+ [[[2,1,'通道编号','c']],'选择国标通道','调度器向国标网关请求点播指定设备通道。'],
+ [[[1,0,'INVITE','c']],'发起点播','通过 SIP 协商媒体接收地址和传输参数，SIP 不承载视频帧。'],
+ [[[0,3,'RTP / PS','v']],'接收媒体','示例为设备发送 RTP 封装的 PS 流，网关的信令侧和媒体侧属于同一接入层。'],
+ [[[3,4,'转 RTSP','v']],'转换接入协议','由国标网关解封装并发布兼容流，再接入统一媒体网关。'],
+ [[[4,5,'主码流','v']],'复用分析流程','后续解码、入库、判警和图文通知与直连相机一致。']
+ ]},{
+ scope:'可选 · 中心与现场双向通信',nodes:[['api','中心平台','任务下发','c'],['box','消息代理','MQTT Broker','c'],['box','现场节点','任务管理器','c'],['screen','中心平台','状态与报警','a'],['box','同一消息代理','MQTT Broker','a'],['db','现场数据','任务状态 · 事件','d']],order:[0,1,2,5,4,3],steps:[
+ [[[0,1,'cmd','c']],'发布命令','携带命令编号、任务编号、版本和有效期。启停命令不保留。'],
+ [[[1,2,'QoS 1','c']],'现场订阅','按站点授权，校验过期时间并持久化去重。'],
+ [[[2,5,'本地执行','d']],'现场独立运行','本地分析、入库、判警不依赖中心在线；断网期间保存待补发事件。'],
+ [[[5,4,'ack / status','c']],'回传状态','现场节点发布命令回执和心跳，区分已受理与执行结果。'],
+ [[[4,3,'状态','c']],'中心更新','中心按任务编号展示最新状态，掉线后按游标补查。'],
+ [[[5,4,'alarm','a'],[4,3,'报警编号','a']],'仅转发事件索引','中心按报警编号通过授权 HTTPS 获取图文。MQTT 不传视频、原图或逐帧数据。']
+ ]},{
+ scope:'业务通信 · 不传实时视频',nodes:[ui,api,['db','配置与规则','$DB','d'],['screen','前端大屏','曲线 · 报警中心','c'],['api','业务接口','WebSocket','c'],['db','结果与事件','同一数据库','d']],order:[0,1,2,5,4,3],steps:[
+ [[[0,1,'HTTPS','c']],'保存配置','前端提交源编号、算法参数与判警条件。后端验证权限、单位和取值范围。'],
+ [[[1,2,'规则版本','c']],'持久化配置','规则带生效时间和版本。修改振幅报警线不改变算法静稳筛选参数。'],
+ [[[2,5,'版本关联','d']],'按版本关联','分析结果独立写入。后台作业读取已提交数据及生效规则，生成关联版本的报警事件。'],
+ [[[5,4,'事件索引','d']],'读取已提交事件','业务服务按站点过滤已提交的任务状态、指标摘要和报警编号。'],
+ [[[4,3,'WebSocket','c']],'实时更新','网页接收状态和事件编号；按编号通过 HTTPS 获取受控图片。重连后用游标补查缺失记录。']
+ ]},{
+ scope:'首次建库 · 相机或文件',nodes:[['cam','登记视频源','相机通道 / 文件','v'],['api','规范化身份','设备号 / 文件名','c'],['db','MD5 字典','$DB','d'],['photo','基准原图','另存编号预览图','v'],['frames','首个有效帧','过滤黑帧与模糊','v'],['box','确认新源','分支 · 视角','c'],['chip','建立目标基准','立柱 / 靶标','d'],['db','特征库草稿','原图 · 零点 · 模板','d'],['rule','发布基准','生效版本 v1','d']],order:[0,1,2,5,4,3,6,7,8],steps:[
+ [[[0,1,'登记','c']],'登记相机或文件','相机用稳定设备号和通道，视频用规范文件名。只切网页预览不触发建库。'],
+ [[[1,2,'MD5','d']],'查询本站字典','先查候选再核实身份。文件还需核对大小和内容指纹，改名后也能查回原记录。'],
+ [[[2,5,'核实身份','d']],'确认没有历史基准','只对确认未建库的源、视角和分支初建。已有基准走「切回匹配」；查库失败不建新库。'],
+ [[[5,4,'分析流','v']],'选取有效起点','跳过黑帧、模糊帧和空检测，保留有效帧的帧号与采集时间。'],
+ [[[4,3,'首帧','v']],'保留未标注原图','选定不随支架运动的固定背景区域。另存编号预览图，避免标记污染匹配模板。'],
+ [[[3,6,'提取','d']],'按目标逐个建基准','立柱保存锚框、拟合线与角度。靶标保存零点、比例，启用 ECC 时另存精确模板。'],
+ [[[6,7,'写草稿','d']],'原图和特征一并入库','记录持久编号、标定和真实参考帧。目标未齐就继续采集，不发布空基准。'],
+ [[[7,8,'校验','d']],'发布 v1，开始测量','核验必需资产后事务发布。任务绑定此版本，重启时恢复它，不重新归零。']
+ ]},{
+ scope:'切回匹配 · A → B → A（示例）',nodes:[['screen','切回分析源 A','不是切换预览','c'],['box','新采集会话','清空 B 的缓存','c'],['db','MD5 字典','核实设备与通道','d'],['frames','固定背景比对','多帧验证视角','v'],['chip','兼容性检查','标定 · 模板校验','d'],['db','A 的特征库','$DB · v1','d'],['chip','找回靶标 M2','当前 y = 406 px','d'],['rule','沿用 A 的零点','基准 y = 400 px','d'],['db','保存测量结果','+3.0 mm · v1','d']],order:[0,1,2,5,4,3,6,7,8],steps:[
+ [[[0,1,'换源','c']],'将分析输入从 B 切回 A','只换预览画面时，后端不做以下操作。此处演示真正切换分析输入。'],
+ [[[1,2,'查源','c']],'隔离 B 的历史状态','清空临时跟踪号、上一帧和频谱缓存。查 A 的源身份，不用 B 的同名目标。'],
+ [[[2,5,'源 ID','d']],'定位 A 的生效版本','核对站点、设备和通道，再按视角与分支载入 A 的 v1。MD5 命中不代表画面匹配。'],
+ [[[5,4,'读基准','d']],'一次加载，逐帧复用','核对画面尺寸、坐标系、标定版本和模板完整性。查库失败或模板损坏时暂停，不能自动重建。'],
+ [[[4,3,'原图','d']],'对比固定背景和当前帧','若相机移动或变焦导致视角不符，暂停相关测量并提示人工复核，不改原零点。'],
+ [[[3,6,'当前帧','v']],'重新识别 A 的 M2','多帧确认位置与模板，示例纵坐标为 406 px。若遮挡或身份有歧义，标记无效，不参与正式判警。'],
+ [[[6,7,'原编号','d']],'恢复 A 的测量零点','A 的 M2 零点是 400 px，B 的是 520 px。不能套用 B 的零点，也不能把当前 406 px 设为零点。'],
+ [[[7,8,'入库','d']],'真实位移仍为 +3.0 mm','示例：(406 − 400) × 0.5 mm/px = +3.0 mm。保存版本和质量，重新累积窗口，再按库中规则判警。']
+ ]}];
+
+const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+let mode=0,step=0,running=!reduced.matches,timer,width=0;
+const title=s=>s.replace('$DB',q('db').value), scene=()=>scenes[mode], now=()=>scene().steps[step], gate=()=>now()[3]==='gate';
+function render(){
+ const {nodes,steps,order}=scene(), w=Math.max(240,Math.floor(svg.getBoundingClientRect().width));width=w;
+ const slim=w<505,scale=slim?.73:w<640?.82:w>900?1.04:.94, dy=slim?82:w>900?157:148;
+ const h=slim?nodes.length*dy+4:Math.ceil(nodes.length/3)*dy-18;
+ const pos=nodes.map((n,i)=>slim?[64,43+order.indexOf(i)*dy]:[w*(.16+.34*(i%3)),45+Math.floor(i/3)*dy]);
+ svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.setAttribute('height',h);
+ const links=new Map(),active=new Set();
+ for(const [j,[list]] of steps.entries())for(const link of list){
+  const [a,b]=link,id=a+'-'+b;if(!links.has(id)||j===step)links.set(id,{link,j});
+  if(j===step){active.add(a);active.add(b)}
+ }
+ if(gate())active.add(mode===0?10:5);
+ const summary=Array.from(links.values(),({link:[a,b,label]})=>nodes[a][1]+'经'+label+'到'+nodes[b][1]).join('；');
+ svg.setAttribute('aria-label',summary);
+ let out='<defs>'+['c','d','v','a'].map(c=>`<marker id="pv-end-${c}" markerWidth="10" markerHeight="10" refX="8.5" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L8 5L1 9" stroke="var(--${c})" fill="none" stroke-width="1.8"/></marker>`).join('')+'</defs>';
+ const line=(a,b,label,c,on,locked)=>{
+  const [x,y]=pos[a],[u,v]=pos[b],dx=Math.sign(u-x),dir=Math.sign(v-y),dual=links.has(b+'-'+a),offset=dual?10:0;
+  let path,lx,ly,anchor='middle';
+  if(slim){
+   if(Math.abs(y-v)>dy+1){
+    const aisle=mode===0&&a===7?8:18;
+    path=`M${x-33} ${y+6}H${aisle}V${v}H${u-33}`;
+    lx=101;ly=v-33;anchor='start';
+   }else{
+    const xx=x+offset*dir;path=`M${xx} ${y+dir*26}V${v-dir*27}`;
+    lx=dual&&dir<0?xx-9:101;ly=(y+v)/2+4;anchor=dual&&dir<0?'end':'start';
+    if(dual&&dir<0)label='注册';
+   }
+  }else if(y===v){
+   const yy=y-offset*dx,space=36*scale+10;
+   path=`M${x+dx*space} ${yy}H${u-dx*space}`;lx=(x+u)/2;ly=yy+(dual&&dx<0?17:-9);
+  }else{
+   const top=y+28*scale+49,bot=v-28*scale-10,mid=(top+bot)/2;
+   path=`M${x} ${top}V${mid}H${u}V${bot}`;
+   lx=x===u?x+10:(x+u)/2;ly=mid+(x===u?4:-6);anchor=x===u?'start':'middle';
+  }
+  const dash=c==='c'?'6 5':c==='a'?'2 5':'none';
+  const flow=running&&!reduced.matches&&(on||(mode<2&&c==='v'&&links.get(a+'-'+b).j<step));
+  return `<g color="var(--${c})"><path class="pv-wire" d="${path}" style="stroke-width:${on?2.6:1.6}px" stroke-dasharray="${dash}" opacity="${on?1:locked?.33:.66}" marker-end="url(#pv-end-${c})"/>`+
+   (flow?`<circle r="4" fill="currentColor" stroke="var(--paper)" stroke-width="1.2"><animateMotion path="${path}" dur="${slim?1:1.35}s" repeatCount="indefinite"/></circle>`:'')+
+   `<text class="pv-lab" x="${lx}" y="${ly}" text-anchor="${anchor}" font-weight="${on?600:400}">${locked?'待确认':label}</text></g>`;
+ };
+ const stop=steps.findIndex(s=>s[3]==='gate');
+ for(const {link,j} of links.values())out+=line(...link,j===step,stop>=0&&j>stop&&step<=stop);
+ nodes.forEach(([icon,name,desc,c],i)=>{
+  const [x,y]=pos[i],hot=active.has(i),tx=slim?101:x,ty=slim?y-1:y+28*scale+19;
+  if(hot)out+=`<ellipse class="pv-current" cx="${x}" cy="${y}" rx="${40*scale}" ry="${33*scale}"/>`;
+  out+=`<g class="pv-glyph" color="var(--${c})" transform="translate(${x} ${y}) scale(${scale})">${draw[icon]}</g>`+
+   `<g text-anchor="${slim?'start':'middle'}"><text x="${tx}" y="${ty}" font-size="${w>800?16:14}" font-weight="${hot?650:500}">${name}</text><text class="pv-sub" x="${tx}" y="${ty+18}">${title(desc)}</text></g>`;
+ });
+ svg.innerHTML=out;
+}
+function update(){
+ clearTimeout(timer);const s=scene(),last=step===s.steps.length-1;
+ if(gate())running=false;
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)));
+ q('scope').textContent=s.scope;
+ q('no').textContent=String(step+1).padStart(2,'0')+' / '+String(s.steps.length).padStart(2,'0');
+ q('name').textContent=now()[1];q('info').textContent=now()[2];
+ q('send').hidden=!gate();q('next').disabled=gate()||last;q('play').disabled=gate()||(!running&&last);
+ q('play').textContent=running?'暂停':gate()?'待确认':last?'已结束':'播放';
+ render();
+ if(running)timer=setTimeout(()=>{if(last)running=false;else step++;update()},3200);
+}
+function start(i){mode=i;step=0;running=!reduced.matches;update()}
+function save(){window.openai?.setWidgetState?.({modelContent:{database:q('db').value,scenario:buttons[mode].textContent},privateContent:{mode}})?.catch(()=>{})}
+function restore(state){
+ const idx=state?.privateContent?.mode,dbName=state?.modelContent?.database;
+ q('db').value=dbName==='MySQL'?'MySQL':'PostgreSQL';
+ const wanted=Number.isInteger(idx)&&scenes[idx]?idx:0;
+ if(wanted!==mode)start(wanted);else render();
+}
+buttons.forEach((b,i)=>b.onclick=()=>{start(i);save()});
+q('restart').onclick=()=>start(mode);
+q('play').onclick=()=>{if(!gate()){running=!running;update()}};
+q('next').onclick=()=>{if(!gate()&&step<scene().steps.length-1){running=false;step++;update()}};
+q('send').onclick=()=>{if(gate()){step++;running=!reduced.matches;update()}};
+q('db').onchange=()=>{render();save()};
+window.addEventListener('openai:set_globals',e=>{const g=e.detail?.globals;if(g&&'widgetState' in g)restore(g.widgetState)});
+reduced.addEventListener('change',()=>{if(reduced.matches){running=false;update()}});
+function linkedScene(){
+ const i=buttons.findIndex(b=>b.dataset.scene && b.dataset.scene===location.hash.slice(1));
+ if(i<0)return false;
+ start(i);return true;
+}
+window.addEventListener('hashchange',linkedScene);
+if(!linkedScene()){update();if(window.openai?.widgetState)restore(window.openai.widgetState)}
+new ResizeObserver(()=>{if(width!==Math.floor(svg.getBoundingClientRect().width))render()}).observe(svg);
+})();
+</script>
+</div>
+</div>
+<div class="wrap" id="tech">
+<div class="sheetTitle"><h2>单站首版 · 8 组核心能力</h2><a href="monitoring_platform_plan.html">查看完整建设方案 →</a></div>
+<div class="spec">
+<section><b>01</b><div><h3>监测前端<strong>Vue 3 · Vite · ECharts</strong></h3><p>保留现有大屏，补充视频源、分析参数、报警规则和客户联系人配置。支持启动、停止、历史曲线、报警复核与发送。</p></div></section>
+<section><b>02</b><div><h3>业务接口<strong>Python · FastAPI · HTTPS · WebSocket</strong></h3><p>HTTPS 处理配置、任务、历史和发送请求；WebSocket 推送状态、指标摘要和事件编号。断线重连后按游标补查。</p></div></section>
+<section><b>03</b><div><h3>任务运行<strong>Supervisor · Python 多进程</strong></h3><p>复用项目的 utils/supervisor.py 和进程队列。后台管理任务生命周期，防止重复启动；实时任务优先，离线任务可限速。</p></div></section>
+<section><b>04</b><div><h3>视频接入与分流<strong>RTSP · MediaMTX · WebRTC / HLS</strong></h3><p>主码流给后端分析，网页多画面优先看子码流，单画面可切高清。网页退出只释放预览会话。预览不走 MQTT。</p></div></section>
+<section><b>05</b><div><h3>解码与图像处理<strong>FFmpeg · OpenCV</strong></h3><p>解码网络流与本地文件，保留帧号、时间戳和图像坐标。仅当浏览器编码不兼容时，对预览分支单独转码。</p></div></section>
+<section><b>06</b><div><h3>视觉测量<strong>YOLO · OpenVINO · NumPy</strong></h3><p>沿用立柱角度检测、靶标亚像素跟踪、振幅、挠度、FFT 与索力估算。拆分静稳筛选参数和报警阈值，避免改报警线导致测量结果变化。</p></div></section>
+<section><b>07</b><div><h3>数据与证据<strong>PostgreSQL 或 MySQL / InnoDB · JPEG</strong></h3><p>只部署一种关系库，原方案默认 PostgreSQL；已有 MySQL 运维体系可改用 InnoDB。正常值、异常值、缺测和质量均入库。基准原图、目标零点与 ECC 模板直接入库；报警图片单独存放。<a href="monitoring_platform_plan.html#features">查看特征库设计 →</a></p></div></section>
+<section><b>08</b><div><h3>判警与客户通知<strong>后台作业 · 渠道接口</strong></h3><p>结果与待判任务同事务提交，再按生效规则判警。保存类别、描述和标注 JPEG，不生成报警视频。人工确认后发送，按通知编号去重，记录渠道回执。</p></div></section>
+</div>
+<p class="guide"><b>按能力计数，不要求部署 8 套服务。</b> 单站先部署业务 API、分析进程组、后台作业、媒体网关与一个数据库。前端可由业务服务托管，报警图片先放受控磁盘；首版无需额外引入 Kafka、Redis 或 Kubernetes。</p>
+</div>
+<div class="wrap"><div class="sheetTitle"><h2>按现场条件增加的 2 组接入</h2><span class="viz-badge">可分别启用，也可同时启用</span></div><div class="spec">
+<section><b>+1</b><div><h3>国标视频接入<strong>GB/T 28181 · SIP · RTP</strong></h3><p>只有项目要求国标注册、目录或级联点播时才加国标网关。SIP 管注册和会话，RTP 传媒体，网关将媒体转换后交给分流层。直连 RTSP 无需此层。</p></div></section>
+<section><b>+1</b><div><h3>多站通信<strong>MQTT · Mosquitto / EMQX 二选一</strong></h3><p>中心与现场通过主题交换命令、回执、心跳和事件编号。网络断开时站内继续入库和判警，恢复后补发。业务命令设有效期、独立编号及站点授权。</p></div></section></div></div>
+<div class="wrap"><div class="sheetTitle"><h2>上线前重点验证</h2><small>以下为验收建议，不是现场实测</small></div><div class="spec">
+<section><b>A</b><div><h3>高清预览不拖慢分析</h3><p>对比无人观看、分屏、单路高清及多人高清的源连接数、带宽、分析帧率、帧序缺口和有效窗口比例。主流 6 Mbps、5 人同时高清时，网关对外约 30 Mbps，另计内部流量和开销。</p></div></section>
+<section><b>B</b><div><h3>数据库重启后不丢判警任务</h3><p>模拟写库故障与任务重启；本地持久化缓冲，恢复后按唯一键补写，同一窗口不能重复建警。无效窗口应显示原因，不能作为正常或恢复依据。</p></div></section>
+<section><b>C</b><div><h3>报警证据与通知一致</h3><p>核对编号、目标、时间窗和标注图。图片缺失时只报内部异常，禁止误发。微信按账号资质与授权选择消息或受控详情链接，短信、邮件可备选；演示不会真实送达手机。</p></div></section>
+<section><b>D</b><div><h3>访问隔离与恢复</h3><p>校验站点权限、TLS、短时图片授权、操作审计与备份恢复。另监控摄像头离线、网关重连、存储容量、待判队列积压和通知失败。</p></div></section></div></div>
+<footer><a href="monitoring_platform_plan.html">系统方案</a><a href="07_monitoring_platform.svg">静态架构图</a>柔性光伏支架视觉监测系统 · 方案评审版 · 非生产控制台</footer>
+</main></body></html>

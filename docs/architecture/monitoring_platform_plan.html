@@ -1,0 +1,257 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>柔性光伏支架视频监测系统建设方案</title><style>
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font:16px/1.85 "Microsoft YaHei","PingFang SC",sans-serif;color:#223e52;background:#f1f5f8}header{background:#102d42;color:white;border-bottom:5px solid #16a592}header>div,main{max-width:1320px;margin:auto;padding:42px 5%}header span{font-size:14px;color:#94ded3;letter-spacing:2px}h1{font-size:clamp(26px,3.2vw,42px);line-height:1.42;margin:12px 0}header p{font-size:17px;color:#d6e3ec;max-width:960px;margin:0}main{padding-top:26px}article{background:white;padding:20px 4% 26px;margin:20px 0;border:1px solid #e1e9ed;border-radius:12px}nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:20px 0}a{color:#0a675f;text-decoration:none}nav a{display:flex;align-items:center;gap:8px;background:white;border:1px solid #dae6ec;border-radius:7px;padding:10px 14px;font-weight:600;font-size:15px}nav a:hover{background:#dcf4ef}nav b{color:#068372;font:600 14px Arial}h2,h3,strong{color:#12354d}h2{margin:8px 0 18px;font-size:24px;line-height:1.45;border-bottom:2px solid #d9eeea;padding:0 0 13px}h2 a{float:right;font-size:13px;color:#617e8b;padding-top:7px}h3{margin:25px 0 8px;font-size:19px}p{margin:14px 0}li{margin:7px 0}ul,ol{padding-left:1.55em}li::marker{font-weight:700;color:#08756a}figure{margin:0;overflow:auto}svg{display:block;width:100%;height:auto;min-width:850px}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.7;text-align:left;min-width:670px}th,td{padding:11px 14px;border:1px solid #d9e4eb;vertical-align:top;overflow-wrap:anywhere}th{background:#194058;color:white;font-weight:600}td:first-child{font-weight:600;color:#16425a;width:21%}tr:nth-child(odd) td{background:#f4f8fa}code{font:0.91em/1.5 Consolas,monospace;color:#005f66;background:#eaf5f5;overflow-wrap:anywhere;padding:1px 3px;border-radius:3px}blockquote{background:#fff7ea;border-left:5px solid #d58434;margin:16px 0;padding:4px 22px}blockquote strong{color:#984409}footer{color:#536d80;font-size:13px;text-align:center}@media(max-width:840px){nav{grid-template-columns:repeat(2,1fr)}main,header>div{padding:20px 3%}h2{font-size:21px}nav a{font-size:14px;padding:8px}body{font-size:15px}h2 a{display:none}}@media print{@page{size:A4;margin:14mm}*{print-color-adjust:exact}body{font-size:10pt;background:white;line-height:1.55}header>div{padding:16px 20px}header p{font-size:10pt}main{max-width:none;padding:0}article{border:0;padding:0;margin:15px 0}article:first-of-type{break-before:page}figure{margin-top:15px}table,svg{min-width:0}table{font-size:9pt}td,th{padding:6px 8px}tr,blockquote,figure{break-inside:avoid}h2,h3{break-after:avoid}h2 a{display:none}nav{grid-template-columns:repeat(2,1fr)}nav a{font-size:10pt;padding:5px}.scroll,figure{overflow:visible}}
+</style></head><body id="top"><header><div><span>V1.2 · 2026-12-19 · 供评审，尚未实施</span><h1>柔性光伏支架视频监测系统建设方案</h1><p>建议保留现有 Python 多进程分析核心与 Vue 大屏，先按单电站部署。值班员从网页选择摄像头或视频文件，点击「开始分析」。后台先为新源建立基准特征库，已有源则加载原基准并验证画面。匹配通过后独立分析并保存每条结果，规则引擎依据已入库的数据生成图片报警。值班员核对图片、描述和收件人后，点击「发送给客户」。关闭网页不影响监测，未确认的报警不会自动外发。</p></div></header><main><div style="margin:0 0 16px"><a href="monitoring_dataflow.html"><b>查看动态数据流与技术选型 →</b>　8 组核心能力 + 2 组按需接入</a>　<a href="#features"><b>4.1 视频源与基准特征库 ↓</b></a>　<a href="#s8-3">从 8.3 继续阅读 ↓</a></div><figure><svg xmlns="http://www.w3.org/2000/svg" width="1520" height="940" viewBox="0 0 1520 940" role="img" aria-labelledby="title desc">
+<title id="title">柔性光伏支架视频监测系统：从配置到客户通知</title>
+<desc id="desc">四条业务流程。网页控制任务，媒体网关分发主子码流，后端先写入数据库再执行规则，值班员复核报警图后发送给客户。</desc>
+<defs>
+  <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#60788b"/></marker>
+  <g id="row"><rect x="204" width="282" height="116" rx="14"/><rect x="534" width="282" height="116" rx="14"/><rect x="864" width="282" height="116" rx="14"/><rect x="1194" width="282" height="116" rx="14"/><g stroke="#60788b" stroke-width="2.4" marker-end="url(#arrow)"><path d="M493 58h31"/><path d="M823 58h31"/><path d="M1153 58h31"/></g></g>
+  <style>text{font-family:'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif} .name{font-size:24px;font-weight:700;fill:#152f45;text-anchor:middle}.meta{font-size:18px;fill:#425d72;text-anchor:middle}.tag{font-size:24px;font-weight:700}.note{font-size:19px;fill:#415d72}.num{font:700 18px Arial,sans-serif;letter-spacing:2px}</style>
+</defs>
+<rect width="1520" height="940" rx="20" fill="#f7f9fc"/>
+<path fill="#102d42" d="M20 0H1500Q1520 0 1520 20V124H0V20Q0 0 20 0"/>
+<text x="44" y="57" fill="#fff" font-size="34" font-weight="700">柔性光伏支架视频监测系统</text>
+<text x="46" y="96" font-size="20" fill="#bfdae4">后端持续分析，前端配置与复核。报警依据来自数据库，客户只接收已确认的图文。</text>
+<text x="1474" y="56" text-anchor="end" fill="#8de4cf" font-size="20" font-weight="700">目标架构　/　方案 V1.2</text>
+<text x="1474" y="94" text-anchor="end" font-size="18" fill="#bfdae4">单站部署　·　四条业务流程</text>
+<g transform="translate(0 154)">
+ <use href="#row" fill="#e6effd"/>
+ <g fill="#235799"><text x="45" y="42" class="num">01</text><text x="44" y="80" class="tag">任务控制</text></g>
+ <g class="name" y="46"><text x="345" y="47">Vue 控制台</text><text x="675" y="47">后端 API</text><text x="1005" y="47">任务管理器</text><text x="1335" y="47">分析进程组</text></g>
+ <g class="meta"><text x="345" y="84">选源 · 设参数 · 开始分析</text><text x="675" y="84">权限校验 · 保存配置版本</text><text x="1005" y="84">分配运行号 · 识别视频源</text><text x="1335" y="84">立柱倾角 · 靶标跟踪 · 频谱</text></g>
+ <text x="205" y="151" class="note">启动时按源查库：新源保存有效首帧和目标基准；已有源匹配通过后沿用原零点。切换网页预览不改变分析任务。</text>
+</g>
+<g transform="translate(0 342)">
+ <use href="#row" fill="#dcf4ef"/>
+ <g fill="#007664"><text x="45" y="42" class="num">02</text><text x="44" y="80" class="tag">实时画面</text></g>
+ <g class="name"><text x="345" y="47">现场摄像头</text><text x="675" y="47">媒体网关</text><text x="1005" y="47">预览分发</text><text x="1335" y="47">浏览器播放</text></g>
+ <g class="meta"><text x="345" y="84">RTSP 主码流 / 子码流</text><text x="675" y="84">按相机和码流复用连接</text><text x="1005" y="84">WebRTC 优先 · HLS 备用</text><text x="1335" y="84">多画面标清 · 单路可选高清</text></g>
+ <text x="205" y="151" class="note">网关另将同一主码流通过内网 RTSP 交给分析进程。视频文件由后端直接读取，预览进度不控制分析进度。</text>
+</g>
+<g transform="translate(0 530)">
+ <use href="#row" fill="#e9eafa"/>
+ <g fill="#5653a3"><text x="45" y="42" class="num">03</text><text x="44" y="80" class="tag">数据判警</text></g>
+ <g class="name"><text x="345" y="47">分析结果</text><text x="675" y="47">站内关系数据库</text><text x="1005" y="47">报警规则引擎</text><text x="1335" y="47">报警中心</text></g>
+ <g class="meta"><text x="345" y="84">逐帧值 · 窗口值 · 候选帧</text><text x="675" y="84">写入指标和待判定任务</text><text x="1005" y="84">读取已提交数据与生效规则</text><text x="1335" y="84">类别 · 描述 · 标注图片</text></g>
+ <text x="205" y="151" class="note">基准原图与模板入库，报警图单独存放。命中时保留对应帧，未命中则释放临时图片；不录制、不裁剪报警视频。</text>
+</g>
+<g transform="translate(0 718)">
+ <use href="#row" fill="#fcecd9"/>
+ <g fill="#a35514"><text x="45" y="42" class="num">04</text><text x="44" y="80" class="tag">客户通知</text></g>
+ <g class="name"><text x="345" y="47">值班员复核</text><text x="675" y="47">通知服务</text><text x="1005" y="47">可用渠道</text><text x="1335" y="47">客户手机</text></g>
+ <g class="meta"><text x="345" y="84">选定客户 · 确认发送</text><text x="675" y="84">校验归属 · 去重 · 记录结果</text><text x="1005" y="84">微信 / 企业微信 / 短信等</text><text x="1335" y="84">查看报警图文 · 确认收到</text></g>
+ <text x="205" y="151" class="note">通知服务只发布获准的报警详情，不公开摄像头和数据库。是否能在消息内直接展示图片，取决于客户渠道。</text>
+</g>
+<path d="M44 896H1476" stroke="#c7d5df"/><text x="44" y="924" font-size="17" fill="#46677d">可选 MQTT：跨站点传递命令、回执、心跳和报警编号；不承载视频、图片或逐帧结果。单站不依赖消息代理即可运行。</text>
+</svg>
+</figure><nav><a href="#s1"><b>01</b>网页操作</a><a href="#s2"><b>02</b>实时视频</a><a href="#s3"><b>03</b>通信与部署</a><a href="#s4"><b>04</b>数据与特征库</a><a href="#s5"><b>05</b>图片报警</a><a href="#s6"><b>06</b>客户通知</a><a href="#s7"><b>07</b>原有代码改造</a><a href="#s8"><b>08</b>实施与验收</a></nav>
+<article id="s1"><h2><a href="#top">返回目录 ↑</a>1. 前端如何操作</h2>
+<div class="scroll"><table><thead><tr><th>页面</th><th>操作与显示</th><th>后端责任</th></tr></thead><tbody>
+<tr><td>视频源管理</td><td>添加摄像头、分别设置主/子码流，或上传、选择服务器视频；测试连接并预览首帧</td><td>检查可达性、分辨率、编码、帧率和文件可读性，返回视频源编号，不回传密码</td></tr>
+<tr><td>基准特征库</td><td>按视频源、视角和分支查看原始帧、编号图、目标清单、零点与版本；并排对比当前帧，申请复核或重建</td><td>显示首次建库、待补齐、匹配通过或失败原因；仅授权人员可发布重建版本，记录操作人和原因</td></tr>
+<tr><td>分析任务</td><td>勾选多路视频，选择立柱或靶标，查看标定、基准、模型和窗口设置；开始、停止、重试</td><td>校验组合，保存配置快照，分配运行编号，管理分析进程和资源</td></tr>
+<tr><td>监测总览</td><td>分屏、单路高清、实时曲线、最新数据时间、丢帧率、离线与重连状态</td><td>分开提供视频播放地址和已入库数据；区分“画面在线”与“分析正常”</td></tr>
+<tr><td>报警规则</td><td>按电站、摄像头、目标设置阈值、持续次数、恢复线、等级和启停；显示单位和生效时间</td><td>保存版本和修改人；冲突时目标优先于摄像头，摄像头优先于电站</td></tr>
+<tr><td>报警中心</td><td>按时间、类别、目标、状态筛选，放大标注图，查看命中依据；确认、忽略、发送、关闭</td><td>生成事件、记录处理意见、关联图片与通知结果，支持历史追溯</td></tr>
+<tr><td>历史分析</td><td>按任务或时间查询逐帧数据、窗口趋势、跨索力和环境数据，导出明细</td><td>分页查询原始值，长时段使用聚合值，标注缺测、估算和离线回放</td></tr>
+<tr><td>客户与通知</td><td>维护客户、项目归属、联系人、渠道绑定和试发记录</td><td>校验收件人归属，发送、重试和回执留痕</td></tr>
+</tbody></table></div>
+<p><strong>点击开始后发生什么：</strong></p>
+<ol>
+<li>网页提交视频源编号和已保存的分析配置版本。API 校验权限、标定、基准兼容性、可用资源和重复启动，返回任务编号；返回成功只表示已受理。</li>
+<li>常驻任务管理器启动独立分析进程组。第一版一个站点同一时间运行一组多路实时任务，共享各分支模型；文件任务默认排队，资源验证充足后再允许并行。避免每台摄像头重复加载模型。</li>
+<li>每路分别显示「连接中 → 识别视频源 → 首次建库或载入基准 → 匹配验证 → 分析中 → 重连中 / 已完成 / 失败」。有一路掉线时其他路继续。首个有效结果入库后才显示有数据，频谱窗口尚未结束时显示进度而非零值。</li>
+<li>点击停止时，先停止采集，再排空推理、频谱与写库队列，记录最后提交位置。文件自然结束也走此流程。实时任务可配置开机恢复；文件任务不自动重跑。网页重连后由 API 恢复状态。</li>
+</ol>
+<p><strong>配置边界：</strong> 预览清晰度只影响当前观看者。报警线改动不重启模型。视频源、标定、算法、帧率或窗口变更生成新分析配置，第一版受控重启任务组并提示影响范围。切换分析源时先查该源自己的特征库。画面几何变化或模板不匹配时暂停相关测量，复核后再决定是否重建；原基准和历史结果仍可追溯。不要把现有 <code>--refresh-init</code> 当成普通启动参数。</p>
+</article>
+<article id="s2"><h2><a href="#top">返回目录 ↑</a>2. 主码流能不能同时看和分析</h2>
+<p><strong>可以。关键是摄像头被连接几次，以及预览是否额外占用分析资源。</strong> 当前 <code>dashboard.py</code> 中的 <code>RtspStreamManager</code> 按相机另开连接，调用 <code>_derive_stream_url()</code> 默认尝试通道 102，再以 MJPEG 给网页；无法识别时可能回到原地址。多个网页共用这一路预览，但它与 <code>utils/capture.py</code> 的分析连接不共用。直接把预览改为 101，可能变成两路主码流。101、102 不是所有设备的通用约定。</p>
+<div class="scroll"><table><thead><tr><th>使用场景</th><th>现场摄像头到网关</th><th>网关到使用方</th></tr></thead><tbody>
+<tr><td>无人观看</td><td>分析所需主码流常驻</td><td>主码流送分析进程；子码流按需关闭</td></tr>
+<tr><td>总览、多画面</td><td>主码流加按需子码流，各一路</td><td>后端仍分析主码流，网页默认看子码流</td></tr>
+<tr><td>单路放大、多人看高清</td><td>复用原有主码流连接</td><td>网关把同一条主码流分别送分析端和观看者，不让浏览器直连摄像头</td></tr>
+<tr><td>没有子码流</td><td>仅主码流</td><td>资源允许时生成共享低清预览；否则限制并发高清，或退化为低频刷新图</td></tr>
+<tr><td>视频文件</td><td>不涉及 RTSP</td><td>后端按文件时间轴读原文件；浏览器独立播放，拖动进度不改变算法进度</td></tr>
+</tbody></table></div>
+<p><strong>算例，不是现场实测：</strong> 假设主码流 6 Mbps、子码流 0.5 Mbps。两次直连主码流，摄像头出口约 12 Mbps；网关复用后仅高清约 6 Mbps，同时看标清约 6.5 Mbps。若 5 人都看高清，网关对浏览器的出口仍约 30 Mbps，另有到分析端的内部流量及协议开销。共享上游不等于预览零成本。</p>
+<p>建议试用 MediaMTX 做网关，按相机建立固定主、子路径，分析端订阅内网 RTSP 原码流；浏览器优先 WebRTC，网络受限时试用 HLS。主流不转码、不降帧、不因网页退出断开。H.265 等编码须实机验证；不兼容时只转预览支路，不能假设更换播放协议就能解决。预览与分析队列独立，限制转码资源和高清并发。网关故障会影响分析，须进程守护、自动重连和离线告警。</p>
+<p><strong>本项目的重点是靶标连续性。</strong> 立柱当前约 1 帧/秒采样，靶标逐帧跟踪并做 30 秒窗口分析。实时队列满时现有实现会丢旧帧，文件源则等待。监测源帧率、实际分析帧率、帧号缺口、窗口有效率、排队延迟和 CPU/GPU 占用；超载先限制预览，再暂停离线任务。连续性不达标的窗口标为无效，不得伪装成正常测量。网关接入前后还应核对分辨率、时间戳和帧序。</p>
+</article>
+<article id="s3"><h2><a href="#top">返回目录 ↑</a>3. 前后端、MQTT 与部署分工</h2>
+<p>单站第一版使用一个 Python 业务服务、一个常驻任务管理器、现有分析进程组、一个后台作业服务、PostgreSQL 和媒体网关。报警判定和通知可共用作业服务，但使用独立队列。无需先拆成大量微服务。现有 Vue 页面逐步迁移，旧查询接口在过渡期保留。</p>
+<div class="scroll"><table><thead><tr><th>通信方向</th><th>建议协议</th><th>传递内容</th></tr></thead><tbody>
+<tr><td>Vue → 业务 API</td><td>HTTPS / REST</td><td>配置、上传、启停、历史查询、复核、发送；写操作带请求编号</td></tr>
+<tr><td>业务 API → Vue</td><td>WebSocket</td><td>任务和相机状态、最新指标摘要、报警编号、发送结果；断线按游标补查</td></tr>
+<tr><td>摄像头 → 网关 → 分析进程</td><td>RTSP</td><td>原始主码流。视频不经业务 API 或 MQTT 中转</td></tr>
+<tr><td>网关 → Vue</td><td>WebRTC / HLS</td><td>短时授权的预览会话，停止观看只释放本次会话</td></tr>
+<tr><td>分析进程 → Recorder</td><td>现有进程队列</td><td>本机帧、位移、频谱、结果和完成信号；图片按引用关联</td></tr>
+<tr><td>中心平台 ↔ 现场节点</td><td>MQTT，可选</td><td>多站点时传命令、回执、心跳和事件编号；断网时本地继续分析、入库、判警</td></tr>
+</tbody></table></div>
+<p><strong>建议接口（新增或扩展，并非当前已实现）：</strong></p>
+<div class="scroll"><table><thead><tr><th>接口</th><th>约定</th></tr></thead><tbody>
+<tr><td><code>POST /api/sources</code>、<code>POST /api/sources/{id}/test</code>、<code>POST /api/files</code></td><td>保存或测试视频源；文件上传后只传文件编号，禁止任意服务器路径</td></tr>
+<tr><td><code>GET /api/sources/{id}/baselines</code>、<code>GET /api/baselines/{id}</code></td><td>按视角、分支查询版本、目标、受控图片与最近匹配记录。只读预览不触发建库</td></tr>
+<tr><td><code>POST /api/sources/{id}/baselines</code>、<code>POST /api/baselines/{id}/publish</code></td><td>授权重建先生成草稿；发布时核对预期旧版本、请求编号及原因，版本冲突则拒绝覆盖</td></tr>
+<tr><td><code>POST /api/runs</code>、<code>GET /api/runs/{id}</code>、<code>POST /api/runs/{id}/stop</code></td><td>开始返回 202 和运行编号，重复提交同一请求返回原编号；停止幂等</td></tr>
+<tr><td><code>POST /api/sources/{id}/preview</code></td><td>申请高清或标清播放会话，返回临时播放信息，不暴露 RTSP 凭据</td></tr>
+<tr><td><code>PUT /api/alarm-rules/{id}</code>、<code>GET /api/measurements</code></td><td>带版本更新规则；按站点、运行、相机、目标和时间查询</td></tr>
+<tr><td><code>GET /api/alarms/{id}</code>、<code>POST /api/alarms/{id}/review</code></td><td>读取数值、规则快照、标注图和处理记录，提交复核结论</td></tr>
+<tr><td><code>POST /api/alarms/{id}/send</code>、<code>GET /api/deliveries/{id}</code></td><td>只接受已授权联系人编号和渠道；返回通知编号，异步更新发送状态</td></tr>
+</tbody></table></div>
+<p><strong>MQTT 预留约定：</strong> <code>pv/{site}/{node}/cmd</code>、<code>ack</code>、<code>status</code>、<code>alarm</code> 使用同一主题前缀。命令含 <code>command_id</code>、<code>run_id</code>、<code>config_version</code> 和过期时间，执行端持久化去重，回执区分已受理与执行结果。命令和事件建议 QoS 1，启停命令不保留；过期命令拒绝执行。每站独立身份、TLS 和主题授权。中心收到事件编号后通过授权 HTTPS 获取详情；不发送摄像头密码、图片二进制或逐帧数据。单站内部可以直接消费数据库任务，不依赖 MQTT 在线。</p>
+</article>
+<article id="s4"><h2><a href="#top">返回目录 ↑</a>4. 所有分析结果先入库，再判警</h2>
+<p><strong>以站内关系数据库为准，PostgreSQL 或 MySQL/InnoDB 二选一。</strong> 所有已产出的结构化结果都保存，包括正常值、超限值、缺测原因和质量标记。不是只存报警，也不是把所有视频帧写进数据库。报警 JPEG 放在现场受控目录或私有对象存储，数据库记录对应关系、校验值和可用状态。原始视频文件单独管理。</p>
+<div class="scroll"><table><thead><tr><th>数据组</th><th>建议实体</th><th>关键内容</th></tr></thead><tbody>
+<tr><td>站点与配置</td><td><code>site</code>、<code>source</code>、<code>config_version</code>、<code>baseline</code>、<code>run</code></td><td>源类型、任务角色、模型/标定版本、基准引用、起止时间、状态、文件指纹</td></tr>
+<tr><td>立柱结果</td><td><code>pole_measurement</code></td><td>每采样帧每根立柱的持久 ID、绝对角、各方向变化量、质量、框与拟合线</td></tr>
+<tr><td>靶标结果</td><td><code>marker_sample</code></td><td>每处理帧每个靶标的位移 px/mm、跟踪状态、帧号、连续性、有效性和来源</td></tr>
+<tr><td>窗口结果</td><td><code>marker_window</code>、<code>spectrum_result</code>、<code>span_result</code></td><td>每个目标的窗口振幅、挠度、覆盖率；各轴频谱结果；每跨联合频率、模型索力和估算依据</td></tr>
+<tr><td>环境与运行</td><td><code>environment_sample</code>、<code>engineering_estimate</code>、<code>system_event</code></td><td>温度及来源、伸长量等派生结果、模拟标识、设备上下线、基准变更和丢帧统计</td></tr>
+<tr><td>规则与证据</td><td><code>rule_version</code>、<code>evaluation_job</code>、<code>alarm_state</code>、<code>alarm_event</code>、<code>evidence</code></td><td>规则生效期、待判定数据编号、命中值、阈值、首次与末次时间、峰值、图片引用</td></tr>
+<tr><td>业务与审计</td><td><code>customer</code>、<code>contact_binding</code>、<code>delivery</code>、<code>audit_log</code></td><td>项目与客户关系、授权渠道、操作人、发送快照、渠道回执、重试与确认</td></tr>
+</tbody></table></div>
+<p><strong>时间与身份：</strong> 每条视觉测量关联站点、运行、视频源、视角、采集会话、基准版本、目标类型和编号。逐帧结果按会话、目标、帧号和结果类型去重，窗口结果按会话、目标、窗口和轴去重。保留视频时间、帧号、源帧率、时钟依据、采集/入库 UTC 时间；展示时转站点时区。文件第 30 秒不能写成今天发生的现场事件。重连后切分采集会话，不跨断流或基准变化拼窗。</p>
+<p><strong>写入与判定顺序：</strong></p>
+<ol>
+<li>扩展 <code>utils/recorder.py</code>，批量写逐帧结果。立柱采样和每个靶标窗口摘要与待判定任务在同一数据库事务提交。窗口即使没有超限或没有有效主频，也输出一行并分别标明各指标有效性。已有前端临时计算的业务结果改由后端定时产生并落库，不依赖打开页面。</li>
+<li>规则作业按相机、目标和数据时间有序消费，只读已提交的结果和对应规则版本。更新报警状态、写入事件和标记作业完成使用同一事务。重复消费不重复建警；不定时扫描整张逐帧表。提交后推送前端，浏览器不独立判警。</li>
+<li>数据库不可用时先写有界的本地持久化待补传日志，连同候选图保留。界面明确显示“数据积压，判警延迟”，通过独立健康检查提示运维。恢复后按序幂等补写；过期事件标记为补录，禁止自动补发客户。缓存接近上限时告警并受控停机，记录缺口，不能静默覆盖。</li>
+<li>原始明细按时间分区，常用索引按站点、相机、目标和时间设置；趋势页查询分钟/小时聚合，明细仍可查。备份配置、基准、数据库和证据图片，定期做恢复演练。保留期由客户确定，未批准前不得自动删除或只留汇总。</li>
+</ol>
+<p><strong>容量示例：</strong> 按 2 路靶标、每路 4 个目标、25 帧/秒全天运行，逐帧位移为 2 × 4 × 25 × 86,400 = 1,728 万行/天。若每行含索引平均 200 字节，约 3.46 GB/天、104 GB/30 天，不含其他表、日志、备份、图片和余量。此为假设，需以实际目标数、帧率和试运行表大小校正，再决定分区、归档与磁盘容量。</p>
+<h3 id="features">4.1 每路视频源的 MD5 哈希字典</h3>
+<p><a href="monitoring_dataflow.html#enroll">演示：首次建库 →</a>　<a href="monitoring_dataflow.html#restore">演示：切回匹配 →</a></p>
+<p><strong>先找对源，再认出目标，最后计算变化量。</strong> A、B 两路都可以有编号 M2 的靶标。切回 A 时恢复 A 的 M2 和原始零点，不沿用 B 的坐标，也不把 A 的当前位置当成新零点。字典查询与图像匹配分开，共用现有关系库，不需要额外部署向量数据库。</p>
+<div class="scroll"><table><thead><tr><th>视频源</th><th>MD5 字典键</th><th>如何确认是同一路</th></tr></thead><tbody>
+<tr><td>固定相机或录像机通道</td><td>设备序列号或国标设备编号与通道号组成规范键。无稳定设备号时由系统分配并绑定固定 UUID</td><td>核对站点、设备和通道。显示名、IP、口令、主子流不是身份；更换硬件要重新登记。云台不同预置位分别设置 <code>view_id</code></td></tr>
+<tr><td>视频文件</td><td>文件名保留扩展名，去掉目录、统一 Unicode NFC、保留大小写。上传时同步记录文件字节数和内容 SHA-256</td><td>同名不同内容分开登记。改名后在本站按大小和内容指纹回查，确认同一来源后追加别名。来源有歧义先复核</td></tr>
+</tbody></table></div>
+<p><strong>查询约定：</strong> 后端计算 <code>MD5(UTF-8(规范键))</code>，复合键用固定字段顺序的紧凑 JSON 数组。字典使用非唯一索引 <code>(site_id, source_type, key_md5)</code>，返回候选列表，再核对原键及身份信息。确认后用稳定的 <code>source_id</code> 关联下游表。MD5 不用于鉴权、判断画面相似度或直接确定基准。已登记的源再次启动时可按授权的 <code>source_id</code> 取记录，仍须验证实际输入。字典不存带密码的 RTSP 地址。</p>
+<h3 id="s4-2">4.2 首次建库：原图、目标和模板怎样入库</h3>
+<p><strong>首次接入。</strong> 只有查库成功且确认该源、视角和分析分支从未建库，才进入初建流程。使用分析分辨率，跳过黑帧、模糊帧和无有效目标帧。保存首个有效未标注原帧和单独绘制的编号图；在后续稳定帧中逐个补齐目标和标定。若目标稍后才出现，另存它实际建立基准的帧和时间。无检测时显示等待，不发布空库。</p>
+<div class="scroll"><table><thead><tr><th>表</th><th>建议字段或内容</th><th>约束与用途</th></tr></thead><tbody>
+<tr><td><code>source</code>、<code>source_alias</code></td><td>站点、稳定 <code>source_id</code>、类型、设备与通道或文件指纹；别名表保存规范键、MD5 及规范化版本</td><td>一个源可有多个别名。设备身份与文件内容另建索引，不能按显示名覆盖旧记录</td></tr>
+<tr><td><code>baseline</code></td><td><code>baseline_id</code>、<code>source_id</code>、<code>view_id</code>、<code>branch</code>、<code>revision</code>、状态；尺寸、裁剪、去畸变坐标系、内参及标定版本、模型与模板格式版本、固定背景参考区域</td><td>每个源 × 视角 × 分支只有一个生效版本。记录创建时间、操作者、发布原因及上一版本</td></tr>
+<tr><td><code>baseline_target</code></td><td>以 <code>baseline_id + pid</code> 标识目标，存初始框、中心、参考帧、质量与就绪状态及分支特有的基准量</td><td>同一 PID 可在不同相机中出现。模板与实际参考帧按目标关联，不以检测顺序当编号</td></tr>
+<tr><td><code>baseline_asset</code></td><td>基准原图、编号预览图、背景参考块、ECC 清单和各目标的 NPY 模板；附角色、帧号、时间、格式、尺寸、字节数与 SHA-256</td><td>低频基准资产直接保存二进制，PostgreSQL 用 <code>bytea</code>，MySQL 可用 <code>LONGBLOB</code>。同一版本同帧可复用。报警 JPEG 仍另存，原始视频不入表</td></tr>
+<tr><td><code>run_source</code>、<code>baseline_match_log</code></td><td>运行号、采集会话、源与视角、分支、实际基准 ID；匹配时间、背景偏差、目标对应关系、得分、门限版本、失败原因和复核记录</td><td>每次恢复均可审计。测量和报警可反查当时的基准，不随当前生效版本变化</td></tr>
+</tbody></table></div>
+<p><strong>立柱分支。</strong> 保存 P1 等持久编号、锚框、拟合线、基准角及 <code>image_relative</code> 或 <code>world_3d</code> 模式和对应参数。恢复时必须使用同一坐标系与标定，不能将图像相对角当作世界坐标角。</p>
+<p><strong>靶标分支。</strong> 保存 M2 等持久编号、初始框、位移零点 <code>baseline.center</code>、比例 <code>mm_per_px</code>，以及该路的热补偿零点 <code>thermal_zero</code>。启用 ECC 时，另存精确的浮点模板、模板参考中心、框中心和来源帧。<strong>模板用于定位，位移零点用于测量，两者不能互相覆盖。</strong> 不用压缩预览图替代模板。</p>
+<p><strong>发布。</strong> 先写草稿，按配置核对必需目标、标定和模板完整性。校验通过后，在同一事务内锁定该源的视角与分支记录，核对预期旧版本、归档旧版并激活新版。并发请求发现版本已变化则重新读取，不能重复发布。运行中的会话固定使用原版本，受控重启并验证后才切换新版。</p>
+<h3 id="s4-3">4.3 切回相机或重启：如何恢复原基准</h3>
+<p><strong>只切网页画面时不切分析任务。</strong> 大屏从 A 点到 B、标清切高清，均只改变观看会话。以下流程用于真正切换分析输入、掉线重连、任务重启或重新打开文件。</p>
+<div class="scroll"><table><thead><tr><th>阶段</th><th>后端动作</th><th>不通过时</th></tr></thead><tbody>
+<tr><td>① 隔离会话</td><td>结束旧会话并标记未完成窗口，按会话号隔离迟到帧。清空临时跟踪 ID、短期模板、上一帧、频谱及配对缓存</td><td>不跨源、断流或版本拼窗，不把断流当成报警恢复</td></tr>
+<tr><td>② 读取底库</td><td>按已核实的源、视角和分支一次性加载生效版本至内存，校验尺寸、裁剪、标定及资产校验值，不逐帧读库</td><td>查库超时、历史记录残缺或模板损坏不是新源。暂停该路初始化，提示重试或修复，禁止自动覆写</td></tr>
+<tr><td>③ 核对视角</td><td>将当前多帧与基准画面中的固定背景区域对齐，检查相机是否转向、变焦或移位。固定参照避开会运动的靶标和待测结构</td><td>背景不可靠或偏差超出现场验证范围，显示原图与当前图供复核，不拿真实结构变形去校正画面</td></tr>
+<tr><td>④ 恢复目标</td><td>立柱按锚框重叠度与一对一分配恢复编号。靶标用初始位置引导候选，结合距离限制和已启用的 ECC 模板复核，多帧确认后重新绑定跟踪器</td><td>遮挡、漏检或多个候选无法区分时，记录受影响目标无效，暂停相关指标、配对跨和正式判警，其他已验证目标可继续</td></tr>
+<tr><td>⑤ 恢复测量</td><td>固定本次 <code>baseline_id</code>，沿用原 PID、角度基准、位移零点和比例，重新累计有效窗口。先入库再判警</td><td>质量不足时保留缺测原因，不填零，不清除既有报警。只有获得授权并确认需要改变参考系时才重建</td></tr>
+</tbody></table></div>
+<p><strong>示例：A → B → A。</strong> 相机 A 的 M2 基准纵坐标为 400 px，B 的 M2 为 520 px。切回 A 后，固定背景和目标身份均验证通过，当前纵坐标为 406 px。按向下为正、示例比例 0.5 mm/px，原始相对位移为 <strong>(406 − 400) × 0.5 = +3.0 mm</strong>。这不是新零点，也不是窗口报警值。上述数字仅用于验证逻辑。</p>
+<h3 id="s4-4">4.4 旧基准迁移与验收</h3>
+<p><strong>迁移路径。</strong> 将原目录中的 <code>init_state.json</code>、<code>init_frame.jpg</code>、<code>ecc_fixed.json</code> 和 <code>ecc_fixed_{pid}.npy</code> 按实际分支导入草稿。原相机编号须人工核对至站点、设备通道或文件，不能仅按目录名自动绑定。现有 <code>init_frame.jpg</code> 是带标注的预览图，缺原图应明确标为缺失，不得用它冒充原图。缺少验证所需资产时先复核补齐，不能直接激活。保留旧目录备查。</p>
+<p><strong>兼容旧程序。</strong> 过渡期可将验证后的资产按源、视角、分支和版本还原为只读缓存，供现有加载逻辑使用。固定模板加载时沿用 SHA-256、浮点类型、形状与纹理检查，禁用 pickle。普通启动不生成替代模板。需要重建时在新草稿中操作，不改旧版。</p>
+<div class="scroll"><table><thead><tr><th>验收场景</th><th>通过条件</th></tr></thead><tbody>
+<tr><td>初始黑帧、目标陆续出现、重复启动</td><td>不产生空基准；逐个补齐并可查到真实参考帧；同一视角与分支只发布一个生效版</td></tr>
+<tr><td>A → B → A、进程重启或断线恢复</td><td>恢复 A 的原编号、原零点和版本；上例仍得 +3.0 mm，未挪用 B 的数据，也没有跨会话拼窗</td></tr>
+<tr><td>文件改名、同名异内容、相机改 IP 或转向</td><td>改名可查回原记录，同名不同内容不会误用；设备改 IP 后核实身份和画面，转向时阻止错误复用</td></tr>
+<tr><td>库不可用、模板损坏、目标遮挡</td><td>失败原因可查，不创建替代基准、不误发报警。已加载且验证通过的其他通道可继续，写库积压按 8.5 处理</td></tr>
+<tr><td>授权重建、备份还原</td><td>旧测量仍能查到原图、模板和零点，新会话使用已验证新版；基准图片不进入客户通知队列</td></tr>
+</tbody></table></div>
+</article>
+<article id="s5"><h2><a href="#top">返回目录 ↑</a>5. 规则引擎与图片报警</h2>
+<h3>5.1 判什么、什么时候判</h3>
+<p>下表沿用当前配置作为迁移示例，不代表工程安全限值。正式阈值、持续条件和等级须由项目技术负责人确认。前端必须标明单位、方向、基准及是否为模型估算。</p>
+<div class="scroll"><table><thead><tr><th>类别</th><th>数据库判定依据</th><th>首版建议</th></tr></thead><tbody>
+<tr><td>立柱倾角变化</td><td>相对持久基准的左右、前后、总角变化绝对值；当前阈值分别为 2°、2°、2.5°</td><td>逐有效采样比较，任一方向达到阈值可触发；多方向同时命中列在同一条报警中</td></tr>
+<tr><td>支架振幅</td><td>单靶标窗口竖向位移经现有算法去趋势后的半峰峰值；当前 20 mm</td><td>每个完整有效窗口比较一次；不是累计偏移量，也不是单帧最大位移</td></tr>
+<tr><td>支架挠度</td><td>当前配对模式下单靶标有效竖向位移相对基准的窗口均值，按现有向下为正、负值截零；当前 20 mm</td><td>不使用跨平均值替代靶标值，不把向上位移擅自取绝对值</td></tr>
+<tr><td>主频、索力、伸长量</td><td>分开存储各轴、单靶标、配对跨以及不同模型结果，标明可靠性</td><td>保持现有口径，只展示与追溯；未核定的模型估算不新增结构报警</td></tr>
+<tr><td>离线、数据不足、磁盘或写库异常</td><td>心跳、连续性、积压与资源状态</td><td>归到运维告警，不冒充结构越限。可无图片，仅通知内部运维</td></tr>
+</tbody></table></div>
+<ul>
+<li><strong>分开设置工程参数和报警线。</strong> 现有 <code>spectrum.py</code> 把振幅报警值传给 <code>PairedForceEstimator.prepare_static()</code>，<code>dashboard_environment.py</code> 也使用该限制。迁移时将静稳筛选上限独立为算法参数，初始沿用迁移前有效值；改报警线不得改变索力计算或重建基准。</li>
+<li><strong>按数据时间生效。</strong> 立柱新规则从下一次采样生效，窗口规则从下一完整窗口起点生效。保存命中时的版本、值和单位；新规则不改写历史事件。离线任务固定运行时的规则版本，回放与现场报警分开，默认禁止对客发送。</li>
+<li><strong>过滤无效数据。</strong> 质量不合格、保持值、占位值、模拟值和不完整尾窗均不得触发正式结构报警。按指标分别判断有效性，主频无效不当然否定有效振幅。失联不当作恢复，也不跨缺口凑连续次数。</li>
+<li><strong>减少重复报警。</strong> 同一任务、相机、目标、指标维护独立状态：正常 → 待确认越限 → 持续越限 → 恢复。连续 N 次达到报警线才建警，持续期间更新峰值和末次时间；连续 M 次低于恢复线才恢复。N、M 和恢复线可配，迁移可先按 1 次触发。同一目标同一窗口振幅和挠度同时命中，前端合并一张卡片和一张图片，分别保留两条规则明细，恢复互不干扰。</li>
+<li><strong>明确延迟。</strong> 30 秒不重叠窗口要等结算后才能判断。若要求连续 2 窗，需 60 秒窗口数据，另加计算和写库耗时。若客户要求秒级振动提醒，应另设计经验证的快判规则，而不是把 30 秒结果称作秒级报警。</li>
+</ul>
+<h3>5.2 如何在入库后拿到当时的图片</h3>
+<p><strong>不能等报警产生后再抓当前直播画面。</strong> 规则作业可能延迟，30 秒窗口结束时画面也可能已经恢复。候选图来自分析所用主码流或文件原帧，不能取自低清预览，更不能要求网页一直打开。</p>
+<ol>
+<li>立柱保留每个实际采样帧的临时 JPEG 和可绘制的杆号、检测框、基准线与当前拟合线。同帧多个目标共用底图。靶标按相机和窗口保留少量清晰有效候选帧，如首个、末个有效帧及位移极值附近帧，不保留整窗视频。用帧号关联采集时间、目标位置和窗口编号。</li>
+<li>候选图写到有容量限制的临时区，入库记录引用。待相关判定完成再释放；跨连续确认时保留待确认所需的候选图。报警时复制到持久证据区，校验后再标记可用。未触发的临时图及时清理，共用帧在最后一个引用释放后清理。</li>
+<li>立柱用触发采样帧。振幅和挠度用命中窗口内的代表帧，叠加目标、基准与当前位置、窗口起止、测量值、阈值和单位，可加小型位移曲线。清楚注明“窗口统计值，画面为窗口内代表帧”，不把原始位移极值帧说成去趋势后的精确峰值。标注坐标须与原图或去畸变图保持一致。</li>
+<li>对外默认只发送一张标注 JPEG。证据生成失败仍建警并标记「图片缺失」，提示内部人员，禁止用其他时刻画面替代或无图误发。文件源可按源文件指纹与帧号回取；实时源无法恢复时如实记录。已发送图片与描述冻结，不随新峰值变化。</li>
+</ol>
+<p><strong>取消报警视频的范围：</strong> 停用 <code>utils/capture.py</code> 的报警滚动录像和切片线程、<code>utils/supervisor.py</code> 的 <code>clip_q</code> 和周期/收尾抽片、<code>marker_subpixel_tracker/spectrum.py</code> 的实时切窗请求及文件即时裁剪，移除新报警对 <code>viz/clip_retention.py</code> 和视频侧车文件的依赖。不能只隐藏播放按钮，也不能把 <code>keep_clips</code> 设为 0 当成关闭。历史片段不自动删除；文件原视频、普通回放、可选整段标注视频是独立功能，默认不为报警生成任何 MP4。</p>
+<h3>5.3 报警卡片与手机详情示例</h3>
+<blockquote>
+<p><strong>振幅超限｜示例电站 · 2 号区 · S1 跨 · M2 靶标</strong></p>
+<p>2026-12-19 14:36:00–14:36:30（北京时间），M2 靶标竖向振幅为 28.6 mm，达到报警阈值 20.0 mm，超出 8.6 mm。请核对现场工况并安排复查。</p>
+<p>图片：窗口内 14:36:18 的代表帧，标出 M2 位置、测量值和阈值。此处为格式示例，不是实际监测事件。</p>
+<p>值班端操作：查看大图 · 查看趋势 · 确认报警 · 发送给客户 · 标记误报</p>
+</blockquote>
+</article>
+<article id="s6"><h2><a href="#top">返回目录 ↑</a>6. 怎么发到客户手机</h2>
+<p>首版采用<strong>系统自动判警、值班员人工发送</strong>。报警状态、值班员处理状态、通知状态各自独立。未点击发送，不向客户发消息；已发送不等于报警已恢复。</p>
+<div class="scroll"><table><thead><tr><th>客户条件</th><th>推荐路径</th><th>客户手机实际看到的内容</th></tr></thead><tbody>
+<tr><td>外部客户使用个人微信</td><td>优先验证企业自有微信服务号，客户扫码关注并绑定项目，核对可用通知模板与跳转权限</td><td>在获准模板内显示摘要，点开受控手机详情页查看完整描述、图片和确认按钮；不能承诺任意微信号直接收图</td></tr>
+<tr><td>运维团队或客户属于可触达的企业微信组织</td><td>验证该组织自建应用的成员范围或已授权的专用通知群</td><td>依实测能力发送文字与图片或图文卡片；内部群机器人不等同于外部客户私聊</td></tr>
+<tr><td>客户仅有手机号、微信渠道未获准</td><td>经审核的短信模板，允许链接时附受控详情入口；否则发摘要并提示登录客户门户</td><td>手机收到摘要，认证后查看图文。普通短信不作为图片附件渠道</td></tr>
+<tr><td>必须直接收到图片附件</td><td>客户同意后用邮件附标注图，或选择经试发验证支持图片的企业渠道</td><td>手机邮件或相应应用内直接查看图片，无需承诺微信模板能内嵌原图</td></tr>
+</tbody></table></div>
+<p><strong>发送流程：</strong> 点击「发送给客户」→ 按电站自动列出已绑定联系人 → 预览实际外发内容、渠道和图片 → 确认 → 保存通知任务与发送快照 → 后台发送 → 前端显示每位联系人的结果。仅一名已绑定客户时可预选，仍保留最终确认。多人、多渠道分别记录，失败只重试失败项。</p>
+<ul>
+<li><strong>防止误发和重复发送。</strong> 后端核验操作人、站点、客户、事件、图片归属。相同发送请求重复点击只产生一份任务；主动重发需要确认并留痕。明确失败可退避重试，超时结果未知先查证，不盲目重发。渠道受理、送达、客户确认分别显示；没有回执时不得标成已读。</li>
+<li><strong>解决现场内网问题。</strong> 若客户从手机外网访问，现场服务只出站上传经授权的这一条报警快照与标注图到客户通知服务。手机经 HTTPS、身份核验和可撤销的限时授权查看。禁止直接发送 <code>localhost</code>、内网文件路径或永久公开图片链接。若现场完全离线，先本地排队，界面显示待联网；过期需重新确认。</li>
+<li><strong>权限与运维。</strong> 现场管理员管理视频源与规则，值班员处理与发送，客户仅查看被授权的项目报警。摄像头及通知凭据单独托管，配置、接口和日志脱敏；不公开数据库、RTSP、管理后台。对外图片必要时裁剪或遮挡无关区域。保留发送、查看、确认和撤销记录。</li>
+<li><strong>先做渠道试发。</strong> 用实际企业主体、获批模板和一位授权测试接收人验证完整手机路径。若要求“微信聊天框直接显示原图”，应将此单独列为验收项；不能拿“通知跳转详情页”代替。云厂商的通知绑定示例只作流程参考，不代表项目已取得微信接口权限。</li>
+</ul>
+</article>
+<article id="s7"><h2><a href="#top">返回目录 ↑</a>7. 现有代码如何改造</h2>
+<div class="scroll"><table><thead><tr><th>位置</th><th>当前情况</th><th>目标改动</th></tr></thead><tbody>
+<tr><td><code>main.py</code>、<code>utils/supervisor.py</code></td><td>实际入口已将大屏启动代码注释，主程序独立运行，启动时加载 YAML</td><td>保留命令行调试；增加长期运行的任务管理器，按任务生成冻结配置，隔离工作目录、基准与历史</td></tr>
+<tr><td><code>frontend/App.vue</code>、<code>dashboard_web.py</code>、<code>dashboard.py</code></td><td>已有登录、总览、立柱、支架、设置和报警页；设置以读取为主，页面轮询数据</td><td>扩展表单与任务接口、图片报警和通知；从读文件迁移到查询数据库，预览迁往网关</td></tr>
+<tr><td><code>config.yaml</code>、<code>cable_force.yaml</code></td><td>当前 2 路立柱、2 路靶标均配置为 MP4；跨配置含 S1、S2</td><td>作为初始导入模板，运行配置以数据库版本为准；避免 YAML 和前端双向争写</td></tr>
+<tr><td><code>utils/persist.py</code>、两分支的 <code>worker.py</code></td><td>按分支和相机编号读写本地初始化文件</td><td>新增视频源字典和基准读写层；采集未标注原帧，按源、视角、分支、版本保存及恢复</td></tr>
+<tr><td><code>marker_subpixel_tracker/identity.py</code>、<code>continuous_localization.py</code></td><td>恢复持久编号与固定模板，运行时维护跟踪状态</td><td>从已验证版本加载，保留模板完整性校验；每次切源新建会话，临时跟踪状态不入底库</td></tr>
+<tr><td><code>pole_tilt_monitor/worker.py</code>、<code>utils/alarm_store.py</code></td><td>推理进程直接比较阈值并保存原图、标注图</td><td>保留测量、质量和绘图能力，将最终判定移到库后作业，图像写入不阻塞推理</td></tr>
+<tr><td><code>marker_subpixel_tracker/worker.py</code>、<code>marker_subpixel_tracker/spectrum.py</code></td><td>逐帧跟踪与分窗分析，当前报警分支才组织部分单靶标振幅、挠度信息</td><td>增加每窗标准摘要与候选图关联，保留逐帧、分轴、配对跨三级结果，移除报警视频逻辑</td></tr>
+<tr><td><code>utils/recorder.py</code>、<code>dashboard_environment.py</code></td><td>JSONL、最新快照与部分页面请求触发的计算</td><td>增加批量写库、持久补传、后台派生计算和待判定任务。过渡期可并行写文件核数，不能并行对客报警</td></tr>
+</tbody></table></div>
+</article>
+<article id="s8"><h2><a href="#top">返回目录 ↑</a>8. 实施次序与验收</h2>
+<h3 id="s8-1">8.1 实施路线</h3>
+<div class="scroll"><table><thead><tr><th>阶段</th><th>可演示成果</th><th>通过条件</th></tr></thead><tbody>
+<tr><td>0 · 现场验证</td><td>一路实际 RTSP、一次真实授权渠道试发、现有 MP4 基准数据</td><td>确认编码、带宽、帧率、摄像头连接数；手机收到的形式满足客户要求</td></tr>
+<tr><td>1 · 配置与运行</td><td>现有四路文件从网页开始、停止、查询；后台独立运行</td><td>关闭网页仍继续，重复点击不重复启动，文件不丢已处理记录，重启与 A → B → A 切换不混用基准，完成 4.4 的验收用例</td></tr>
+<tr><td>2 · 数据与图片报警</td><td>数据库、规则版本、三类图片报警、历史与复核</td><td>回放对照逐帧数量与窗口值；阈值边界、持续、恢复、缺测、重复作业均符合预期；改规则不改索力；无新增报警 MP4 或滚动录像</td></tr>
+<tr><td>3 · 现场实时与通知</td><td>网关分发、高清切换、客户绑定、发送与手机确认</td><td>比较无预览、四分屏、多人高清下的源连接数、分析帧率、缺帧率、有效窗口比例与延迟；不新增摄像头主流连接，实测满足约定分析指标</td></tr>
+<tr><td>4 · 上线演练</td><td>长时间试运行、断流重连、断库补写、备份恢复和权限检查</td><td>建议连续运行 72 小时；无静默缺测、无重复事件、无跨客户查看、无离线回放误发；发送失败可追查</td></tr>
+</tbody></table></div>
+<h3 id="s8-2">8.2 评审前需要确定的条件</h3>
+<p><strong>评审时优先确认三件事：</strong> ① 客户使用个人微信还是企业微信，能否接受消息点开看图；② 现场总路数、主码流编码/分辨率/帧率、同时观看人数和外网条件；③ 逐帧数据与报警图片需要保留多久。首版默认单站、人工发送、文件分析不外发、历史资料不删除。</p>
+<h3 id="s8-3">8.3 单站部署：哪些模块放在一起</h3>
+<p>首版按一座电站、一台现场分析主机设计，能否单机承载全部路数由压测决定。8 组核心能力不等于 8 台服务器。网页关闭、客户通知中断，都不应停止现场采集。</p>
+<div class="scroll"><table><thead><tr><th>部署位置</th><th>建议组件</th><th>交互边界</th></tr></thead><tbody><tr><td>值班室浏览器</td><td>现有 Vue 3 大屏、ECharts</td><td>HTTPS 下发配置与启停，WebSocket 接收状态和报警编号。预览另向媒体网关申请，不接触相机口令。</td></tr><tr><td>现场主机 · 媒体与算法</td><td>MediaMTX、FFmpeg、OpenCV、现有 Python 多进程算法</td><td>网关按相机复用主流。分析优先，预览转码单独限额。文件任务直接读取受控文件，不绕行网关。</td></tr><tr><td>现场主机 · 业务与存储</td><td>FastAPI、任务管理器、写库进程、规则作业、通知作业、数据库、私有图片目录</td><td>PostgreSQL 与 MySQL/InnoDB 二选一。待判任务和待发送通知分开排队，通知超时不占用判警进程。</td></tr><tr><td>客户访问端</td><td>获准的消息渠道、受控手机详情页</td><td>现场只向外提交已确认的报警快照。客户按身份和项目查看，不开放现场数据库、相机或管理后台。</td></tr></tbody></table></div>
+<p><strong>何时扩容：</strong> 如果高清预览导致靶标缺帧，先降预览清晰度、限制并发或分离转码进程；若无预览时仍不能满足帧率，再拆分算法工作节点。若写库队列持续增长，先核查批量写入、索引和磁盘，再考虑独立数据库主机。国标接入按需加 SIP 网关，多站协作再引入 MQTT。</p>
+<h3 id="s8-4">8.4 现场容量：先测再定硬件</h3>
+<p>以下沿用第 2、4 章的假设，均为选型算例，不是当前四路 MP4 的实测结果。Mbps 表示每秒兆比特，GB 按十进制计。</p>
+<div class="scroll"><table><thead><tr><th>资源</th><th>假设与计算</th><th>需要验证</th></tr></thead><tbody><tr><td>相机到网关</td><td>4 路主流各 6 Mbps，共 24 Mbps；同时取 4 路各 0.5 Mbps 的子流，共 26 Mbps</td><td>逐台查看主流连接数。多人观看同一主流时，分析用的上游连接仍应只有 1 条。</td></tr><tr><td>网关到浏览器</td><td>5 人各看同一路高清约 30 Mbps；若每人还同时看四路子流，则合计约 40 Mbps</td><td>另算协议开销、到独立分析节点的流量及转码负载。不要把网关出口当成相机出口。</td></tr><tr><td>逐帧测量表</td><td>2 路靶标 × 每路 4 个目标 × 25 帧/秒 = 200 行/秒；按每行含索引 200 字节，30 天约 104 GB</td><td>用 24 小时试运行的表和索引实际增量校正，另计立柱、窗口、日志、备份和可用余量。</td></tr><tr><td>报警证据</td><td>假设每天归档 100 张、每张 0.5 MB，30 天约 1.5 GB</td><td>另测候选图临时区峰值，尤其是数据库断开、连续多窗确认及积压补写期间。</td></tr></tbody></table></div>
+<p><strong>压测顺序：</strong> 固定相机、帧率和算法参数，依次测试无人预览、四分屏、单路高清、多人高清。每档记录源连接数、实际分析帧率、帧号缺口、有效窗口占比、写库积压和判警耗时。对照无人预览基线，按现场约定的最低分析帧率、有效窗口比例和最大延迟决定高清人数上限。不能只看网页是否流畅。</p>
+<h3 id="s8-5">8.5 故障发生时系统怎么处理</h3>
+<div class="scroll"><table><thead><tr><th>故障演练</th><th>后台动作</th><th>值班端应看到的结果</th></tr></thead><tbody><tr><td>拔掉一路相机网络再接回</td><td>只重连异常通道，恢复后新建采集会话，不跨断流拼接窗口</td><td>显示离线起止时间和缺测区间；其他通道正常运行，断流不判为结构恢复。</td></tr><tr><td>数据库短时不可用</td><td>将结果、待判信息和图片引用持久化到本地，保留候选图；恢复后按数据时间补写、去重、判警</td><td>显示积压数量与最早待处理时间。补录事件带原始发生时间，不自动发给客户。</td></tr><tr><td>磁盘或缓存即将耗尽</td><td>先暂停离线任务；容量仍不足时受控停止受影响的写入并记录缺口，不覆盖未判数据</td><td>独立健康检查提示存储异常，不能显示为监测正常。</td></tr><tr><td>图片写入失败或文件损坏</td><td>保留报警事件，标记证据异常，禁止用其他时间的图片顶替</td><td>仍能查看数值与原因，但发送按钮不可用，后端也拒绝外发。</td></tr><tr><td>页面重复提交或通知渠道超时</td><td>按请求编号去重；明确失败只重试失败项，结果未知先核对渠道记录</td><td>分别显示待发送、已受理、失败或结果未知；不能把已受理显示为客户已读。</td></tr><tr><td>中心网络中断或现场进程重启</td><td>站内继续分析，重启时按任务编号和租约核查存活进程，恢复未完成作业</td><td>不重复启动同一相机分析，不重复建警；手动停止的任务不能自动复活。</td></tr></tbody></table></div>
+<h3 id="s8-6">8.6 上线验收：用一条报警走完全程</h3>
+<p><strong>测试前提：</strong> 使用隔离测试站点和已授权的测试联系人。下例为模拟输入，不是现场报警或工程安全限值。文件回放只能验证到复核环节；手机试发应使用独立的测试通知任务或授权的实时测试事件，不能解除离线任务的外发限制。</p>
+<ol><li><strong>配置与启动。</strong> 在前端选择测试相机、M2 靶标、30 秒窗口、20.0 mm 测试报警线和连续 1 窗触发。重复点击开始只返回一个运行编号。关闭网页后，查询后台记录确认测量仍在继续。</li><li><strong>先存后判。</strong> 依次输入有效窗口 18.0、20.0、28.6 mm。按大于等于判定，第一窗只留测量记录，第二窗建一条报警，第三窗更新峰值而不重复建警。三窗都能查到原值、质量和规则版本。</li><li><strong>图片复核。</strong> 第二窗的触发图片与第三窗的峰值记录分别标注时间和数值。查看触发图时显示 20.0 mm，不能把 28.6 mm 写到上一窗的图片上。检查没有新增报警 MP4、滚动录像或切片任务。</li><li><strong>人工通知。</strong> 未点击发送时，外发任务数为 0。值班员确认图片、数值、渠道与收件人后，重复提交同一请求只创建 1 份通知。用客户测试手机核对图文，并验证其他项目账号不可查看。若约定聊天窗口直接显示图片，仅收到链接不算通过。</li><li><strong>验证恢复。</strong> 示例设为连续 2 个有效窗口低于 18.0 mm 才恢复。输入 17.0 mm、缺测、17.0 mm，报警仍未恢复；再输入 17.0 mm 才恢复。已发送的图文快照不随恢复或规则修改而改变。</li><li><strong>交付判定。</strong> 建议连续试运行 72 小时，完成断网、断库、进程重启和备份还原演练。交付连接数与帧率对照表、数据库核对结果、报警图、授权试发记录和恢复记录。若出现静默缺测、重复外发、跨客户访问或图文时间错配，暂停上线，修复后重测。</li></ol>
+<p><strong>首个开发里程碑：</strong> 先用项目已有的 2 路立柱和 2 路靶标 MP4，验证网页启停、首次建库、切回匹配、后台运行、全量结果入库、规则判警和图片复核。该阶段不依赖现场网络和客户账号；并行验证一路真实相机与一个授权手机渠道，再进入现场联调。</p>
+<h3>技术核验资料</h3>
+<ul>
+<li>MediaMTX 官方文档：《Introduction》《Proxy requests》《WebRTC-specific features》，用于核对媒体代理、播放协议与浏览器兼容性。</li>
+<li>腾讯云可观测平台：《使用微信接收告警通知》《使用企业微信群接收告警通知》，仅作扫码绑定和多渠道告警流程实例。实际微信服务号和企业微信能力以项目主体账号、接口权限及试发结果为准。</li>
+</ul>
+</article><footer>柔性光伏支架视频监测系统　/　架构评审稿　·　V1.2</footer></main></body></html>

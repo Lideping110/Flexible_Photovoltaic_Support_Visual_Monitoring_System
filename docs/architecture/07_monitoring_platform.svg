@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="940" viewBox="0 0 1520 940" role="img" aria-labelledby="title desc">
+<title id="title">柔性光伏支架视频监测系统：从配置到客户通知</title>
+<desc id="desc">四条业务流程。网页控制任务，媒体网关分发主子码流，后端先写入数据库再执行规则，值班员复核报警图后发送给客户。</desc>
+<defs>
+  <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#60788b"/></marker>
+  <g id="row"><rect x="204" width="282" height="116" rx="14"/><rect x="534" width="282" height="116" rx="14"/><rect x="864" width="282" height="116" rx="14"/><rect x="1194" width="282" height="116" rx="14"/><g stroke="#60788b" stroke-width="2.4" marker-end="url(#arrow)"><path d="M493 58h31"/><path d="M823 58h31"/><path d="M1153 58h31"/></g></g>
+  <style>text{font-family:'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif} .name{font-size:24px;font-weight:700;fill:#152f45;text-anchor:middle}.meta{font-size:18px;fill:#425d72;text-anchor:middle}.tag{font-size:24px;font-weight:700}.note{font-size:19px;fill:#415d72}.num{font:700 18px Arial,sans-serif;letter-spacing:2px}</style>
+</defs>
+<rect width="1520" height="940" rx="20" fill="#f7f9fc"/>
+<path fill="#102d42" d="M20 0H1500Q1520 0 1520 20V124H0V20Q0 0 20 0"/>
+<text x="44" y="57" fill="#fff" font-size="34" font-weight="700">柔性光伏支架视频监测系统</text>
+<text x="46" y="96" font-size="20" fill="#bfdae4">后端持续分析，前端配置与复核。报警依据来自数据库，客户只接收已确认的图文。</text>
+<text x="1474" y="56" text-anchor="end" fill="#8de4cf" font-size="20" font-weight="700">目标架构　/　方案 V1.2</text>
+<text x="1474" y="94" text-anchor="end" font-size="18" fill="#bfdae4">单站部署　·　四条业务流程</text>
+<g transform="translate(0 154)">
+ <use href="#row" fill="#e6effd"/>
+ <g fill="#235799"><text x="45" y="42" class="num">01</text><text x="44" y="80" class="tag">任务控制</text></g>
+ <g class="name" y="46"><text x="345" y="47">Vue 控制台</text><text x="675" y="47">后端 API</text><text x="1005" y="47">任务管理器</text><text x="1335" y="47">分析进程组</text></g>
+ <g class="meta"><text x="345" y="84">选源 · 设参数 · 开始分析</text><text x="675" y="84">权限校验 · 保存配置版本</text><text x="1005" y="84">分配运行号 · 识别视频源</text><text x="1335" y="84">立柱倾角 · 靶标跟踪 · 频谱</text></g>
+ <text x="205" y="151" class="note">启动时按源查库：新源保存有效首帧和目标基准；已有源匹配通过后沿用原零点。切换网页预览不改变分析任务。</text>
+</g>
+<g transform="translate(0 342)">
+ <use href="#row" fill="#dcf4ef"/>
+ <g fill="#007664"><text x="45" y="42" class="num">02</text><text x="44" y="80" class="tag">实时画面</text></g>
+ <g class="name"><text x="345" y="47">现场摄像头</text><text x="675" y="47">媒体网关</text><text x="1005" y="47">预览分发</text><text x="1335" y="47">浏览器播放</text></g>
+ <g class="meta"><text x="345" y="84">RTSP 主码流 / 子码流</text><text x="675" y="84">按相机和码流复用连接</text><text x="1005" y="84">WebRTC 优先 · HLS 备用</text><text x="1335" y="84">多画面标清 · 单路可选高清</text></g>
+ <text x="205" y="151" class="note">网关另将同一主码流通过内网 RTSP 交给分析进程。视频文件由后端直接读取，预览进度不控制分析进度。</text>
+</g>
+<g transform="translate(0 530)">
+ <use href="#row" fill="#e9eafa"/>
+ <g fill="#5653a3"><text x="45" y="42" class="num">03</text><text x="44" y="80" class="tag">数据判警</text></g>
+ <g class="name"><text x="345" y="47">分析结果</text><text x="675" y="47">站内关系数据库</text><text x="1005" y="47">报警规则引擎</text><text x="1335" y="47">报警中心</text></g>
+ <g class="meta"><text x="345" y="84">逐帧值 · 窗口值 · 候选帧</text><text x="675" y="84">写入指标和待判定任务</text><text x="1005" y="84">读取已提交数据与生效规则</text><text x="1335" y="84">类别 · 描述 · 标注图片</text></g>
+ <text x="205" y="151" class="note">基准原图与模板入库，报警图单独存放。命中时保留对应帧，未命中则释放临时图片；不录制、不裁剪报警视频。</text>
+</g>
+<g transform="translate(0 718)">
+ <use href="#row" fill="#fcecd9"/>
+ <g fill="#a35514"><text x="45" y="42" class="num">04</text><text x="44" y="80" class="tag">客户通知</text></g>
+ <g class="name"><text x="345" y="47">值班员复核</text><text x="675" y="47">通知服务</text><text x="1005" y="47">可用渠道</text><text x="1335" y="47">客户手机</text></g>
+ <g class="meta"><text x="345" y="84">选定客户 · 确认发送</text><text x="675" y="84">校验归属 · 去重 · 记录结果</text><text x="1005" y="84">微信 / 企业微信 / 短信等</text><text x="1335" y="84">查看报警图文 · 确认收到</text></g>
+ <text x="205" y="151" class="note">通知服务只发布获准的报警详情，不公开摄像头和数据库。是否能在消息内直接展示图片，取决于客户渠道。</text>
+</g>
+<path d="M44 896H1476" stroke="#c7d5df"/><text x="44" y="924" font-size="17" fill="#46677d">可选 MQTT：跨站点传递命令、回执、心跳和报警编号；不承载视频、图片或逐帧结果。单站不依赖消息代理即可运行。</text>
+</svg>
