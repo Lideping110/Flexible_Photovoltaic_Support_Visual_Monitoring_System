@@ -1,59 +1,80 @@
 <script setup>
-import { ref, onMounted, onBeforeUnmount } from 'vue';
-const props = defineProps({ api: Function, post: Function });
-const emit = defineEmits(['changed']);
-const inventory = ref(null), draft = ref(null), busy = ref(false), error = ref(''), notice = ref('');
-let timer, generation = 0;
-async function refresh() {
-  if (busy.value) return;
-  const seq = ++generation;
-  try {
-    const result = await props.api('/api/routes/cameras');
-    if (seq === generation) inventory.value = result;
-  } catch (e) { if (seq === generation) error.value = e.message; }
+import {ref, computed, onMounted, onBeforeUnmount} from 'vue';
+const props=defineProps({api:Function,post:Function,form:Object,gateways:Array,routes:Array,busy:Boolean});
+const emit=defineEmits(['connected','removed','working']);
+const inventory=ref(null), error=ref(''), message=ref(''), editing=ref(false);
+const hidden=ref(false);
+const main=ref(''), sub=ref(''), removeSub=ref(false), revision=ref('');
+const device=computed(()=>inventory.value?.devices.find(d=>d.id===props.form.device_id));
+const available=computed(()=>props.gateways.filter(g=>!props.routes.some(r=>r.config.url===g.url)));
+const newConnection=computed(()=>!props.form.url);
+let timer,seq=0;
+async function refresh(){
+ if(props.busy)return;
+ const n=++seq;
+ try{
+  const data=await props.api('/api/routes/cameras');
+  if(n===seq)inventory.value=data;
+ }catch(e){if(n===seq)error.value=e.message}
 }
-function edit(device) {
-  error.value = notice.value = '';
-  draft.value = { action: device ? 'edit' : 'add', id: device?.id || '', main: '', sub: '',
-    removeSub: false, revision: inventory.value.revision };
+onMounted(()=>{refresh();timer=setInterval(refresh,5000)});
+onBeforeUnmount(()=>{seq++;clearInterval(timer)});
+function edit(){editing.value=true;revision.value=inventory.value.revision;error.value=message.value=''}
+function reset(){hidden.value=false;main.value=sub.value='';removeSub.value=editing.value=false}
+async function change(action,id){
+ if(props.busy)return;
+ if(action==='delete'&&!confirm('删除这条未关联的摄像头连接？网关预览将短暂中断。'))return;
+ if(action!=='delete'&&!props.form.name.trim()){error.value='请先填写显示名称';return}
+ emit('working',true);seq++;error.value=message.value='';
+ try{
+  const data={action,id,revision:action==='edit'?revision.value:inventory.value.revision};
+  if(action!=='delete')Object.assign(data,{name:props.form.name,main:main.value,sub:sub.value,removeSub:removeSub.value});
+  inventory.value=await props.post('/api/routes/camera-change',data);
+  reset();
+  if(action==='delete'){emit('removed',id);message.value='连接已删除。'}
+  else{
+   emit('connected',id);
+   message.value='连接已登记。';
+  }
+ }catch(e){error.value=e.message}
+ finally{emit('working',false)}
 }
-async function save(data) {
-  if (busy.value) return;
-  if (data.action === 'delete' && !confirm(`确定删除 ${data.id}？网关会重启，所有预览将短暂中断。`)) return;
-  busy.value = true; generation++; error.value = notice.value = '';
-  try {
-    inventory.value = await props.post('/api/routes/camera-change', data);
-    draft.value = null;
-    notice.value = data.action === 'delete' ? '设备已删除' : '已保存。请等待主码流就绪，再到总览检查画面。';
-    emit('changed');
-  } catch (e) { error.value = e.message; }
-  finally { busy.value = false; }
-}
-onMounted(() => { refresh(); timer = setInterval(refresh, 5000); });
-onBeforeUnmount(() => { generation++; clearInterval(timer); });
 </script>
 <template>
-  <section class="panel cameras">
-    <div class="row"><h2>摄像头管理</h2><button v-if="inventory && !inventory.read_only && !draft" class="primary" :disabled="busy" @click="edit(null)">添加摄像头</button></div>
-    <p class="muted">仅限服务器本机管理。地址由当前 Windows 账户加密保存，不会回显。变更将重启网关，请先停止分析。</p>
-    <p v-if="inventory?.error" class="error">{{inventory.error}}</p>
-    <p v-if="error" class="error" role="alert">{{error}}</p><p v-if="notice" role="status">{{notice}}</p>
-    <div v-for="d in inventory?.devices" :key="d.id" class="device row">
-      <strong>{{d.id}}</strong><span :class="d.online ? 'up' : 'muted'">{{d.online == null ? '检测中' : d.online ? '主流就绪' : '主流离线'}}</span>
-      <span class="muted">{{d.sub ? '子码流按需开启' : '仅主码流'}}</span>
-      <button v-if="!inventory.read_only" class="plain" :disabled="busy || !!draft" @click="edit(d)">修改</button>
-      <button v-if="!inventory.read_only" class="plain" :disabled="busy || !!draft" @click="save({action:'delete',id:d.id,revision:inventory.revision})">删除</button>
-    </div>
-    <form v-if="draft" @submit.prevent="save(draft)" autocomplete="off">
-      <label>设备号<input required v-model.trim="draft.id" :readonly="draft.action==='edit'" placeholder="例如 cam64" pattern="[a-z][a-z0-9]{0,31}"></label>
-      <label>主码流地址<input type="password" v-model="draft.main" :required="draft.action==='add'" autocomplete="new-password" :placeholder="draft.action==='add' ? 'rtsp://账号:密码@局域网IP:端口/路径' : '留空保留原地址'"></label>
-      <label>子码流地址（选填）<input type="password" v-model="draft.sub" autocomplete="new-password" :disabled="draft.removeSub" placeholder="同一设备，留空保留原配置"></label>
-      <label v-if="draft.action==='edit'"><input type="checkbox" v-model="draft.removeSub"> 移除子码流</label>
-      <p class="muted">如果更换了物理设备或视角，请使用新设备号并重新标定。</p>
-      <div class="row"><button class="primary" :disabled="busy">{{busy ? '正在应用…' : '保存并应用'}}</button><button type="button" class="plain" :disabled="busy" @click="draft=null">取消</button></div>
-    </form>
-  </section>
+ <div class="section">
+  <div class="bar"><h2>摄像头连接</h2>
+   <template v-if="device">
+    <span :class="device.online?'success':'muted'">{{device.online==null?'检测中':device.online?'主码流就绪':'主码流离线'}} · {{device.sub?'含子码流':'仅主码流'}}</span>
+    <button v-if="!inventory.read_only&&!editing" @click="edit">修改连接</button>
+   </template>
+   <span v-else-if="!newConnection" class="muted">已登记的实时视频源</span>
+  </div>
+  <p v-if="inventory?.error||error" role="alert" class="error">{{error||inventory.error}}</p>
+  <p v-if="device?.online===false" role="alert" class="error">
+   {{device.reason || '已登记连接，但网关还没有收到主码流。请核对 RTSP 地址、账号和通道。'}}
+   可点“修改连接”，无需重复添加。暂时无法取流时，可取消勾选“启用此数据源”后保存。
+  </p>
+  <p v-else-if="device && device.online==null" role="status" class="muted">正在连接相机，状态会自动刷新。主码流就绪后请点击“测试首帧”。</p>
+  <p v-else-if="message" role="status" class="success">{{message}}{{device?.online?'请测试首帧，核对标定，再保存数据源。':''}}</p>
+  <template v-if="newConnection && available.length">
+   <p class="muted">已登记、尚未关联数据源的主码流</p>
+   <div class="actions" v-for="g in available" :key="g.id">
+    <span>{{g.name||g.id}}</span><button @click="reset();emit('connected',g.id)">使用此连接</button>
+    <button v-if="inventory&&!inventory.read_only" class="stop" @click="change('delete',g.id)">删除连接</button>
+   </div>
+  </template>
+  <template v-if="(newConnection||editing)&&inventory&&!inventory.read_only">
+   <p class="muted">仅在服务器本机维护连接。输入的地址可能含账号密码，投屏时请先隐藏。保存后加密存储，不回显原地址。更改连接前请停止所有分析，网关预览会短暂中断。</p>
+   <button type="button" :aria-pressed="hidden" @click="hidden=!hidden">{{hidden?'显示码流地址':'隐藏码流地址'}}</button>
+   <div class="grid">
+    <label>主码流地址<input :type="hidden?'password':'text'" autocomplete="off" autocapitalize="none" spellcheck="false" v-model.trim="main" :placeholder="editing?'留空保留原地址':'rtsp://账号:密码@局域网IP:端口/路径'"></label>
+    <label>子码流地址（选填）<input :type="hidden?'password':'text'" autocomplete="off" autocapitalize="none" spellcheck="false" v-model.trim="sub" :disabled="removeSub" placeholder="同一摄像头的子码流"></label>
+    <label v-if="editing" class="tick"><input type="checkbox" v-model="removeSub">移除子码流</label>
+   </div>
+   <div class="actions">
+    <button :disabled="newConnection&&!main" @click="change(editing?'edit':'add',editing?form.device_id:form.id)">{{editing?'保存连接修改':'登记摄像头连接'}}</button>
+    <button v-if="editing" @click="reset">取消</button>
+   </div>
+  </template>
+ </div>
 </template>
-<style scoped>
-.cameras{margin-bottom:20px}.row,form{display:flex;align-items:center;flex-wrap:wrap;gap:12px}.cameras h2,.device strong{margin:0 auto 0 0}.device,form{border-top:1px solid var(--edge);padding:12px 0}.cameras p,.device,label{font-size:13px}.cameras p{margin:10px 0}.up{color:#83debc}form{align-items:flex-end}form p{width:100%}label{flex:1 1 210px}input:not([type=checkbox]){display:block;margin-top:6px;padding:10px;width:100%;background:#111217;border:1px solid #353842;border-radius:6px;color:inherit}
-</style>

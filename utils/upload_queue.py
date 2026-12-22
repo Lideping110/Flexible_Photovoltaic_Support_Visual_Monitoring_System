@@ -64,6 +64,11 @@ def deliver(store, q, *, through=None, origin=None):
             return False
         cursor = db.execute('SELECT stream,last_seq FROM upload_cursor WHERE run=?', (rid,)).fetchone()
         previous = cursor[1] if cursor else 0
+        if db.execute('SELECT 1 FROM cleared_runs WHERE id=?', (rid,)).fetchone():
+            # A stale uploader must not restore results intentionally removed by the operator.
+            with q:
+                q.execute('DELETE FROM queue WHERE seq<=?', (batch[-1][0],))
+            return True
         if (cursor and cursor[0] != stream) or batch[0][0] > previous + 1:
             raise ValueError('upload sequence mismatch')
         for seq, kind, payload in batch:
@@ -131,8 +136,7 @@ class BufferedStore(ResultStore):
         self.worker.start()
 
     def _upload(self):
-        # Single-station MQTT uses local delivery as a safety net on broker outage.
-        interval = 10 if (self.out.parent / 'mqtt-results').is_file() else 0.5
+        interval = 0.5
         delay = interval
         while not self.stop.wait(delay):
             delay = interval if recover(self.out.parent, 8) else min(delay * 2, 30)

@@ -42,7 +42,7 @@
  <g class="meta"><text x="345" y="84">选定客户 · 确认发送</text><text x="675" y="84">校验归属 · 去重 · 记录结果</text><text x="1005" y="84">钉钉群机器人</text><text x="1335" y="84">查看报警图文 · 确认收到</text></g>
  <text x="205" y="151" class="note">通知服务只发布获准的报警详情，不公开摄像头和数据库。是否能在消息内直接展示图片，取决于客户渠道。</text>
 </g>
-<path d="M44 896H1476" stroke="#c7d5df"/><text x="44" y="924" font-size="17" fill="#46677d">可选 MQTT：跨站点传递命令、回执、心跳和报警编号；不承载视频、图片或逐帧结果。单站不依赖消息代理即可运行。</text>
+<path d="M44 896H1476" stroke="#c7d5df"/><text x="44" y="924" font-size="17" fill="#46677d">单机调度：看板将逐路线启停写入 PostgreSQL，常驻算法领取任务；视频仍经媒体网关。</text>
 </svg>
 </figure><nav><a href="#s1"><b>01</b>网页操作</a><a href="#s2"><b>02</b>实时视频</a><a href="#s3"><b>03</b>通信与部署</a><a href="#s4"><b>04</b>数据与特征库</a><a href="#s5"><b>05</b>图片报警</a><a href="#s6"><b>06</b>客户通知</a><a href="#s7"><b>07</b>原有代码改造</a><a href="#s8"><b>08</b>实施与验收</a></nav>
 <article id="s1"><h2><a href="#top">返回目录 ↑</a>1. 前端如何操作</h2>
@@ -89,15 +89,15 @@
 <p>建议试用 MediaMTX 做网关，按相机建立固定主、子路径，分析端订阅内网 RTSP 原码流；浏览器优先 WebRTC，网络受限时试用 HLS。主流不转码、不降帧、不因网页退出断开。H.265 等编码须实机验证；不兼容时只转预览支路，不能假设更换播放协议就能解决。预览与分析队列独立，限制转码资源和高清并发。网关故障会影响分析，须进程守护、自动重连和离线告警。</p>
 <p><strong>本项目的重点是靶标连续性。</strong> 立柱当前约 1 帧/秒采样，靶标逐帧跟踪并做 30 秒窗口分析。实时队列满时现有实现会丢旧帧，文件源则等待。监测源帧率、实际分析帧率、帧号缺口、窗口有效率、排队延迟和 CPU/GPU 占用；超载先限制预览，再暂停离线任务。连续性不达标的窗口标为无效，不得伪装成正常测量。网关接入前后还应核对分辨率、时间戳和帧序。</p>
 </article>
-<article id="s3"><h2><a href="#top">返回目录 ↑</a>3. 前后端、MQTT 与部署分工</h2>
+<article id="s3"><h2><a href="#top">返回目录 ↑</a>3. 前后端通信与部署分工</h2>
 <p>单站第一版使用一个 Python 业务服务、一个常驻任务管理器、现有分析进程组、一个后台作业服务、PostgreSQL 和媒体网关。报警判定和通知可共用作业服务，但使用独立队列。无需先拆成大量微服务。现有 Vue 页面逐步迁移，旧查询接口在过渡期保留。</p>
 <div class="scroll"><table><thead><tr><th>通信方向</th><th>建议协议</th><th>传递内容</th></tr></thead><tbody>
 <tr><td>Vue → 业务 API</td><td>HTTPS / REST</td><td>配置、上传、启停、历史查询、复核、发送；写操作带请求编号</td></tr>
 <tr><td>业务 API → Vue</td><td>WebSocket</td><td>任务和相机状态、最新指标摘要、报警编号、发送结果；断线按游标补查</td></tr>
-<tr><td>摄像头 → 网关 → 分析进程</td><td>RTSP</td><td>原始主码流。视频不经业务 API 或 MQTT 中转</td></tr>
+<tr><td>摄像头 → 网关 → 分析进程</td><td>RTSP</td><td>原始主码流。视频不经业务 API 中转</td></tr>
 <tr><td>网关 → Vue</td><td>WebRTC / HLS</td><td>短时授权的预览会话，停止观看只释放本次会话</td></tr>
 <tr><td>分析进程 → Recorder</td><td>现有进程队列</td><td>本机帧、位移、频谱、结果和完成信号；图片按引用关联</td></tr>
-<tr><td>中心平台 ↔ 现场节点</td><td>MQTT，可选</td><td>多站点时传命令、回执、心跳和事件编号；断网时本地继续分析、入库、判警</td></tr>
+<tr><td>看板 ↔ 常驻算法</td><td>本机 PostgreSQL</td><td>按路线提交和领取指令，查询运行状态</td></tr>
 </tbody></table></div>
 <p><strong>建议接口（新增或扩展，并非当前已实现）：</strong></p>
 <div class="scroll"><table><thead><tr><th>接口</th><th>约定</th></tr></thead><tbody>
@@ -112,7 +112,7 @@
 <tr><td><code>GET /api/alarms/{id}</code>、<code>POST /api/alarms/{id}/review</code></td><td>读取数值、规则快照、标注图和处理记录，提交复核结论</td></tr>
 <tr><td><code>POST /api/alarms/{id}/send</code>、<code>GET /api/deliveries/{id}</code></td><td>只接受已授权联系人编号和渠道；返回通知编号，异步更新发送状态</td></tr>
 </tbody></table></div>
-<p><strong>MQTT 预留约定：</strong> <code>pv/{site}/{node}/cmd</code>、<code>ack</code>、<code>status</code>、<code>alarm</code> 使用同一主题前缀。命令含 <code>command_id</code>、<code>run_id</code>、<code>config_version</code> 和过期时间，执行端持久化去重，回执区分已受理与执行结果。命令和事件建议 QoS 1，启停命令不保留；过期命令拒绝执行。每站独立身份、TLS 和主题授权。中心收到事件编号后通过授权 HTTPS 获取详情；不发送摄像头密码、图片二进制或逐帧数据。单站内部可以直接消费数据库任务，不依赖 MQTT 在线。</p>
+<p><strong>单机任务调度：</strong> 看板将运行记录与指令同事务写入 PostgreSQL。常驻算法领取已提交的任务，拒绝过期指令，按路线启停并写回运行状态。</p>
 </article>
 <article id="s4"><h2><a href="#top">返回目录 ↑</a>4. 所有分析结果先入库，再判警</h2>
 <p><strong>正式上线默认 PostgreSQL；当前工作区的 SQLite 仅是本地联调/过渡库。</strong> 如现场强制 MySQL/InnoDB，需另做迁移和验收，不并行部署两套主库。详见<a href="monitoring_database_design.md">数据库设计</a>。 所有已产出的结构化结果都保存，包括正常值、超限值、缺测原因和质量标记。不是只存报警，也不是把所有视频帧写进数据库。报警 JPEG 放在现场受控目录或私有对象存储，数据库记录对应关系、校验值和可用状态。原始视频文件单独管理。</p>
@@ -253,7 +253,7 @@
 <h3 id="s8-3">8.3 单站部署：哪些模块放在一起</h3>
 <p>首版按一座电站、一台现场分析主机设计，能否单机承载全部路数由压测决定。8 组核心能力不等于 8 台服务器。网页关闭、客户通知中断，都不应停止现场采集。</p>
 <div class="scroll"><table><thead><tr><th>部署位置</th><th>建议组件</th><th>交互边界</th></tr></thead><tbody><tr><td>值班室浏览器</td><td>现有 Vue 3 大屏、ECharts</td><td>HTTPS 下发配置与启停，WebSocket 接收状态和报警编号。预览另向媒体网关申请，不接触相机口令。</td></tr><tr><td>现场主机 · 媒体与算法</td><td>MediaMTX、FFmpeg、OpenCV、现有 Python 多进程算法</td><td>网关按相机复用主流。分析优先，预览转码单独限额。文件任务直接读取受控文件，不绕行网关。</td></tr><tr><td>现场主机 · 业务与存储</td><td>FastAPI、任务管理器、写库进程、规则作业、通知作业、数据库、私有图片目录</td><td>PostgreSQL 与 MySQL/InnoDB 二选一。待判任务和待发送通知分开排队，通知超时不占用判警进程。</td></tr><tr><td>客户访问端</td><td>获准的消息渠道、受控手机详情页</td><td>现场只向外提交已确认的报警快照。客户按身份和项目查看，不开放现场数据库、相机或管理后台。</td></tr></tbody></table></div>
-<p><strong>何时扩容：</strong> 如果高清预览导致靶标缺帧，先降预览清晰度、限制并发或分离转码进程；若无预览时仍不能满足帧率，再拆分算法工作节点。若写库队列持续增长，先核查批量写入、索引和磁盘，再考虑独立数据库主机。国标接入按需加 SIP 网关，多站协作再引入 MQTT。</p>
+<p><strong>何时扩容：</strong> 如果高清预览导致靶标缺帧，先降预览清晰度、限制并发或分离转码进程；若无预览时仍不能满足帧率，再拆分算法工作节点。若写库队列持续增长，先核查批量写入、索引和磁盘，再考虑独立数据库主机。国标接入按需加 SIP 网关，跨站扩容不在当前交付范围。</p>
 <h3 id="s8-4">8.4 现场容量：先测再定硬件</h3>
 <p>以下沿用第 2、4 章的假设，均为选型算例，不是当前四路 MP4 的实测结果。Mbps 表示每秒兆比特，GB 按十进制计。</p>
 <div class="scroll"><table><thead><tr><th>资源</th><th>假设与计算</th><th>需要验证</th></tr></thead><tbody><tr><td>相机到网关</td><td>4 路主流各 6 Mbps，共 24 Mbps；同时取 4 路各 0.5 Mbps 的子流，共 26 Mbps</td><td>逐台查看主流连接数。多人观看同一主流时，分析用的上游连接仍应只有 1 条。</td></tr><tr><td>网关到浏览器</td><td>5 人各看同一路高清约 30 Mbps；若每人还同时看四路子流，则合计约 40 Mbps</td><td>另算协议开销、到独立分析节点的流量及转码负载。不要把网关出口当成相机出口。</td></tr><tr><td>逐帧测量表</td><td>2 路靶标 × 每路 4 个目标 × 25 帧/秒 = 200 行/秒；按每行含索引 200 字节，30 天约 104 GB</td><td>用 24 小时试运行的表和索引实际增量校正，另计立柱、窗口、日志、备份和可用余量。</td></tr><tr><td>报警证据</td><td>假设每天归档 100 张、每张 0.5 MB，30 天约 1.5 GB</td><td>另测候选图临时区峰值，尤其是数据库断开、连续多窗确认及积压补写期间。</td></tr></tbody></table></div>

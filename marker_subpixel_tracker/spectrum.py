@@ -402,8 +402,11 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
                     if not discard_partial:
                         _finalize(key, buffers[key]["last_seg"], allow_partial=True)
                     buffers.pop(key, None)
+                # 推理和频谱是同机子进程，共用单调时钟。尾窗结算也属于分析。
+                started = item.get("analysis_started")
                 put_blocking(result_q, {
                     "branch": "marker", "kind": "spectrum_done",
+                    "analysis_elapsed_s": time.monotonic() - started if started is not None else None,
                     "cam_id": cid, "ts": item.get("ts"),
                 })
                 continue

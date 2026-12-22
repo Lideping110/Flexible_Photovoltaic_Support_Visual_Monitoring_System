@@ -45,7 +45,7 @@ foreach ($scope in @('Process','User','Machine')) {
         throw "Clear PV_POSTGRES_DSN in $scope first; the services must use the DPAPI profile."
     }
 }
-foreach ($file in @('local_state\monitoring\postgres.active\connection.dpapi','local_state\monitoring\mqtt.yaml','frontend\dist\index.html')) {
+foreach ($file in @('local_state\monitoring\postgres.active\connection.dpapi','frontend\dist\index.html')) {
     if (-not (Test-Path -LiteralPath "$root\$file" -PathType Leaf)) { throw "Missing: $file" }
 }
 if (Test-Path -LiteralPath "$root\local_state\monitoring\postgres.pending") { throw 'PostgreSQL cutover is pending.' }
@@ -61,18 +61,11 @@ Push-Location -LiteralPath $root
 try {
     @"
 from pathlib import Path
-from types import SimpleNamespace
-import psycopg, yaml
-from utils.node_dispatch import client_for, target
-settings = yaml.safe_load(Path('local_state/monitoring/mqtt.yaml').read_text('utf-8'))
-if (settings.get('enabled') is not True or settings.get('mode') != 'split'
-        or settings.get('external_gateway') is not True):
-    raise SystemExit('Use enabled: true, mode: split, external_gateway: true')
-node = SimpleNamespace(destination=target(settings['site'], settings['node']))
-for role in ('dashboard', 'worker'):
-    client_for(node, settings, role)   # loads certificates, no connection
+from utils.managed_db import connection
+with connection(Path('local_state/monitoring/monitoring.sqlite3'), require_postgres=True) as db:
+    db.execute('SELECT 1')
 "@ | & $python -X utf8 -
-    if ($LASTEXITCODE -ne 0) { throw 'Python/MQTT configuration or TLS preflight failed.' }
+    if ($LASTEXITCODE -ne 0) { throw 'Local PostgreSQL connection preflight failed.' }
 } finally { Pop-Location }
 $logs = "$root\local_state\service_logs"
 New-Item -Path $logs -ItemType Directory -Force | Out-Null

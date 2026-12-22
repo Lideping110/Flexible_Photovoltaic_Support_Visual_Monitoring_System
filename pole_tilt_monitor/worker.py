@@ -16,9 +16,9 @@ from pathlib import Path
 
 import numpy as np
 
-from utils.live_baseline import allow_measurements
+from utils.live_baseline import require_saved_state, allow_measurements
 from utils.anchor import AnchorRegistry
-from utils.common import (SENTINEL, get_any, is_realtime_source, log, now_ts,
+from utils.common import (SENTINEL, FileAnalysisTimer, get_any, is_realtime_source, log, now_ts,
                           put_blocking, select_model_weights, to_float,
                           to_float_list)
 from utils.inference import SegInference, make_byte_tracker, tracker_update
@@ -34,7 +34,7 @@ def _build_pole_monitor(calib_path, geom, bc, fc, relative_mode):
         endpoint_ratio=geom.get("endpoint_ratio", 0.10),
         ransac_residual_px=geom.get("ransac_residual_px", 2.5),
         ransac_iterations=geom.get("ransac_iterations", 300),
-        ema_alpha=fc.get("alpha", 0.25),
+        ema_alpha=fc.get("alpha", 0.25) if fc.get("enabled", True) else None,
         quality_threshold=geom.get("quality_threshold", 0.60),
         quality_weights=geom.get("quality_weights"),
         max_centerline_residual_px=geom.get("max_centerline_residual_px", 4.0),
@@ -44,7 +44,7 @@ def _build_pole_monitor(calib_path, geom, bc, fc, relative_mode):
     )
     if relative_mode:
         return ImageRelativePoleMonitor(
-            str(calib_path),
+            calib_path,
             baseline_frames=bc.get("relative_frames", 1),
             **common)
     return PoleMonitor(
@@ -77,11 +77,14 @@ class PoleCameraSession:
         self.result_q = result_q
         self.refresh_init = refresh_init
         self.persist_flag = bool(runtime["init"]["persist"])
+        self.restore_only = bool(runtime["init"].get("restore_only"))
 
         self.init_dir, self.state_path, self.frame_path = init_paths(
             runtime["output_dir"], "pole", self.cam_id)
-        calib_path = write_calibration_yaml(
-            self.init_dir.parent / "calibration.yaml", cam.get("calibration", {}))
+        calib_path = None
+        if not self.relative_mode or cam.get("undistort") is not False:
+            calib_path = write_calibration_yaml(
+                self.init_dir.parent / "calibration.yaml", cam["calibration"])
         self.monitor = _build_pole_monitor(
             calib_path, geom, bc, fc, self.relative_mode)
         self.tracker = make_byte_tracker(
@@ -110,7 +113,8 @@ class PoleCameraSession:
         if self.init_done:
             return
         saved = load_json(self.state_path) if self.persist_flag else None
-        if saved and not self.refresh_init and saved.get("cam_id") == self.cam_id:
+        require_saved_state(self, saved)
+        if saved and (self.restore_only or not self.refresh_init) and saved.get("cam_id") == self.cam_id:
             self.anchors.load_anchors(saved.get("targets", []), ts)
             injected = 0
             for t in saved.get("targets", []):
@@ -145,7 +149,7 @@ class PoleCameraSession:
         if waited >= 10.0:
             log(self.tag, f"{self.cam_id} 尚未检测到目标（已等待 {waited:.0f}s），"
                           f"持续重试初始化——请确认该相机画面中确有立柱、"
-                          f"且标定(K/dist)属于该相机")
+                          f"且启用标定时参数属于该相机")
             self._init_wait_t0 = time.perf_counter()
 
     def persist_init(self, frame):
@@ -225,6 +229,8 @@ def run_pole_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
 
     pole_cfg = cfg.get("pole", {})
     runtime = cfg["runtime"]
+    from utils.analysis_preview import AnalysisPreview
+    preview = AnalysisPreview(runtime['output_dir'], 'pole') if runtime.get('managed_run') else None
     live_guard = runtime["capture"].get("live_baseline") if runtime.get("managed_run") else None
     anchor_cfg = runtime["init"]["anchor"]
     alarm_cfg = pole_cfg.get("alarm", {})
@@ -238,7 +244,9 @@ def run_pole_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
 
     # 预热模型：把首帧冷启动（OpenVINO 编译/JIT）移出采集关键路径，
     # 完成后置位就绪事件，capture 才会开始抽帧，避免早期帧被有界队列冲掉。
+    warm_start = time.perf_counter()
     engine.warmup()
+    log(tag, f'模型预热 {time.perf_counter()-warm_start:.3f}s')
     if ready_event is not None:
         ready_event.set()
         log(tag, "预热完成，已通知 capture 开始抽帧")
@@ -251,6 +259,7 @@ def run_pole_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
     }
 
     capture_epochs = {}
+    timer = FileAnalysisTimer(cameras, runtime.get('managed_run'))
     online = {c["id"] for c in cameras}
     queues = [(c["id"], frame_queues[c["id"]]) for c in cameras]
     # 已成功出过至少一帧的相机。攒批只等"已建立连接的相机"齐批；
@@ -272,9 +281,11 @@ def run_pole_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
     def _flush_done():
         while done_pending:
             cid = done_pending.pop()
+            timer.report(cid)
             try:
                 put_blocking(result_q, {
                     "branch": "pole", "kind": "camera_done",
+                    "analysis_elapsed_s": timer.elapsed.get(cid),
                     "cam_id": cid, "ts": now_ts()})
                 log(tag, f"{cid} 推理完成，已发 camera_done 事件")
             except Exception as exc:
@@ -295,7 +306,7 @@ def run_pole_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                     break
                 timeout = 1.0 if not pending else max(
                     0.01, batch_t0 + batch_timeout - time.perf_counter())
-                got = get_any(queues, timeout)
+                got = timer.timed('取帧等待', get_any, queues, timeout)
                 if got is None:
                     break
                 cam_id, item = got
@@ -307,6 +318,7 @@ def run_pole_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                     done_pending.add(cam_id)
                     continue
                 if cam_id in online:
+                    timer.start(cam_id)
                     pending[cam_id] = item
                     seen.add(cam_id)
                     if batch_t0 is None:
@@ -318,7 +330,7 @@ def run_pole_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
             cam_ids = [c["id"] for c in cameras if c["id"] in pending]
             frames = [pending[cid]["frame"] for cid in cam_ids]
             try:
-                results = engine.predict(frames)
+                results = timer.timed('前向', engine.predict, frames)
             except Exception as exc:  # noqa: BLE001
                 log(tag, f"前向失败，丢弃本批: {exc}")
                 continue
@@ -332,6 +344,7 @@ def run_pole_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                     capture_epochs[cid] = msg['capture_epoch']
                     session = sessions[cid] = PoleCameraSession(
                         session.cam, model_cfg, pole_cfg, anchor_cfg, runtime, False, result_q, tag)
+                    session.restore_only = True  # Reconnect must never collect another zero.
                 dets = tracker_update(session.tracker, result, frame,
                                       with_mask=True)
 
@@ -339,7 +352,7 @@ def run_pole_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                 if not allow_measurements(session, live_guard, session.anchors.anchors, dets, 'owner', loaded=session.anchors.loaded_from_disk):
                     continue
                 mapping = session.anchors.assign(dets, msg["ts"])
-                frame_pids = []
+                frame_pids, frame_records = [], []
 
                 for det in dets:
                     pid = mapping.get(det["id"])
@@ -365,6 +378,7 @@ def run_pole_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                         "frame_id": int(msg["frame_id"]), "ts": float(msg["ts"]),
                         "pid": pid, "raw_track_id": int(det["id"]),
                         "status": m.get("status", "INVALID"),
+                        "baseline_ready": bool(m.get("baseline_ready")),
                         "quality": to_float(m.get("quality")),
                         "lr_deg": to_float(m.get("lr")), "fb_deg": to_float(m.get("fb")),
                         "total_deg": to_float(m.get("total")),
@@ -401,6 +415,10 @@ def run_pole_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                         except Exception as exc:
                             log(tag, f"立柱报警留存失败 {cid}/{pid}: {exc}")
                     frame_pids.append(pid)
+                    frame_records.append(record)
+                timer.frame_done(cid)
+                if preview:
+                    timer.timed('预览', preview.update, cid, frame, frame_records, int(msg['frame_id']))
 
                 # 即使本帧没有任何有效测量，也发布当前帧的目标集合。
                 # Recorder 据此删除已经离开画面的旧目标，避免 latest.json 永久
@@ -412,6 +430,8 @@ def run_pole_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                              "pids": sorted(set(frame_pids))},
                 })
     finally:
+        if preview:
+            preview.finish()
         _flush_done()  # 兜底：发出剩余完成事件
         # 退出前用最终锚点集重绘 init_frame.jpg，确保与 init_state.json 一致
         for session in sessions.values():

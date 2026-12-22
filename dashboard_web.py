@@ -1,4 +1,5 @@
 """Local Vue dashboard entry and WSGI session boundary. Monitoring stays in dashboard.py."""
+from functools import lru_cache
 import hashlib
 import hmac
 import ipaddress
@@ -11,9 +12,11 @@ from http.cookies import CookieError, SimpleCookie
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+from utils.replay import ReplayCache
+
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "frontend" / "dist"
-PAGES = {"/", "/index.html", "/login", "/overview", "/pole", "/support", "/settings", "/alarms", "/records", "/records.html"}
+PAGES = {"/", "/index.html", "/login", "/overview", "/pole", "/support", "/settings", "/alarms", "/data", "/analysis", "/records", "/records.html"}
 COOKIE = "pv_dashboard_session"
 TTL = 8 * 3600
 
@@ -37,6 +40,9 @@ class DashboardWeb:
                  auth_path=ROOT / "local_state" / "dashboard_auth.json"):
         self.app, self.settings = app, settings
         self.environment = None
+        self.replays = ReplayCache(ROOT / 'local_state' / 'replay_cache')
+        # Keep the displacement index across timeupdate requests, isolated by run.
+        self.run_environment = lru_cache(maxsize=2)(self._run_environment)
         if hasattr(app, 'output_dir'):
             from dashboard_environment import EnvironmentService
             self.environment = EnvironmentService(ROOT, app.output_dir, app.cam_info,
@@ -52,6 +58,59 @@ class DashboardWeb:
         self.sessions = {}
         self.failures = {}
         self.lock = threading.Lock()
+
+    @staticmethod
+    def _run_environment(folder, cam, branch, source_type, window_s, threshold):
+        from dashboard_environment import EnvironmentService
+        info = {cam: {'branch': branch, 'source_type': source_type}}
+        return EnvironmentService(ROOT, folder / 'output', info, force_path=folder / 'cable_force.yaml',
+                                  window_s=window_s, amp_threshold=threshold)
+
+    def _run_video(self, env, start):
+        # Resolve the exact historical version, never the current data source or a client path.
+        try:
+            _, _, _, rid, action = env['PATH_INFO'].split('/')
+            if not rid or action not in ('prepare', 'video.mp4'):
+                raise ValueError
+            job = next(iter(self.app.routes.latest(rid).values()))
+            url = job['config']['url']
+            if job['id'] != rid or url == '@configured' or '://' in url:
+                raise ValueError
+            source = (ROOT / url).resolve()
+            if (not source.is_relative_to(ROOT) or not source.is_file()
+                    or source.suffix.lower() not in {'.mp4', '.avi', '.mov', '.mkv', '.webm'}
+                    or source.stat().st_mtime > job['started']):
+                raise ValueError
+        except (ValueError, OSError, StopIteration):
+            return self._json(start, '404 Not Found', {'error': '原录像已变更、移除或本次运行已清除。'})
+        return self._compatible_video(source, action, env, start)
+
+    def _source_video(self, env, start):
+        # Revalidate the published version for every poll and every byte-range request.
+        try:
+            _, _, _, cid, version, action = env['PATH_INFO'].split('/')
+            if action not in ('prepare', 'video.mp4'):
+                raise ValueError
+            source = self.app.routes.preview_file(cid, version).resolve()
+            if not source.is_relative_to(ROOT) or not source.is_file():
+                raise ValueError
+        except (ValueError, OSError):
+            return self._json(start, '404 Not Found', {'error': '视频文件或数据源已变更，请刷新列表。'})
+        return self._compatible_video(source, action, env, start)
+
+    def _compatible_video(self, source, action, env, start):
+        try:
+            target = self.replays.target(source)
+        except OSError:
+            return self._json(start, '404 Not Found', {'error': '原录像不可用。'})
+        if action == 'prepare':
+            try:
+                ready = self.replays.prepare(source, target)
+            except (OSError, ValueError) as exc:
+                message = str(exc) if isinstance(exc, ValueError) else '无法写入回放缓存，请检查磁盘权限。'
+                return self._json(start, '503 Service Unavailable', {'error': message})
+            return self._json(start, '200 OK' if ready else '202 Accepted', {'ready': ready})
+        return self.app._serve_file(target, 'video/mp4', start, env.get('HTTP_RANGE'))
 
     def _load_credentials(self):
         try:
@@ -238,7 +297,7 @@ class DashboardWeb:
             with self.lock:
                 self.sessions.pop(self._token(env), None)
             return self._json(start, "200 OK", {"ok": True}, [self._cookie("", env)])
-        if path.startswith(('/api/routes/', '/api/route-image/')) and hasattr(self.app, 'routes'):
+        if path.startswith(('/api/routes/', '/api/route-image/', '/api/baseline-image/')) and hasattr(self.app, 'routes'):
             with self.lock:
                 valid = self.sessions.get(self._token(env), 0) > time.monotonic()
             if not valid:
@@ -246,17 +305,21 @@ class DashboardWeb:
             if not self._same_origin(env):
                 return self._json(start, '403 Forbidden', {'error':'不接受跨站请求'})
             action=path.rsplit('/',1)[-1]
-            image=path.startswith('/api/route-image/')
+            image=path.startswith(('/api/route-image/', '/api/baseline-image/'))
             if action in ('cameras', 'camera-change') and not self._local(env):
                 return self._json(start,'403 Forbidden',{'error':'请在服务器本机管理摄像头'})
-            if action in ('notification-settings', 'notification-save', 'notification-test') and not self._local(env):
+            if action in ('notification-settings', 'notification-save', 'notification-test', 'notification-delete') and not self._local(env):
                 return self._json(start, '403 Forbidden', {'error':'请在服务器本机管理钉钉通知'})
+            if action in ('clear-run', 'clear-all-runs') and not self._local(env):
+                return self._json(start, '403 Forbidden', {'error':'请在服务器本机清除运行数据'})
             if method != ('GET' if image or action in ('list','status','cameras','notification-settings') else 'POST'):
                 return self._json(start, '405 Method Not Allowed', {'error':'请求方式不正确'})
             try:
                 if image:
                     _,_,_,rid,name=path.split('/')
-                    return self._send(start,'200 OK',self.app.routes.image(rid,name),'image/jpeg')
+                    mime = 'image/png' if name.endswith('.png') else 'image/jpeg'
+                    reader = self.app.routes.baseline_image if path.startswith('/api/baseline-image/') else self.app.routes.image
+                    return self._send(start,'200 OK',reader(rid,name),mime)
                 data={}
                 if method=='POST':
                     size=int(env.get('CONTENT_LENGTH') or 0)
@@ -286,6 +349,7 @@ class DashboardWeb:
                     raise ValueError('请求格式错误')
                 data = json.loads(env['wsgi.input'].read(size))
                 result = self.environment.select(data['id'])
+                self.run_environment.cache_clear()
                 return self._json(start, '200 OK', result)
             except (ValueError, KeyError, TypeError, AttributeError) as exc:
                 return self._json(start, '400 Bad Request', {'error': str(exc)})
@@ -304,6 +368,12 @@ class DashboardWeb:
             valid = self.sessions.get(self._token(env), 0) > time.monotonic()
         if not valid:
             return self._json(start, "401 Unauthorized", {"configured": bool(self.password_hash), "error": "请先登录"})
+        if path.startswith(('/api/source-video/', '/api/run-video/')) and not self._same_origin(env):
+            return self._json(start, '403 Forbidden', {'error':'不接受跨站请求'})
+        if path.startswith('/api/source-video/') and path.count('/') == 5 and hasattr(self.app, 'routes'):
+            return self._source_video(env, start)
+        if path.startswith('/api/run-video/') and hasattr(self.app, 'routes'):
+            return self._run_video(env, start)
         if path == "/api/auth/session":
             return self._json(start, "200 OK", {"user": "admin"})
         if path.startswith('/api/environment/') and self.environment:
@@ -317,15 +387,19 @@ class DashboardWeb:
                     t = float(q['t'][0]) if 't' in q else None
                     manual = float(q['temperature_c'][0]) if 'temperature_c' in q else None
                     cam=q.get('cam',[''])[0]
-                    job=self.app.routes.latest().get(cam) if hasattr(self.app,'routes') else None
+                    job = None
+                    if hasattr(self.app, 'routes'):
+                        rid = q.get('run_id', [None])[0]
+                        jobs = self.app.routes.latest(rid) if rid and q.get('pinned') == ['1'] else self.app.routes.latest()
+                        job = jobs.get(cam)
+                        if not job or job['task'] != 'marker' or (rid and rid != job['id']):
+                            raise ValueError('运行已切换或清除，请刷新看板')
                     service=self.environment
                     if job and job['task']=='marker':
-                        from dashboard_environment import EnvironmentService
-                        folder=self.app.routes.home/job['id']
-                        config=job['config']
-                        info={cam:{'source_type':'stream' if '://' in config['url'] or config['url']=='@configured' else 'file'}}
-                        service=EnvironmentService(ROOT,folder/'output',info,force_path=folder/'cable_force.yaml',
-                            window_s=config['marker']['fft']['window_s'],amp_threshold=config['marker']['static_amp_limit_mm'])
+                        config = job['config']
+                        source_type = 'stream' if '://' in config['url'] or config['url'] == '@configured' else 'file'
+                        service = self.run_environment(self.app.routes.home / job['id'], cam, job['task'],
+                            source_type, config['marker']['fft']['window_s'], config['marker']['static_amp_limit_mm'])
                     result = service.elongation(cam, t,
                         temperature_mode=q.get('temperature_mode', ['historical'])[0],
                         manual_temperature=manual)
@@ -334,6 +408,8 @@ class DashboardWeb:
                 return self._json(start, '200 OK', result)
             except (ValueError, KeyError, TypeError) as exc:
                 return self._json(start, '400 Bad Request', {'error': str(exc)})
+            except OSError:
+                return self._json(start, '503 Service Unavailable', {'error': '运行配置或测量文件暂不可用，请刷新重试'})
         if path == "/api/settings":
             return self._json(start, "200 OK", self.settings)
         if path == "/api/elongation_offline":

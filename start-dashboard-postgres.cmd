@@ -11,5 +11,5 @@ if exist "local_state\monitoring\postgres.pending" (
   pause
   exit /b 1
 )
-uv run --locked --extra postgres --extra mqtt python -X utf8 dashboard.py --config config.yaml --host 127.0.0.1 --port 8023
+uv run --locked --extra postgres python -X utf8 dashboard.py --config config.yaml --host 127.0.0.1 --port 8023
 if errorlevel 1 pause

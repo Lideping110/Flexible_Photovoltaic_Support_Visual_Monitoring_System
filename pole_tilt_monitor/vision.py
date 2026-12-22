@@ -179,28 +179,26 @@ def local_centerline_points(mask, skeleton=None, window=5):
     a rolling median suppresses jagged mask edges and retains fractional x.
     """
     m = np.asarray(mask, dtype=bool)
-    ys = np.where(m.any(axis=1))[0]
-    if len(ys) == 0:
+    # The occupied x coordinates in a row are unique and already sorted.
+    # Keeping values inside the interpolated 5/95 percentiles trims exactly
+    # ceil((n-1)/20) from each end (for n=2 the original falls back to both).
+    cols = np.flatnonzero(m.any(axis=0))
+    if len(cols) < 2:
         return np.empty((0, 2), dtype=np.float64)
-    rows = []
-    for y in ys:
-        xs = np.where(m[y])[0].astype(np.float64)
-        if len(xs) < 2:
-            continue
-        lo, hi = np.percentile(xs, [5, 95])
-        inside = xs[(xs >= lo) & (xs <= hi)]
-        if len(inside) == 0:
-            inside = xs
-        rows.append((float(y), float((inside.min() + inside.max()) / 2.0)))
-    if not rows:
-        return np.empty((0, 2), dtype=np.float64)
-    arr = np.asarray(rows, dtype=np.float64)
-    # Median filter x while preserving y and fractional coordinates.
+    ys, xs = np.nonzero(m[:, cols[0]:cols[-1]+1])
+    starts = np.flatnonzero(np.r_[True, ys[1:] != ys[:-1]])
+    counts = np.diff(np.r_[starts, len(xs)])
+    keep = counts >= 2
+    starts, counts = starts[keep], counts[keep]
+    trim = np.where(counts == 2, 0, (counts + 18) // 20)
+    x = (cols[0] + (xs[starts + trim] + xs[starts + counts - 1 - trim]) / 2.0).tolist()
+    # Preserve the original causal update: preceding neighbours have already
+    # been filtered. A simultaneous rolling median would change the fit.
     k = max(1, int(window) // 2)
-    x = arr[:, 1].copy()
     for i in range(len(x)):
-        x[i] = np.median(x[max(0, i-k):min(len(x), i+k+1)])
-    return np.column_stack([x, arr[:, 0]])
+        band = sorted(x[max(0, i-k):i+k+1])
+        x[i] = (band[(len(band)-1)//2] + band[len(band)//2]) / 2.0
+    return np.column_stack([x, ys[starts]])
 
 
 def endpoint_band_candidates(points, fit, endpoint_ratio=0.10,

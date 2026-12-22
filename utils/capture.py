@@ -209,8 +209,6 @@ def _camera_loop(cam, out_q, result_q, stop_event, branch, sample_fps,
 
     if guard:
         from . import live_baseline as lb
-        init = Path(output_dir) / branch / cam_id / 'init'
-        init.mkdir(parents=True, exist_ok=True)
         folder = Path(output_dir).parent
 
     frame_counter = 0
@@ -220,7 +218,7 @@ def _camera_loop(cam, out_q, result_q, stop_event, branch, sample_fps,
 
     def retry_or_pause(detail):
         nonlocal retries
-        if not guard['restore'] or retries >= 3:
+        if retries >= 3:
             lb.report(folder, 'disconnected', detail + '；已暂停，请检查视频后重新启动')
             return False
         retries += 1
@@ -255,19 +253,10 @@ def _camera_loop(cam, out_q, result_q, stop_event, branch, sample_fps,
                 return
             src_fps = 25.0
         if guard:
-            try:
-                ready = lb.verify_connection(cap, stop_event, src_fps, guard, init, folder)
-            except ConnectionError:
-                cap.release()
-                if retry_or_pause('固定背景复核期间视频中断'):
-                    continue
-                break
-            except (ValueError, OSError, cv2.error) as exc:
-                lb.report(folder, 'blocked', str(exc) if isinstance(exc, ValueError) else '基准复核图像读写或解码失败')
-                ready = False
-            if not ready:
-                cap.release()
-                break
+            if guard['restore'] or epoch:
+                lb.report(folder, 'targets', '正在核对历史目标，保留原零点')
+            else:
+                lb.report(folder, 'initializing', '本次为手动初始化，分析收尾时校验并保存完整底库')
         _event("camera_connected")
         log(tag, f"{cam_id} 摄像头已连接（realtime={realtime}, 源FPS≈{src_fps:.1f}）: {source_label}")
 
@@ -357,7 +346,8 @@ def _camera_loop(cam, out_q, result_q, stop_event, branch, sample_fps,
         if guard:
             if not stop_event.is_set() and not (folder / lb.TERMINAL).exists():
                 _event('camera_degraded', '实时视频中断；禁止跨断流续接旧窗口')
-                epoch += 1
+                if frame_id > connection_first_id:
+                    epoch += 1
                 if retry_or_pause('实时视频中断'):
                     continue
             break
@@ -365,6 +355,45 @@ def _camera_loop(cam, out_q, result_q, stop_event, branch, sample_fps,
             stop_event.wait(reconnect_s)  # 断线重连循环
 
     out_q.put(SENTINEL)
+
+
+def run_file_inference(worker, cfg, cam, result_q, spectrum_q, stop_event, capture_stop, refresh_init):
+    """Single managed file: pass frame references, not 6 MB pickles over a Windows pipe."""
+    import os
+    import queue
+
+    # Managed tasks have local weights, no need for online checks at model import.
+    os.environ.setdefault('YOLO_OFFLINE', 'true')
+    branch, runtime = cam['task'], cfg['runtime']
+    pole = cfg.get('pole', {})
+    sample = float(pole.get('sample_fps', 1.0)) if branch == 'pole' else None
+    mode = pole.get('measurement', {}).get('mode', 'image_relative')
+    undistort = branch == 'pole' and camera_undistort(cam, mode)
+    size = int(runtime['queue'][branch + '_frame'])
+    frames = queue.Queue(max(1, min(size, 16)))
+    ready = threading.Event()
+    errors = []
+
+    def decode():
+        ready.wait()
+        try:
+            _camera_loop(cam, frames, result_q, capture_stop, branch, sample, undistort,
+                         runtime['capture'].get('reconnect_s', 5.0), block_on_full=True,
+                         output_dir=runtime['output_dir'])
+        except Exception as exc:
+            # Unblock the consumer, then fail its supervised process, not just the thread.
+            errors.append(exc)
+            frames.put(SENTINEL)
+
+    reader = threading.Thread(target=decode, name='file-decoder', daemon=True)
+    reader.start()
+    kwargs = {'spectrum_q': spectrum_q} if branch == 'marker' else {}
+    worker(cfg, [cam], {cam['id']: frames}, result_q, stop_event=stop_event,
+           refresh_init=refresh_init, ready_event=ready, **kwargs)
+    if not stop_event.is_set():
+        reader.join()
+    if errors:
+        raise RuntimeError('视频文件解码失败') from errors[0]
 
 
 def run_capture(branch: str, cameras: list, frame_queues: dict, result_q,

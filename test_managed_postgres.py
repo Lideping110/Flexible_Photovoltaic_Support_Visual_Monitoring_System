@@ -107,6 +107,121 @@ class PostgresTests(unittest.TestCase):
         self.addCleanup(admin.execute, sql.SQL('DROP DATABASE {} WITH (FORCE)').format(name))
         self.enterContext(patch.dict(os.environ, PV_POSTGRES_DSN=make_conninfo(dsn, dbname=database)))
 
+    def test_shared_parameters_and_task_filter_after_restart(self):
+        config = Path(__file__).with_name('config.yaml')
+        r = RouteService(config, self.path.parent, require_postgres=True)
+        cat = r.catalogue()
+        cat['parameters']['pole_confidence'] = 0.634
+        saved = r.dispatch('save-parameters', cat)
+        self.assertEqual(saved['revision'], 1)
+        r = RouteService(config, self.path.parent, require_postgres=True)
+        cat = r.catalogue()
+        self.assertFalse(cat['pending'])
+        pole = next(row for row in cat['routes'] if row['config']['task']=='pole')
+        self.assertEqual(pole['config']['confidence'], 0.634)
+        with self.assertRaisesRegex(ValueError, '不匹配'):
+            r.dispatch('start', dict(id=pole['config']['id'],version=pole['version'],task='marker',request='wrong'))
+        self.assertEqual(r._status()['runs'], [])
+        self.assertIn(pole['config']['id'], r.display_names()[0])
+
+    def test_saved_analysis_plans_after_restart(self):
+        config = Path(__file__).with_name('config.yaml')
+        r = RouteService(config, self.path.parent, require_postgres=True)
+        cfg = dict(r.template(), id='testplan', task='marker', name='北区', url='clip.mp4')
+        cfg = r.with_parameters(cfg,r.catalogue()['parameters'])
+        with connection(r.db) as db:
+            db.execute("INSERT INTO routes VALUES('testplan',1,?,1)",(json.dumps(cfg),))
+        plan = r.dispatch('save-task',dict(route='testplan',task='marker',name='检查',version=1))
+        r = RouteService(config, self.path.parent, require_postgres=True)
+        self.assertEqual(r.catalogue()['tasks'],[plan])
+        self.assertEqual(r.latest(),{})
+        key='a'*64
+        with connection(r.db) as db:
+            db.execute("INSERT INTO runs(id,route,task,baseline,version,status,started,ended) VALUES(?,'testplan','marker',?,1,'completed',1,2)",(self.rid,key))
+            db.execute('INSERT INTO cleared_runs VALUES(?,0)', (self.rid,))
+            for name, blob in [('init_state.json', b'{"targets":[]}'),('init_frame.jpg',b'frame')]:
+                db.execute('INSERT INTO assets VALUES(?,?,?,?)',(key,name,blob,hashlib.sha256(blob).hexdigest()))
+        self.assertEqual(r.saved_baselines('marker')[0]['name'],'北区')
+        self.assertEqual(r.baseline_image(key,'init_frame.jpg'),b'frame')
+        self.assertFalse(r.latest())
+        r.dispatch('remove-task',plan)
+        self.assertFalse(r.catalogue()['tasks'])
+
+    def test_only_completed_manual_generation_becomes_active_after_restart(self):
+        from route_service import finish_run
+        config = Path(__file__).with_name('config.yaml')
+        r = RouteService(config, self.path.parent, require_postgres=True)
+        self.enterContext(patch.object(RouteService, 'launch'))
+        self.enterContext(patch.object(RouteService, 'probe', return_value=dict(width=640,height=480,fps=25)))
+        source = dict(r.catalogue()['template'], id='pgpole', name='PG测试', url='rtsp://mock/pole', device_id='cam1')
+        r.publish(source,0)
+        for i in (1,2):
+            rid = r.start('pgpole',1,'manual'+str(i),True)['id']
+            init = r.home / rid / 'output/pole/pgpole/init'
+            init.mkdir(parents=True)
+            target = dict(pid='P1',box=[0,0,50,100],baseline=dict(mode='image_relative',values=[10,0,11,100,i]))
+            raw = json.dumps(dict(cam_id='pgpole',branch='pole',targets=[target])).encode()
+            (init/'init_state.json').write_bytes(raw)
+            (init/'init_frame.jpg').write_bytes(b'frame')
+            with connection(r.db) as db:
+                db.execute("INSERT INTO results(run,kind,ts,payload) VALUES(?,'measurement',1,'{}')",(rid,))
+                finish_run(db,r.home/rid,'stopped',2)
+        r = RouteService(config, self.path.parent, require_postgres=True)
+        rid = r.start('pgpole',1,'restore')['id']
+        self.assertEqual((r.home / rid / 'output/pole/pgpole/init/init_state.json').read_bytes(),raw)
+        with connection(r.db) as db:
+            self.assertEqual(tuple(db.execute('SELECT COUNT(*),SUM(active) FROM baseline_versions').fetchone()),(2,1))
+
+    def test_overview_reads_only_selected_run_and_joint_windows(self):
+        service = RouteService(Path(__file__).with_name('config.yaml'), self.path.parent, require_postgres=True)
+        with connection(self.path) as db:
+            for route,task in [('pole_cam_01','pole'),('marker_cam_01','marker')]:
+                db.execute("INSERT INTO runs(id,route,version,task,status,started) VALUES(?,?,1,?,'running',1)",
+                           (task,route,task))
+            db.execute("INSERT INTO results(run,kind,ts,payload) VALUES('pole','measurement',1,?)",
+                       (json.dumps(dict(pid='P1',delta_lr_deg=3,status='OK')),))
+            db.execute("INSERT INTO results(run,kind,ts,payload) VALUES('marker','spectrum',30,?)",
+                       (json.dumps(dict(axis='joint',pid='S1',low_pid='M1',high_pid='M2',valid=True,
+                                        f1_hz=2.4,offsets_mm=[3,-1],static_valid_sides=[True,True])),))
+        rows = {item['task']: item for item in service.dispatch('overview-trends',{})['runs']}
+        self.assertEqual(rows['pole']['series']['lr'][0]['points'],[(1,3)])
+        self.assertEqual(rows['marker']['series']['frequency'][0]['points'],[(30,2.4)])
+        self.assertEqual(rows['marker']['series']['sag'][1]['points'],[(30,-1)])
+        self.assertNotIn('series',service.dispatch('overview-trends',{'known':{k:v['cursor'] for k,v in rows.items()}})['runs'][0])
+
+    def test_managed_alarm_time_and_severity(self):
+        config = Path(__file__).with_name('config.yaml')
+        service = RouteService(config, self.path.parent, require_postgres=True)
+        with connection(self.path) as db:
+            db.execute("INSERT INTO routes VALUES('demo',1,?,1)", (json.dumps(dict(name='东侧相机',url='@configured')),))
+            db.execute("INSERT INTO runs(id,route,version,task,status,started) VALUES(?,'demo',1,'pole','running',1)", (self.rid,))
+        store = ResultStore(self.output, self.rid)
+        self.addCleanup(store.db.close)
+        store.add(dict(kind='measurement', cam_id='demo', ts=3.0,
+                       data=dict(pid='P1', frame_id=3, delta_lr_deg=-4, status='OK')))
+        with patch('utils.dingtalk_notify.current',return_value=None):
+            record, = service.records()
+        self.assertEqual(record['severity'], '严重')
+        self.assertEqual(record['source_name'], '东侧相机')
+        self.assertTrue(record['alarm_time'])
+        self.assertFalse(record['can_notify'])  # No candidate image.
+        self.assertEqual(service.dispatch('alarm-action',dict(action='ack',id=record['id'],run=self.rid)), {'status':'ack'})
+
+    def test_archive_survives_sqlite_cutover(self):
+        config = Path(__file__).with_name('config.yaml')
+        with sqlite3.connect(self.path) as raw:
+            raw.executescript(SCHEMA)
+            raw.execute("INSERT INTO routes VALUES('marker_cam_02',1,'{}',1)")
+            raw.execute("INSERT INTO archived_routes VALUES('marker_cam_02',2)")
+        raw.close()
+        self.assertEqual(migrate(self.path)['archived_routes'], 1)
+        routes = RouteService(config, self.path.parent, require_postgres=True)
+        names = {row['config']['id'] for row in routes.catalogue()['routes']}
+        self.assertNotIn('marker_cam_02', names)
+        self.assertIn('pole_cam_01', names)
+        with self.assertRaisesRegex(ValueError, '已移除'):
+            routes.start('marker_cam_02', 1, 'request')
+
     def test_copy_restart_replay_snapshot_and_sequence(self):
         with sqlite3.connect(self.path) as raw:
             raw.executescript(SCHEMA)
@@ -175,52 +290,28 @@ class PostgresTests(unittest.TestCase):
         self.assertEqual(svc.latest()['cam']['snapshot'], {'ts': 1})
         self.assertFalse(self.path.exists())
 
-    def test_committed_mqtt_intents_only(self):
+    def test_worker_only_consumes_committed_local_commands(self):
         from utils import node_dispatch as node
         svc = RouteService('config.yaml', self.path.parent)
-        dest = svc.destination = node.target('test', 'worker')
-        dispatch = node.Dispatcher(svc, dest)
-        with connection(self.path) as db:
-            db.execute("INSERT INTO routes VALUES('cam',1,'{}',1)")
-            db.execute("INSERT INTO runs(id,route,version,status,started) VALUES(?, 'cam',1,'starting',1)", (self.rid,))
-            node.enqueue(db, dest, self.rid, 1, 'start')
-        raw = dispatch.pending()[0].encode()
-        topic = dest + '/cmd'
+        dispatch = node.Dispatcher(svc, node.LOCAL_NODE, not_before=0)
         with patch.object(svc, 'launch') as launch, patch.object(svc, 'source', return_value='input.mp4'):
-            self.assertIsNone(dispatch.accept(topic, raw, True))
-            self.assertIsNone(dispatch.accept('wrong', raw))
-            self.assertIsNone(dispatch.accept(topic, raw.replace(b'start', b'stop')))
+            with connection(self.path) as db:
+                db.execute("INSERT INTO routes VALUES('cam',1,'{}',1)")
+                db.execute("INSERT INTO runs(id,route,version,status,started) VALUES(?, 'cam',1,'starting',1)", (self.rid,))
+                node.enqueue(db, node.LOCAL_NODE, self.rid, 1, 'start')
+                dispatch.poll()
+                launch.assert_not_called()
+            dispatch.poll(expire_only=True)
             launch.assert_not_called()
-            for _ in range(2):
-                self.assertEqual(json.loads(dispatch.accept(topic, raw))['phase'], 'accepted')
+            dispatch.poll()
+            dispatch.poll()
             launch.assert_called_once_with(self.rid, 'input.mp4')
-        self.assertEqual(dispatch.pending(), [])
-        self.assertEqual(dispatch.outcomes(), [])
-        with connection(self.path) as db:
-            db.execute("UPDATE runs SET status='running',pid=1 WHERE id=?", (self.rid,))
-        self.assertEqual(json.loads(dispatch.outcomes()[0])['phase'], 'started')
-        from unittest.mock import Mock
-        client = Mock()
-        client.publish.return_value.rc = 0
-        client.publish.return_value.is_published.return_value = False
-        inflight = {}
-        node.publish_outcomes(dispatch, client, inflight)
-        node.publish_outcomes(dispatch, client, inflight)
-        client.publish.assert_called_once()
-        restarted = node.Dispatcher(svc, dest)
-        self.assertEqual(len(restarted.outcomes()), 1)
-        client.publish.return_value.is_published.return_value = True
-        node.publish_outcomes(restarted, client, inflight)
-        self.assertEqual(dispatch.outcomes(), [])
-        svc.stop(self.rid)
-        self.assertTrue((self.output.parent / 'STOP').exists())
-        self.assertEqual(json.loads(dispatch.pending()[0])['action'], 'stop')
 
     def test_split_no_replay_and_stop_is_scoped_to_one_route(self):
         import time
         from utils import node_dispatch as node
         svc = RouteService('config.yaml', self.path.parent)
-        dest = svc.destination = node.target('test', 'worker')
+        dest = svc.destination = node.LOCAL_NODE
         svc.split_node = True
         boot = time.time() - 1
         dispatch = node.Dispatcher(svc, dest, not_before=boot)
@@ -229,49 +320,45 @@ class PostgresTests(unittest.TestCase):
             for rid, started in zip(routes, (boot + 0.5, boot + 0.5, boot - 1)):
                 db.execute("INSERT INTO routes VALUES(?,1,'{}',1)", (rid,))
                 db.execute("INSERT INTO runs(id,route,version,status,started) VALUES(?,?,1,'starting',?)", (rid, rid, started))
-                node.enqueue(db, dest, rid, 1, 'start', split=True)
+                node.enqueue(db, dest, rid, 1, 'start')
         a, b, old = routes
         for rid in (b, old):
             (self.path.parent / rid).mkdir()
         with patch.object(svc, 'launch') as launch, patch.object(svc, 'source', return_value='input.mp4'):
-            for text in dispatch.pending():
-                body = json.loads(text)
-                self.assertEqual(body['type'], 'StartTask')
-                phase = 'superseded' if body['run_id'] == old else 'accepted'
-                self.assertEqual(json.loads(dispatch.accept(dest + '/cmd', text.encode()))['phase'], phase)
-                self.assertEqual(json.loads(dispatch.accept(dest + '/cmd', text.encode()))['phase'], phase)
+            for ident, rid in dispatch.pending():
+                phase = 'superseded' if rid == old else 'accepted'
+                self.assertEqual(dispatch.process(ident, rid), phase)
+                self.assertIsNone(dispatch.process(ident, rid))
             self.assertEqual(launch.call_count, 2)
         with connection(self.path) as db:
             db.execute("UPDATE runs SET status='running',pid=1 WHERE id IN (?,?)", (a,b))
         svc.stop(a)
         self.assertFalse((self.path.parent/a/'STOP').exists())
-        # A stop that expired while disconnected is explicitly retryable.
-        raw = dispatch.pending()[0].encode()
+        # A stop that expires while the worker is down is retryable.
+        command, = dispatch.pending()
         with patch('utils.node_dispatch.time.time', return_value=time.time() + 100):
-            self.assertEqual(dispatch.pending(), [])
-            self.assertEqual(json.loads(dispatch.accept(dest + '/cmd', raw))['phase'], 'expired')
+            dispatch.poll(expire_only=True)
         self.assertEqual({r['id']: r['status'] for r in svc.status()['runs']}, {a:'running', b:'running', old:'failed'})
         svc.stop(a)
-        retry = dispatch.pending()[0].encode()
-        self.assertNotEqual(json.loads(raw)['command_id'], json.loads(retry)['command_id'])
-        self.assertEqual(json.loads(retry)['type'], 'StopTask')
-        self.assertIsNone(dispatch.accept(dest + '/cmd', raw))
-        self.assertEqual(json.loads(dispatch.accept(dest + '/cmd', retry))['phase'], 'accepted')
+        retry, = dispatch.pending()
+        self.assertNotEqual(command[0], retry[0])
+        self.assertIsNone(dispatch.process(*command))
+        self.assertEqual(dispatch.process(*retry), 'accepted')
         self.assertTrue((self.path.parent/a/'STOP').exists())
         self.assertFalse((self.path.parent/b/'STOP').exists())
         self.assertEqual({r['id']: r['status'] for r in svc.status()['runs']}, {a:'stopping', b:'running', old:'failed'})
 
-    def test_split_child_cannot_claim_until_mqtt_acceptance_commits(self):
+    def test_split_child_cannot_claim_until_queue_acceptance_commits(self):
         from unittest.mock import Mock
         from route_service import managed_run
         from utils import node_dispatch as node
         RouteService('config.yaml', self.path.parent)
-        dest = node.target('test', 'worker')
+        dest = node.LOCAL_NODE
         with connection(self.path) as db:
             db.execute("INSERT INTO runs(id,route,version,task,status,started) VALUES(?,'cam',1,'pole','starting',1)", (self.rid,))
-            node.enqueue(db, dest, self.rid, 1, 'start', split=True)
+            node.enqueue(db, dest, self.rid, 1, 'start')
         run = Mock()
-        with patch.dict(os.environ, PV_MANAGED_MQTT_TARGET=dest):
+        with patch.dict(os.environ, PV_MANAGED_NODE_TARGET=dest):
             with self.assertRaisesRegex(ValueError, '启动指令未提交'):
                 managed_run(self.output.parent / 'config.yaml', run)
             run.assert_not_called()
@@ -286,19 +373,19 @@ class PostgresTests(unittest.TestCase):
     def test_unclaimed_start_times_out(self):
         from utils import node_dispatch as node
         svc = RouteService('config.yaml', self.path.parent)
-        dest = node.target('test', 'worker')
+        dest = node.LOCAL_NODE
         dispatch = node.Dispatcher(svc, dest)
         with connection(self.path) as db:
             db.execute("INSERT INTO runs(id,route,version,status,started) VALUES(?, 'cam',1,'starting',1)", (self.rid,))
             node.enqueue(db, dest, self.rid, 1, 'start')
             db.execute("UPDATE node_commands SET phase='accepted',expires=1 WHERE run=?", (self.rid,))
-        self.assertEqual(json.loads(dispatch.outcomes()[0])['phase'], 'failed')
+        dispatch.expire_unclaimed()
         self.assertEqual(svc.status()['runs'][0]['status'], 'failed')
 
     def test_expired_command_and_cancel_before_delivery(self):
         from utils import node_dispatch as node
         svc = RouteService('config.yaml', self.path.parent)
-        dest = svc.destination = node.target('test', 'worker')
+        dest = svc.destination = node.LOCAL_NODE
         dispatch = node.Dispatcher(svc, dest)
         cancelled = uuid.uuid4().hex
         with connection(self.path) as db:
@@ -307,33 +394,5 @@ class PostgresTests(unittest.TestCase):
                 node.enqueue(db, dest, rid, 1, 'start')
         svc.stop(cancelled)
         with patch('utils.node_dispatch.time.time', return_value=9999999999):
-            self.assertEqual(dispatch.pending(), [])
+            dispatch.poll(expire_only=True)
         self.assertEqual({r['id']:r['status'] for r in svc.status()['runs']}, {cancelled:'stopped',self.rid:'failed'})
-
-    def test_mqtt_notice_cannot_inject_or_skip_batches(self):
-        from utils import node_dispatch as node
-        from utils.upload_queue import enqueue, pending
-        svc = RouteService('config.yaml', self.path.parent)
-        dest = node.target('test', 'worker')
-        dispatch = node.Dispatcher(svc, dest)
-        folder = self.output.parent
-        (folder / 'mqtt-results').touch()
-        with connection(self.path) as db:
-            db.execute("INSERT INTO runs(id,route,version,status,started) VALUES(?, 'cam',1,'running',1)", (self.rid,))
-            node.enqueue(db, dest, self.rid, 1, 'start')
-            db.execute("UPDATE node_commands SET phase='accepted' WHERE run=?", (self.rid,))
-        enqueue(folder, 'rows', [['displacement', 1., '{"pid":"A"}', None]])
-        raw = next(dispatch.result_notices()).encode()
-        self.assertNotIn(b'pid', raw)
-        enqueue(folder, 'rows', [['displacement', 2., '{"pid":"A"}', None]])
-        topic = dest + '/results'
-        self.assertIsNone(dispatch.consume_notice(topic, raw, True))
-        self.assertIsNone(dispatch.consume_notice('wrong', raw))
-        bad = json.loads(raw)
-        bad['stream'] = uuid.uuid4().hex
-        self.assertIsNone(dispatch.consume_notice(topic, json.dumps(bad).encode()))
-        self.assertEqual(pending(folder), 2)
-        for _ in range(2):
-            self.assertEqual(json.loads(dispatch.consume_notice(topic, raw))['phase'], 'committed')
-        self.assertEqual(pending(folder), 1)
-        self.assertEqual(svc.status()['runs'][0]['counts'], {'displacement': 1})

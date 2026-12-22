@@ -1,4 +1,4 @@
-"""Resident, same-host MQTT algorithm node. Only route jobs own model/RTSP resources."""
+"""Resident, same-host PostgreSQL algorithm node. Only route jobs own model/RTSP resources."""
 import argparse
 from contextlib import contextmanager
 import os
@@ -104,11 +104,6 @@ class AlgorithmNode:
         now = time.monotonic()
         with self.lock:
             jobs = list(self.jobs.items())
-        if now >= self.next_heartbeat:
-            self.next_heartbeat = now + 2
-            atomic_write_json(self.service.home / HEARTBEAT, dict(
-                target=self.service.destination, ts=time.time(),
-                connected=connected and not self.stop.is_set(), active=sum(p.poll() is None for _, p in jobs)))
         for rid, proc in jobs:
             try:
                 if proc.poll() is not None and self.finish_dead(rid):
@@ -116,9 +111,29 @@ class AlgorithmNode:
                         self.jobs.pop(rid, None)
             except Exception as exc:
                 print(f'[algorithm-node] {rid}: {type(exc).__name__}', flush=True)
-        if now >= self.next_sweep:
-            self.next_sweep = now + 10
+        if connected and now >= self.next_sweep:
             self.reconcile_old()
+            self.dispatch.expire_unclaimed()
+            self.next_sweep = now + 10
+        if now >= self.next_heartbeat or not connected:
+            self.next_heartbeat = now + 2
+            atomic_write_json(self.service.home / HEARTBEAT, dict(
+                target=self.service.destination, ts=time.time(),
+                connected=connected and not self.stop.is_set(), active=sum(p.poll() is None for _, p in jobs)))
+
+    def serve(self):
+        while not self.stop.is_set():
+            try:
+                self.dispatch.poll()
+                self.tick(True)
+            except Exception as exc:
+                print(f'[algorithm-node] PostgreSQL 调度暂不可用: {type(exc).__name__}', flush=True)
+                self.tick(False)
+                self.next_heartbeat = 0
+                if self.stop.wait(2):
+                    break
+                continue
+            self.stop.wait(1)
 
     def reconcile_old(self):
         with self.dispatch.connect() as db:
@@ -156,28 +171,22 @@ class AlgorithmNode:
 
 
 def main():
-    from route_service import ROOT, RouteService, read_config
+    from route_service import RouteService
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', default='config.yaml')
     args = parser.parse_args()
-    path = ROOT / 'local_state' / 'monitoring' / 'mqtt.yaml'
-    settings = read_config(path) if path.is_file() else None
-    if not isinstance(settings, dict) or settings.get('enabled') is not True or settings.get('mode') != 'split':
-        raise RuntimeError('常驻算法服务需要 PostgreSQL 及 mqtt.yaml: enabled: true, mode: split')
     service = RouteService(args.config, require_postgres=True)
-    service.destination = node_dispatch.target(settings['site'], settings['node'])
+    service.destination = node_dispatch.LOCAL_NODE
     service.split_node = True
-    service.mqtt_results = settings.get('results') is True
     stop = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM, getattr(signal, 'SIGBREAK', signal.SIGINT)):
         signal.signal(sig, lambda *_: stop.set())
     with singleton(service.home):
         (service.home / HEARTBEAT).unlink(missing_ok=True)
         node = AlgorithmNode(service, stop)
-        client = node_dispatch.client_for(node.dispatch, settings, 'worker')
-        print(f'[algorithm-node] {service.destination} 等待 MQTT 任务', flush=True)
+        print('[algorithm-node] 等待 PostgreSQL 任务', flush=True)
         try:
-            node_dispatch.serve(node.dispatch, client, stop, 'worker', node.tick)
+            node.serve()
         finally:
             node.shutdown()
 

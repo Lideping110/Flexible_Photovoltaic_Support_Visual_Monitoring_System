@@ -21,6 +21,7 @@ import json
 import math
 import os
 import re
+import socket
 import struct
 import threading
 import time
@@ -207,7 +208,17 @@ def _cam_live_source(cid, cam_info, output_dir=None):
         return {"type": stype, "media": None}
 
 
-def _pole_timeline(pdir: Path, rows=None):
+def _pole_exceeded(record, limits):
+    # Use the original, unrounded measurements and the thresholds saved for this run.
+    if not limits or record.get('status') in ('INVALID', 'MISSING'):
+        return []
+    from utils.result_store import POLE_FIELDS
+    return [label for metric, key, label in POLE_FIELDS
+            if limits.get(key, 0) > 0 and (value := to_f(record.get(metric))) is not None
+            and abs(value) >= limits[key]]
+
+
+def _pole_timeline(pdir: Path, rows=None, limits=None):
     """读 measurements.jsonl，按 frame_id 分组成按秒快照时间线。
 
     返回 [{frame_id, ts, poles:{pid:{lr_deg,fb_deg,total_deg,delta_lr_deg,delta_fb_deg,status,alarm}}}]
@@ -229,6 +240,7 @@ def _pole_timeline(pdir: Path, rows=None):
             pid = d.get("pid")
             if pid is None:
                 continue
+            exceeded = _pole_exceeded(d, limits)
             poles[pid] = {
                 "lr_deg": round(to_f(d.get("lr_deg")) or 0.0, 3),
                 "fb_deg": round(to_f(d.get("fb_deg")) or 0.0, 3),
@@ -236,7 +248,9 @@ def _pole_timeline(pdir: Path, rows=None):
                 "delta_lr_deg": round(to_f(d.get("delta_lr_deg")) or 0.0, 3),
                 "delta_fb_deg": round(to_f(d.get("delta_fb_deg")) or 0.0, 3),
                 "status": d.get("status"),
-                "alarm": bool(d.get("alarm")),
+                "exceeded": exceeded,
+                "delta_total_deg": to_f(d.get("delta_total_deg")),
+                "alarm": bool(exceeded) if limits else bool(d.get("alarm")),
             }
         out.append({"frame_id": fid, "ts": ts, "poles": poles})
     return out
@@ -885,6 +899,10 @@ def _build_init_analysis(mdir: Path, spec_rows, f1_ref, window_s: float = 30.0):
 def _pole_init_block(pdir: Path):
     """读取某立柱相机初始基准（init_state.json），返回 {pid: {lr_init, fb_init, total_init, quality}}。"""
     init = load_json(pdir / "init" / "init_state.json") or {}
+    return _pole_init_values(init)
+
+
+def _pole_init_values(init):
     init_targets = {t["pid"]: t for t in init.get("targets", []) if "pid" in t}
     fb_supported = True
     init_block = {}
@@ -896,9 +914,9 @@ def _pole_init_block(pdir: Path):
         vals = bl.get("values") if isinstance(bl, dict) else None
         lr0 = round(float(vals[4]), 4) if vals and len(vals) >= 5 else 0.0
         init_block[pid] = {
-            "lr_init": lr0,
-            "fb_init": 0.0,
-            "total_init": round(abs(lr0), 4),
+            "lr_init": to_f(vals[0]) if mode == 'world_3d' and vals else lr0,
+            "fb_init": to_f(vals[1]) if mode == 'world_3d' and vals and len(vals)>1 else 0.0,
+            "total_init": to_f(vals[2]) if mode == 'world_3d' and vals and len(vals)>2 else round(abs(lr0), 4),
             "quality": round(to_f(t.get("quality")) or 0.0, 3),
         }
     return init_block, fb_supported
@@ -953,6 +971,10 @@ def _fft_values(fft_cfg):
 def _saved_init_state(camera_dir):
     """只读初始化快照；不从 latest 或首个分析窗口补值。"""
     saved = load_json(Path(camera_dir) / "init" / "init_state.json") or {}
+    return _init_details(saved)
+
+
+def _init_details(saved):
     targets = [t for t in saved.get("targets", []) if isinstance(t, dict) and t.get("pid")]
     return {
         "initialized": bool(targets),
@@ -963,7 +985,25 @@ def _saved_init_state(camera_dir):
     }
 
 
-def _pole_camera_state(output_dir, cid, cam_info, snapshot=None, measurements=None):
+def _baseline_library(routes, branch):
+    cams = {}
+    for item in routes.saved_baselines(branch):
+        key, files, state = item['key'], item['files'], item['state']
+        def image(name):
+            return f'/api/baseline-image/{key}/{name}' if name in files else None
+        row = dict(cam_id=key, route=item['route'], name=item['name'], location=item['location'],
+                   saved_init=_init_details(state), asset_count=len(files),
+                   init_frame_url=image('init_frame.jpg'), original_url=image('init_original.png'))
+        if branch == 'pole':
+            row['init'], row['fb_supported'] = _pole_init_values(state)
+        else:
+            for t in row['saved_init']['targets']:
+                t['template_url'] = image(f"ecc_fixed_{t['pid']}.png")
+        cams[key] = row
+    return {'server_time':time.time(), branch:{'cams':cams, 'cam_id':next(iter(cams), None)}}
+
+
+def _pole_camera_state(output_dir, cid, cam_info, snapshot=None, measurements=None, limits=None):
     pdir = Path(output_dir) / "pole" / cid
     init = load_json(pdir / "init" / "init_state.json") or {}
     latest = snapshot if snapshot is not None else (load_json(pdir / "latest.json") or {})
@@ -974,6 +1014,7 @@ def _pole_camera_state(output_dir, cid, cam_info, snapshot=None, measurements=No
     current = {}
     alarms = []
     for pid, d in poles_cur.items():
+        exceeded = _pole_exceeded(d, limits)
         current[pid] = {
             "frame_id": d.get("frame_id"),
             "lr_deg": round(to_f(d.get("lr_deg")) or 0.0, 3),
@@ -982,10 +1023,12 @@ def _pole_camera_state(output_dir, cid, cam_info, snapshot=None, measurements=No
             "delta_lr_deg": round(to_f(d.get("delta_lr_deg")) or 0.0, 3),
             "delta_fb_deg": round(to_f(d.get("delta_fb_deg")) or 0.0, 3),
             "status": d.get("status"),
-            "alarm": bool(d.get("alarm")),
+            "exceeded": exceeded,
+            "delta_total_deg": to_f(d.get("delta_total_deg")),
+            "alarm": bool(exceeded) if limits else bool(d.get("alarm")),
             "quality": round(to_f(d.get("quality")) or 0.0, 3),
         }
-        if d.get("alarm"):
+        if current[pid]["alarm"]:
             alarms.append(pid)
     first = next(iter(poles_cur.values()), {})
     info = (cam_info or {}).get(cid) or {}
@@ -1005,7 +1048,7 @@ def _pole_camera_state(output_dir, cid, cam_info, snapshot=None, measurements=No
         "init": init_block,
         "saved_init": _saved_init_state(pdir),
         "current": current,
-        "timeline": _pole_timeline(pdir, measurements),
+        "timeline": _pole_timeline(pdir, measurements, limits),
         "alarm_any": bool(alarms),
         "alarms": alarms,
     }
@@ -1393,17 +1436,25 @@ class Handler:
             return [body]
 
         if path == "/api/state":
-            jobs = self.routes.latest() if hasattr(self, 'routes') else {}
-            legacy = {cid: info for cid, info in self.cam_info.items() if cid not in jobs}
-
-            def primary(cid, branch):
-                if cid not in jobs:
-                    return cid
-                return next((key for key, info in legacy.items() if info.get('branch') == branch), None)
-
-            payload = build_state(self.output_dir, primary(self.pole_cam, 'pole'),
-                                  primary(self.marker_cam, 'marker'), legacy, fft_cfg=self.fft_cfg)
+            from urllib.parse import parse_qs
+            query = parse_qs(environ.get('QUERY_STRING', ''))
+            archive = query.get('baselines', [None])[0]
+            if archive in ('marker','pole') and hasattr(self, 'routes'):
+                payload = _baseline_library(self.routes, archive)
+                body = json.dumps(payload, ensure_ascii=False).encode('utf-8')
+                start_response('200 OK', [('Content-Type', 'application/json; charset=utf-8'),
+                                          ('Cache-Control', 'no-store'), ('Content-Length', str(len(body)))])
+                return [body]
+            pinned = query.get('run_id', [None])[0]
+            if hasattr(self, 'routes'):
+                jobs = self.routes.latest(pinned) if pinned else self.routes.latest()
+                # Managed pages never merge the standalone config.yaml/output channels.
+                payload = build_state(self.output_dir, None, None)
+            else:
+                jobs = {}
+                payload = build_state(self.output_dir, self.pole_cam, self.marker_cam, self.cam_info, fft_cfg=self.fft_cfg)
             from urllib.parse import quote
+            names, payload['gateway_names'] = self.routes.display_names() if hasattr(self, 'routes') else ({}, {})
             gateway = media_gateway.registry()
             payload['gateways'] = gateway['cameras']
             payload['substreams'] = gateway.get('subs', [])
@@ -1421,33 +1472,57 @@ class Handler:
                 folder = self.routes.home/job['id']/'output'
                 if branch == 'pole':
                     current = _pole_camera_state(folder, cid, sources, snapshot=job['snapshot'],
-                                                 measurements=self.routes.history.pole(job['id']))
+                                                 measurements=self.routes.history.pole(job['id']),
+                                                 limits=config.get('pole', {}).get('alarm'))
                 else:
                     fft = config['marker']['fft']
                     done = job['status'] == 'completed'
                     history = self.routes.history.marker(job['id'], _fft_values(fft)[0], include_initial=True)
                     current = _marker_camera_state(folder, cid, sources, fft, snapshot=job['snapshot'],
                                                    history=history, completed=done)
-                if current.get('init_frame_url'):
-                    current['init_frame_url']=f"/api/route-image/{job['id']}/init_frame.jpg"
-                current['run_id']=job['id']
-                current['run_status']=job['status']
-                for b in ('pole','marker'):
-                    group=payload[b] or {}
-                    cams=group.get('cams',{})
-                    cams.pop(cid,None)
-                    if b==branch:
-                        cams[cid]=current
-                    first = self.pole_cam if b == 'pole' else self.marker_cam
-                    payload[b]=dict(cams.get(first) or next(iter(cams.values())),cams=cams) if cams else None
-                    payload['branches'][b]=bool(cams)
+                base = folder / branch / cid
+                prefix = f"/api/route-image/{job['id']}/"
+                current['run_started'] = job.get('started')
+                current['run_status'] = job['status']
+                current['run_id'] = job['id']
+                current['name'] = config.get('name', cid)
+                current['location'] = config.get('location', '')
+                current['asset_count'] = job.get('asset_count', 0)
+                if branch == 'marker':
+                    for target in current['saved_init']['targets']:
+                        pid = str(target['pid'])
+                        if re.fullmatch(r'[a-zA-Z0-9_-]+', pid) and (base/'init'/f'ecc_fixed_{pid}.png').is_file():
+                            target['template_url'] = prefix + f'ecc_fixed_{pid}.png'
+                for filename, key in [('init/init_frame.jpg', 'init_frame_url'), ('init/init_original.png', 'original_url'),
+                                      ('analysis.jpg', 'analysis_url')]:
+                    try:
+                        stamp = (base/filename).stat().st_mtime_ns
+                    except OSError:
+                        current[key] = None
+                    else:
+                        current[key] = prefix + Path(filename).name + '?v=' + str(stamp)
+                if info['source_type'] == 'file':
+                    # Never expose a legacy /media/output annotation for a managed run.
+                    current['source'] = {'type': 'file', 'media': None}
+                    if not current['analysis_url'] and job.get('ended') and job['snapshot'] and current['frame_id'] is not None:
+                        current['analysis_url'] = prefix + 'analysis.jpg'
+                if payload[branch] is None:
+                    payload[branch] = {'cams': {}}
+                payload[branch]['cams'][cid] = current
+                payload['branches'][branch] = True
             for branch in ("pole", "marker"):
                 for cid, row in ((payload.get(branch) or {}).get("cams") or {}).items():
+                    if not pinned:
+                        row['name'] = names.get(cid, row.get('name', cid))
                     info = sources.get(cid, {})
                     if info.get("source_type") == "file" and info.get("source_url"):
                         raw = Path(info["source_url"]).resolve()
-                        if raw.is_file() and raw.is_relative_to(Path.cwd().resolve()):
+                        if (raw.is_file() and raw.is_relative_to(Path.cwd().resolve())
+                                and (not row.get('run_started') or raw.stat().st_mtime <= row['run_started'])):
                             row["raw_source"] = {"type": "file", "media": "/media/" + quote(raw.relative_to(Path.cwd().resolve()).as_posix())}
+                if jobs and payload[branch]:
+                    cams = payload[branch]['cams']
+                    payload[branch] = dict(next(iter(cams.values())), cams=cams)
             body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
             start_response("200 OK", [
                 ("Content-Type", "application/json; charset=utf-8"),
@@ -1466,9 +1541,12 @@ class Handler:
             tval = (q.get("t") or [None])[0]
             t = to_f(tval)
             flush = (q.get("flush") or ["0"])[0] in ("1", "true", "True")
-            job = self.routes.latest().get(cam) if hasattr(self,'routes') else None
             requested = q.get('run_id', [None])[0]
-            if (job and job['task'] != 'marker') or (requested and (not job or job['id'] != requested)):
+            job = None
+            if hasattr(self, 'routes'):
+                jobs = self.routes.latest(requested) if requested and q.get('pinned') == ['1'] else self.routes.latest()
+                job = jobs.get(cam)
+            if (not job and hasattr(self, 'routes')) or (job and job['task'] != 'marker') or (requested and (not job or job['id'] != requested)):
                 start_response('409 Conflict', [('Content-Type', 'application/json; charset=utf-8'),
                                                 ('Cache-Control', 'no-store')])
                 return [json.dumps({'error': '相机运行已切换，请等待看板刷新'}).encode()]
@@ -1498,8 +1576,25 @@ class Handler:
             cam = path[len("/video/"):]
             return self._stream_video(cam, start_response)
 
+        if path.startswith('/api/source-video/') and hasattr(self, 'routes'):
+            try:
+                _, _, _, cid, version = path.split('/')
+                file = self.routes.preview_file(cid, version)
+                rel = file.resolve().relative_to(Path.cwd().resolve()).as_posix()
+            except (ValueError, OSError):
+                start_response('404 Not Found', [('Content-Type', 'text/plain')])
+                return [b'video unavailable']
+            if environ.get('QUERY_STRING') == 'compatible=1':
+                return self._compatible_preview(file, start_response)
+            return self._serve_media(rel, start_response, environ.get('HTTP_RANGE'))
+
         if path.startswith("/media/"):
-            return self._serve_media(path[len("/media/"):], start_response, environ.get("HTTP_RANGE"))
+            rel = path[len("/media/"):]
+            try:
+                rel = rel.encode('latin1').decode('utf8')  # WSGI PATH_INFO for Chinese file names
+            except UnicodeError:
+                pass
+            return self._serve_media(rel, start_response, environ.get("HTTP_RANGE"))
 
         if path in ("/records", "/records.html"):
             body = self.records_html.encode("utf-8")
@@ -1604,6 +1699,39 @@ class Handler:
                 return
         return gen()
 
+    @staticmethod
+    def _compatible_preview(file, start_response):
+        """On-demand, bounded-rate playback for local files the browser cannot decode."""
+        import cv2
+        start_response('200 OK', [('Content-Type', 'multipart/x-mixed-replace; boundary=frame'),
+                                  ('Cache-Control', 'no-store')])
+        def frames():
+            cap = cv2.VideoCapture(str(file), cv2.CAP_FFMPEG)
+            try:
+                fps = to_f(cap.get(cv2.CAP_PROP_FPS)) or 25
+                step = max(1, math.ceil(fps/10))
+                while cap.isOpened():
+                    now = time.monotonic()
+                    ok, frame = cap.read()
+                    if not ok:
+                        break
+                    h, w = frame.shape[:2]
+                    if w > 960:
+                        frame = cv2.resize(frame, (960, max(1, round(h*960/w))))
+                    ok, jpg = cv2.imencode('.jpg', frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
+                    if not ok:
+                        break
+                    yield (b'--frame\r\nContent-Type: image/jpeg\r\nContent-Length: ' +
+                           str(jpg.size).encode() + b'\r\n\r\n' + jpg.tobytes() + b'\r\n')
+                    for _ in range(step-1):
+                        if not cap.grab():
+                            return
+                    time.sleep(max(0, min(1, step/max(fps, 1)) - (time.monotonic()-now)))
+                yield b'--frame--\r\n'
+            finally:
+                cap.release()
+        return frames()
+
     def _serve_media(self, rel, start_response, rng=None):
         """安全下发项目根目录下的媒体/图像文件（录制视频、初始帧等）。
 
@@ -1631,39 +1759,42 @@ class Handler:
         if ctype is None:
             start_response("403 Forbidden", [("Content-Type", "text/plain; charset=utf-8")])
             return [b"forbidden"]
+        return self._serve_file(full, ctype, start_response, rng)
+
+    @staticmethod
+    def _serve_file(full, ctype, start_response, rng=None):
         try:
             size = full.stat().st_size
-            with open(full, "rb") as f:
-                m = re.match(r"bytes=(\d*)-(\d*)$", rng) if rng else None
-                if m:
-                    start_s = int(m.group(1)) if m.group(1) else 0
-                    end_s = int(m.group(2)) if m.group(2) else size - 1
-                    if start_s >= size:
-                        start_response("416 Range Not Satisfiable", [
-                            ("Content-Range", f"bytes */{size}")])
-                        return [b""]
-                    if end_s >= size:
-                        end_s = size - 1
-                    length = end_s - start_s + 1
-                    f.seek(start_s)
-                    data = f.read(length)
-                    start_response("206 Partial Content", [
-                        ("Content-Type", ctype),
-                        ("Content-Length", str(len(data))),
-                        ("Accept-Ranges", "bytes"),
-                        ("Content-Range", f"bytes {start_s}-{end_s}/{size}"),
-                        ("Cache-Control", "no-store"),
-                    ])
-                    return [data]
-                # 无 Range 或解析失败：回退完整文件
-                data = f.read()
-            start_response("200 OK", [
-                ("Content-Type", ctype),
-                ("Content-Length", str(len(data))),
-                ("Accept-Ranges", "bytes"),
-                ("Cache-Control", "no-store"),
-            ])
-            return [data]
+            match = re.fullmatch(r'bytes=(\d*)-(\d*)', rng or '')
+            begin, end = 0, size-1
+            headers = [('Content-Type', ctype), ('Accept-Ranges', 'bytes'), ('Cache-Control', 'no-store')]
+            if match:
+                first, last = match.groups()
+                if first:
+                    begin = int(first)
+                    if last:
+                        end = min(end, int(last))
+                else:
+                    begin = max(0, size-int(last or '0'))
+                if begin > end:
+                    start_response('416 Range Not Satisfiable', [('Content-Range', f'bytes */{size}')])
+                    return [b'']
+                headers.append(('Content-Range', f'bytes {begin}-{end}/{size}'))
+            length = end-begin+1
+            headers.append(('Content-Length', str(length)))
+            start_response('206 Partial Content' if match else '200 OK', headers)
+            # A browser often requests bytes=0- even for multi-gigabyte recordings.
+            def chunks():
+                with full.open('rb') as f:
+                    f.seek(begin)
+                    remaining = length
+                    while remaining:
+                        part = f.read(min(remaining, 256*1024))
+                        if not part:
+                            break
+                        remaining -= len(part)
+                        yield part
+            return chunks()
         except OSError:
             start_response("404 Not Found", [("Content-Type", "text/plain; charset=utf-8")])
             return [b"not found"]
@@ -1701,15 +1832,10 @@ def run(config_path="config.yaml", host="127.0.0.1", port=8000, *, legacy=False,
     from utils.cable_force import load_force_config
 
     if require_split:
-        from route_service import ROOT, read_config
+        from route_service import ROOT
         from utils.managed_db import postgres_enabled
-        mqtt_config = ROOT / 'local_state' / 'monitoring' / 'mqtt.yaml'
-        mqtt_settings = read_config(mqtt_config) if mqtt_config.is_file() else None
-        if (legacy or no_stream or not isinstance(mqtt_settings, dict)
-                or mqtt_settings.get('enabled') is not True or mqtt_settings.get('mode') != 'split'
-                or mqtt_settings.get('external_gateway') is not True
-                or not postgres_enabled(mqtt_config.with_name('monitoring.sqlite3'))):
-            raise RuntimeError('NSSM 看板需要 PostgreSQL、MQTT split 和独立媒体网关，拒绝回退到看板内执行')
+        if (legacy or no_stream or not postgres_enabled(ROOT / 'local_state' / 'monitoring' / 'monitoring.sqlite3')):
+            raise RuntimeError('NSSM 看板需要 PostgreSQL 和独立媒体网关，拒绝回退到看板内执行')
     if legacy and host != "127.0.0.1":
         raise ValueError("旧版无登录，仅允许绑定 127.0.0.1")
     if not legacy and not (DIST / "index.html").is_file():
@@ -1772,40 +1898,35 @@ def run(config_path="config.yaml", host="127.0.0.1", port=8000, *, legacy=False,
 
     class _ThreadingWSGIServer(ThreadingMixIn, WSGIServer):
         daemon_threads = True    # MJPEG 长连接线程随主进程退出
-        allow_reuse_address = True
+        # Windows SO_REUSEADDR can let two processes listen on the same endpoint.
+        allow_reuse_address = os.name != "nt"
+
+        def server_bind(self):
+            if os.name == "nt":
+                self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            super().server_bind()
 
     srv = _ThreadingWSGIServer((host, port), _QuietWSGIHandler)
     srv.set_app(handler)
     recovery_stop = threading.Event()
-    external_gateway = False
     if not legacy:
         from utils.managed_db import postgres_enabled
         from utils.upload_queue import recovery_loop
-        mqtt_config = handler.app.routes.home / 'mqtt.yaml'
-        if require_split or mqtt_config.is_file():
-            from route_service import read_config
+        if require_split:
             from utils import node_dispatch
-            settings = mqtt_settings if require_split else read_config(mqtt_config)
-            if settings.get('enabled') is True:
-                routes = handler.app.routes
-                if not routes.postgres:
-                    raise RuntimeError('MQTT 调度要求 PostgreSQL')
-                routes.destination = node_dispatch.target(settings['site'], settings['node'])
-                routes.mqtt_results = settings.get('results') is True
-                routes.split_node = settings.get('mode') == 'split'
-                external_gateway = routes.split_node and settings.get('external_gateway') is True
-                dispatcher = node_dispatch.Dispatcher(routes, routes.destination)
-                role = 'dashboard' if routes.split_node else 'combined'
-                client = routes.mqtt_client = node_dispatch.client_for(dispatcher, settings, role)
-                threading.Thread(target=node_dispatch.serve, args=(dispatcher, client, recovery_stop, role),
-                                 daemon=True, name='mqtt-control').start()
+            routes = handler.app.routes
+            routes.split_node = True
+            routes.destination = node_dispatch.LOCAL_NODE
+            dispatcher = node_dispatch.Dispatcher(routes, routes.destination)
+            threading.Thread(target=dispatcher.expire_loop, args=(recovery_stop,),
+                             daemon=True, name='command-expiry').start()
         if postgres_enabled(handler.app.routes.db):
             threading.Thread(target=recovery_loop, args=(handler.app.routes.home, recovery_stop),
                              daemon=True, name='upload-recovery').start()
     manager = None
     if not legacy and not no_stream:
         from camera_manager import CameraManager, ExternalCameraManager
-        if external_gateway:
+        if require_split:
             handler.app.routes.manager = ExternalCameraManager()
         else:
             manager = handler.app.routes.manager = CameraManager()
@@ -2952,7 +3073,7 @@ def main():
     ap.add_argument("--no-stream", action="store_true", help="不启动托管网关及旧版 RTSP 直连预览，仅检查页面和历史数据")
     ap.add_argument("--offline-summary", type=Path, help="显式选择伸长法离线回放 summary.json")
     ap.add_argument("--prompt-password", action="store_true", help="启动时在终端隐藏输入管理员密码")
-    ap.add_argument("--require-split", action="store_true", help="仅以 MQTT 发布端和独立网关模式启动")
+    ap.add_argument("--require-split", action="store_true", help="仅以 PostgreSQL 任务队列和独立网关模式启动")
     args = ap.parse_args()
     if args.prompt_password and not args.legacy:
         from dashboard_web import ROOT

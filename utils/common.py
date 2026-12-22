@@ -59,6 +59,47 @@ def is_realtime_source(url) -> bool:
                             "http://", "https://")) or text.isdigit()
 
 
+class FileAnalysisTimer:
+    """按路记录受管文件的实际分析时间，不用视频帧时间或任务进程寿命。"""
+    def __init__(self, cameras, managed):
+        self.files = {c['id'] for c in cameras if managed and not is_realtime_source(c['url'])}
+        self.started = {}
+        self.elapsed = {}
+        self.profile = bool(self.files and len(cameras) == 1)
+        self.stage_seconds = {}
+        self.frames = 0
+
+    def timed(self, stage, fn, *args):
+        if not self.profile or not self.started:
+            return fn(*args)
+        before = time.perf_counter()
+        try:
+            return fn(*args)
+        finally:
+            seconds = time.perf_counter() - before
+            self.stage_seconds[stage] = self.stage_seconds.get(stage, 0.) + seconds
+            if stage == '前向' and self.frames == 0:
+                log('performance', f'首批前向 {len(args[0])} 帧，{seconds:.3f}s')
+            if stage == '前向':
+                self.frames += len(args[0])
+
+    def report(self, cid):
+        if self.profile and cid in self.started:
+            wall = time.monotonic() - self.started[cid]
+            other = max(0., wall - sum(self.stage_seconds.values()))
+            detail = '，'.join(f'{k} {v:.3f}s' for k, v in self.stage_seconds.items())
+            log('performance', f'{cid} 推理进程共 {self.frames} 帧，{detail}，跟踪/测量/结果投递等 {other:.3f}s（不含频谱尾窗）')
+
+    def start(self, cid):
+        if cid in self.files and cid not in self.started:
+            self.started[cid] = time.monotonic()
+
+    def frame_done(self, cid):
+        # 收到 EOF 时可能已在等待其他相机或写预览，保留实际末帧完成时刻。
+        if cid in self.started:
+            self.elapsed[cid] = time.monotonic() - self.started[cid]
+
+
 def put_latest(q, item) -> None:
     """帧队列背压：满时丢最旧再放（保新丢旧，各路内部保持有序）。"""
     from queue import Empty, Full

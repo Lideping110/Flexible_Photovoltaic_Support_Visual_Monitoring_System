@@ -40,5 +40,5 @@
  <g class="meta"><text x="345" y="84">选定客户 · 确认发送</text><text x="675" y="84">校验归属 · 去重 · 记录结果</text><text x="1005" y="84">钉钉群机器人</text><text x="1335" y="84">查看报警图文 · 确认收到</text></g>
  <text x="205" y="151" class="note">通知服务只发布获准的报警详情，不公开摄像头和数据库。是否能在消息内直接展示图片，取决于客户渠道。</text>
 </g>
-<path d="M44 896H1476" stroke="#c7d5df"/><text x="44" y="924" font-size="17" fill="#46677d">可选 MQTT：跨站点传递命令、回执、心跳和报警编号；不承载视频、图片或逐帧结果。单站不依赖消息代理即可运行。</text>
+<path d="M44 896H1476" stroke="#c7d5df"/><text x="44" y="924" font-size="17" fill="#46677d">单机调度：看板将逐路线启停写入 PostgreSQL，常驻算法领取任务；视频仍经媒体网关。</text>
 </svg>

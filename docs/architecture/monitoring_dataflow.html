@@ -21,7 +21,7 @@
 <button class="btn" type="button" aria-pressed="false">文件分析</button>
 <button class="btn" type="button" aria-pressed="false">图片报警</button>
 <button class="btn" type="button" aria-pressed="false">国标 SIP</button>
-<button class="btn" type="button" aria-pressed="false">跨站 MQTT</button>
+<button class="btn" type="button" aria-pressed="false">单机任务调度</button>
 <button class="btn" type="button" aria-pressed="false">前后端通信</button>
 <button class="btn" type="button" aria-pressed="false" data-scene="enroll">首次建库</button>
 <button class="btn" type="button" aria-pressed="false" data-scene="restore">切回匹配</button>
@@ -96,13 +96,12 @@ const scenes=[{
  [[[3,4,'转 RTSP','v']],'转换接入协议','由国标网关解封装并发布兼容流，再接入统一媒体网关。'],
  [[[4,5,'主码流','v']],'复用分析流程','后续解码、入库、判警和图文通知与直连相机一致。']
  ]},{
- scope:'可选 · 中心与现场双向通信',nodes:[['api','中心平台','任务下发','c'],['box','消息代理','MQTT Broker','c'],['box','现场节点','任务管理器','c'],['screen','中心平台','状态与报警','a'],['box','同一消息代理','MQTT Broker','a'],['db','现场数据','任务状态 · 事件','d']],order:[0,1,2,5,4,3],steps:[
- [[[0,1,'cmd','c']],'发布命令','携带命令编号、任务编号、版本和有效期。启停命令不保留。'],
- [[[1,2,'QoS 1','c']],'现场订阅','按站点授权，校验过期时间并持久化去重。'],
- [[[2,5,'本地执行','d']],'现场独立运行','本地分析、入库、判警不依赖中心在线；断网期间保存待补发事件。'],
- [[[5,4,'ack / status','c']],'回传状态','现场节点发布命令回执和心跳，区分已受理与执行结果。'],
- [[[4,3,'状态','c']],'中心更新','中心按任务编号展示最新状态，掉线后按游标补查。'],
- [[[5,4,'alarm','a'],[4,3,'报警编号','a']],'仅转发事件索引','中心按报警编号通过授权 HTTPS 获取图文。MQTT 不传视频、原图或逐帧数据。']
+ scope:'单机 · 看板与常驻算法',nodes:[ui,api,['db','任务队列','PostgreSQL','d'],['screen','运行界面','逐路状态','c'],['api','状态查询','看板 API','c'],['box','常驻算法','逐路分析子进程','c']],order:[0,1,2,5,4,3],steps:[
+ [[[0,1,'开始分析','c']],'提交启停','在看板选择路线，按已发布版本提交任务。'],
+ [[[1,2,'运行记录与指令','d']],'同事务保存','数据库同时保存运行记录和指令，算法只读取已提交任务。'],
+ [[[2,5,'领取任务','c']],'独立执行','算法服务常驻，收到启动任务才为指定路线开启分析。'],
+ [[[5,2,'结果与状态','d']],'写回数据库','停止指令只结束所选路线；其他路线不受影响。'],
+ [[[2,4,'查询运行状态','d'],[4,3,'刷新页面','c']],'显示进度','看板从数据库读取运行状态和结果。']
  ]},{
  scope:'业务通信 · 不传实时视频',nodes:[ui,api,['db','配置与规则','$DB','d'],['screen','前端大屏','曲线 · 报警中心','c'],['api','业务接口','WebSocket','c'],['db','结果与事件','同一数据库','d']],order:[0,1,2,5,4,3],steps:[
  [[[0,1,'HTTPS','c']],'保存配置','前端提交路线草稿，包含任务、标定、施工记录和判警条件。后端校验并发布版本。'],
@@ -243,7 +242,7 @@ new ResizeObserver(()=>{if(width!==Math.floor(svg.getBoundingClientRect().width)
 <section><b>01</b><div><h3>监测前端<strong>Vue 3 · Vite · ECharts</strong></h3><p><a href="monitoring_development_roadmap.html#p2">路线向导</a>先确定视频源、任务、标定、施工温度和报警规则。支持启动、停止、历史曲线、报警复核与发送。</p></div></section>
 <section><b>02</b><div><h3>业务接口<strong>Python · FastAPI · HTTPS · WebSocket</strong></h3><p>HTTPS 处理配置、任务、历史和发送请求；WebSocket 推送状态、指标摘要和事件编号。断线重连后按游标补查。</p></div></section>
 <section><b>03</b><div><h3>任务运行<strong>Supervisor · Python 多进程</strong></h3><p>复用项目的 utils/supervisor.py 和进程队列。后台管理任务生命周期，防止重复启动；实时任务优先，离线任务可限速。</p></div></section>
-<section><b>04</b><div><h3>视频接入与分流<strong>RTSP · MediaMTX · WebRTC / HLS</strong></h3><p>主码流给后端分析，网页多画面优先看子码流，单画面可切高清。网页退出只释放预览会话。预览不走 MQTT。</p></div></section>
+<section><b>04</b><div><h3>视频接入与分流<strong>RTSP · MediaMTX · WebRTC / HLS</strong></h3><p>主码流给后端分析，网页多画面优先看子码流，单画面可切高清。网页退出只释放预览会话。预览走媒体网关。</p></div></section>
 <section><b>05</b><div><h3>解码与图像处理<strong>FFmpeg · OpenCV</strong></h3><p>解码网络流与本地文件，保留帧号、时间戳和图像坐标。仅当浏览器编码不兼容时，对预览分支单独转码。</p></div></section>
 <section><b>06</b><div><h3>视觉测量<strong>YOLO · OpenVINO · NumPy</strong></h3><p>沿用立柱角度检测、靶标亚像素跟踪、振幅、挠度、FFT 与索力估算。拆分静稳筛选参数和报警阈值，避免改报警线导致测量结果变化。</p></div></section>
 <section><b>07</b><div><h3>数据与证据<strong>PostgreSQL 或 MySQL / InnoDB · JPEG</strong></h3><p>此处为正式架构演示，不代表当前后端已接入。当前联调用 SQLite/WAL；正式库默认 PostgreSQL，MySQL/InnoDB 仅作现场约束下的备选，不双主库并行。详见<a href="monitoring_database_design.md">数据库设计</a>。正常值、异常值、缺测和质量均入库。基准原图、目标零点与 ECC 模板直接入库；报警图片单独存放。<a href="monitoring_platform_plan.html#features">查看特征库设计 →</a></p></div></section>
@@ -253,7 +252,7 @@ new ResizeObserver(()=>{if(width!==Math.floor(svg.getBoundingClientRect().width)
 </div>
 <div class="wrap"><div class="sheetTitle"><h2>按现场条件增加的 2 组接入</h2><span class="viz-badge">可分别启用，也可同时启用</span></div><div class="spec">
 <section><b>+1</b><div><h3>国标视频接入<strong>GB/T 28181 · SIP · RTP</strong></h3><p>只有项目要求国标注册、目录或级联点播时才加国标网关。SIP 管注册和会话，RTP 传媒体，网关将媒体转换后交给分流层。直连 RTSP 无需此层。</p></div></section>
-<section><b>+1</b><div><h3>多站通信<strong>MQTT · Mosquitto / EMQX 二选一</strong></h3><p>中心与现场通过主题交换命令、回执、心跳和事件编号。网络断开时站内继续入库和判警，恢复后补发。业务命令设有效期、独立编号及站点授权。</p></div></section></div></div>
+</div></div>
 <div class="wrap"><div class="sheetTitle"><h2>上线前重点验证</h2><small>以下为验收建议，不是现场实测</small></div><div class="spec">
 <section><b>A</b><div><h3>高清预览不拖慢分析</h3><p>对比无人观看、分屏、单路高清及多人高清的源连接数、带宽、分析帧率、帧序缺口和有效窗口比例。主流 6 Mbps、5 人同时高清时，网关对外约 30 Mbps，另计内部流量和开销。</p></div></section>
 <section><b>B</b><div><h3>数据库重启后不丢判警任务</h3><p>模拟写库故障与任务重启；本地持久化缓冲，恢复后按唯一键补写，同一窗口不能重复建警。无效窗口应显示原因，不能作为正常或恢复依据。</p></div></section>

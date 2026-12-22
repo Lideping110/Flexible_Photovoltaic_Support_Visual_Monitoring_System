@@ -21,6 +21,8 @@ class EMA:
 
     def update(self, x):
         x = np.asarray(x, dtype=float)
+        if self.alpha is None:  # Disabled: bypass smoothing and do not retain filter history.
+            return x.copy()
         if self.value is None:
             self.value = x.copy()
         else:
@@ -294,7 +296,7 @@ class PoleMonitor:
 
 class ImageRelativePoleMonitor(PoleMonitor):
     """
-    Extrinsic-free monitor using undistorted image/camera coordinates.
+    Extrinsic-free monitor using raw or rectified image coordinates.
 
     This mode measures apparent pole direction in the fixed camera frame and
     compares it with a per-track baseline.  It is useful for a first version
@@ -309,7 +311,7 @@ class ImageRelativePoleMonitor(PoleMonitor):
                  max_endpoint_spread_px=4.0,
                  bottom_jitter_tolerance_px=2.0,
                  body_trim_ratio=0.10):
-        self.K, self.dist = load_intrinsics(calib_path)
+        self.K, self.dist = load_intrinsics(calib_path) if calib_path is not None else (None, None)
         self.endpoint_ratio = endpoint_ratio
         self.ransac_residual_px = ransac_residual_px
         self.ransac_iterations = ransac_iterations
@@ -347,7 +349,7 @@ class ImageRelativePoleMonitor(PoleMonitor):
         # 骨架路径，保留对断裂/勾边掩膜的鲁棒性兜底。
         centerline = local_centerline_points(mask)
         if len(centerline) >= 20:
-            result = self._build_measurement(mask, centerline)
+            result = self._build_measurement(mask, centerline, centerline)
             if result is not None:
                 result["skeleton_method"] = "centerline"
                 return result
@@ -370,7 +372,7 @@ class ImageRelativePoleMonitor(PoleMonitor):
             return None
         return self._build_measurement(mask, pts)
 
-    def _build_measurement(self, mask, points):
+    def _build_measurement(self, mask, points, mask_centerline=None):
         """Fit the pole shaft + endpoints from a 1-D centerline point cloud.
 
         ``points`` is either the ordered skeleton path (fallback path) or the
@@ -380,7 +382,8 @@ class ImageRelativePoleMonitor(PoleMonitor):
         """
         if len(points) < 20:
             return None
-        mask_centerline = local_centerline_points(mask)
+        if mask_centerline is None:
+            mask_centerline = local_centerline_points(mask)
         ep = line_endpoints(
             points,
             endpoint_ratio=self.endpoint_ratio,
@@ -391,8 +394,8 @@ class ImageRelativePoleMonitor(PoleMonitor):
         )
         if ep is None:
             return None
-        # The full frame has already been undistorted before inference. Keep
-        # the fitted endpoints in this rectified pixel coordinate system.
+        # Measure in the same pixel coordinates as inference. Capture handles
+        # optional whole-frame undistortion; raw relative angles need no K/dist.
         top_xy = np.asarray(ep["top"], dtype=np.float64)
         bot_xy = np.asarray(ep["bottom"], dtype=np.float64)
         dv = top_xy - bot_xy

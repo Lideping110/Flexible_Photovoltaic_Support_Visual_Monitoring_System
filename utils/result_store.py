@@ -81,7 +81,11 @@ class ResultStore:
 
     def add(self, msg):
         kind = msg['kind']
-        if kind in CONTROL:
+        if kind in ('camera_done', 'spectrum_done') and msg.get('analysis_elapsed_s') is not None:
+            # 只存最终耗时，随本次运行一起落库、补传和清除，不作测量或判警。
+            kind = 'analysis_timing'
+            msg = {'data': {'elapsed_s': msg['analysis_elapsed_s']}}
+        elif kind in CONTROL:
             self.tick()
             return
         data = jsonable(msg if kind == 'event' else msg['data'])
@@ -133,9 +137,11 @@ class ResultStore:
                         continue
                 cur = self.db.execute('INSERT INTO results(run,kind,ts,payload) VALUES(?,?,?,?) RETURNING id',
                                       (self.rid, kind, ts, payload))
+                # SQLite requires RETURNING to be consumed even for non-alarm rows.
+                result_id = cur.fetchone()[0]
                 if identity is not None:
                     self.db.execute('''INSERT INTO managed_alarm_jobs(result_id,run,kind,camera,subject,seq)
-                        VALUES(?,?,?,?,?,?)''', (cur.fetchone()[0], self.rid, kind, *identity))
+                        VALUES(?,?,?,?,?,?)''', (result_id, self.rid, kind, *identity))
 
     def replay(self):
         """One short transaction per observation, serialized even with two recovery callers."""

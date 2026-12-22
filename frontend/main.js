@@ -2,9 +2,12 @@ import { createApp } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
 import App from './App.vue';
 import './style.css';
+import './management.css';
 
 export const pages = [
   { path: '/overview', label: '总览', icon: 'overview' },
+  { path: '/data', label: '数据管理', icon: 'data' },
+  { path: '/analysis', label: '算法分析', icon: 'analysis' },
   { path: '/pole', label: '立柱分析', icon: 'pole' },
   { path: '/support', label: '支架分析', icon: 'support' },
   { path: '/settings', label: '参数设置', icon: 'settings' },

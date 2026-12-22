@@ -18,8 +18,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from utils.live_baseline import allow_measurements, read_report
-from utils.common import (SENTINEL, get_any, log, now_ts, put_blocking,
+from utils.live_baseline import require_saved_state, allow_measurements, read_report
+from utils.common import (SENTINEL, FileAnalysisTimer, get_any, log, now_ts, put_blocking,
                           put_backpressure, select_model_weights, to_float)
 from utils.inference import DetInference, make_byte_tracker, tracker_update
 from utils.persist import (atomic_write_json, build_init_state, init_paths,
@@ -113,6 +113,7 @@ class MarkerCameraSession:
         self.thermal_zero = None
         self.thermal_sample = None
         self.persist_flag = bool(runtime["init"]["persist"])
+        self.restore_only = bool(runtime["init"].get("restore_only"))
 
         self.init_dir, self.state_path, self.frame_path = init_paths(
             runtime["output_dir"], "marker", self.cam_id)
@@ -146,7 +147,8 @@ class MarkerCameraSession:
         if self.init_done:
             return
         saved = load_json(self.state_path) if self.persist_flag else None
-        if saved and not self.refresh_init and saved.get("cam_id") == self.cam_id:
+        require_saved_state(self, saved)
+        if saved and (self.restore_only or not self.refresh_init) and saved.get("cam_id") == self.cam_id:
             self.thermal_zero = saved.get('thermal_zero')
             self.registry.load_targets(saved.get("targets", []), ts)
             for t in saved.get("targets", []):
@@ -276,6 +278,8 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
     loc_cfg = marker_cfg.get("localization", {})
     calib_cfg = marker_cfg.get("calibration", {})
     runtime = cfg["runtime"]
+    from utils.analysis_preview import AnalysisPreview
+    preview = AnalysisPreview(runtime['output_dir'], 'marker') if runtime.get('managed_run') else None
     live_guard = runtime["capture"].get("live_baseline") if runtime.get("managed_run") else None
     anchor_cfg = runtime["init"]["anchor"]
     max_frames = int(runtime["batch"]["marker"]["max_frames"])
@@ -312,7 +316,9 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
 
     # 预热模型：把首帧冷启动移出采集关键路径，完成后置位就绪事件，
     # 通知 capture 开始抽帧（避免早期帧被有界队列冲掉）。
+    warm_start = time.perf_counter()
     engine.warmup()
+    log(tag, f'模型预热 {time.perf_counter()-warm_start:.3f}s')
     # 首次取温与模型预热并行，避免天气尚未返回就永久锁定设计温度零点。
     if live_ids and not weather_ready.wait(timeout=5.0):
         log(tag, '首次天气查询超时，暂用设计温度，后台继续更新')
@@ -402,6 +408,7 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
 
     capture_epochs = {}
     pending_spectrum_restart = set()
+    timer = FileAnalysisTimer(cameras, runtime.get('managed_run'))
     online = {c["id"] for c in cameras}
     queues = [(c["id"], frame_queues[c["id"]]) for c in cameras]
     log(tag, f"启动，摄像头: {sorted(online)}")
@@ -419,6 +426,7 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
     def _flush_done():
         while done_pending:
             cid = done_pending.pop()
+            timer.report(cid)
             try:
                 # 通知 Recorder：该路推理消息已全部发出；同时通知频谱进程
                 # 结算该文件尾段。Recorder 要等两路完成信号都到齐后再写
@@ -430,6 +438,7 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                     put_blocking(spectrum_q, {
                         "branch": "marker", "kind": "camera_done",
                         "cam_id": cid, "ts": now_ts(),
+                        "analysis_started": timer.started.get(cid),
                         "discard_partial": bool(live_guard and read_report(
                             Path(runtime["output_dir"]).parent).get("phase") in
                             ("blocked", "disconnected", "reconnecting", "checking", "targets")),
@@ -437,6 +446,7 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                 else:
                     put_blocking(result_q, {
                         "branch": "marker", "kind": "camera_done",
+                        "analysis_elapsed_s": timer.elapsed.get(cid),
                         "cam_id": cid, "ts": now_ts()})
                 log(tag, f"{cid} 推理完成，已发 camera_done 事件")
             except Exception as exc:
@@ -486,8 +496,11 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
             while total < max_frames:
                 timeout = 1.0 if total == 0 else max(
                     0.01, batch_t0 + batch_timeout - time.perf_counter())
-                got = get_any(queues, timeout)
+                got = timer.timed('取帧等待', get_any, queues, timeout)
                 if got is None:
+                    # 单路离线视频等满批或 EOF，避免临时解码抖动触发不同批形状的 GPU 编译。
+                    if total and online and len(cameras) == 1 and timer.files and not stop_event.is_set():
+                        continue
                     break
                 cam_id, item = got
                 if item is SENTINEL:
@@ -499,6 +512,7 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                     # 推迟到 _flush_done 发完 camera_done 后回收（见 _flush_done）。
                     continue
                 if cam_id in online:
+                    timer.start(cam_id)
                     batch.setdefault(cam_id, []).append(item)
                     total += 1
                     if batch_t0 is None:
@@ -510,7 +524,7 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                 session = sessions[cam_id]
                 frames = [m["frame"] for m in msgs]
                 try:
-                    results = engine.predict(frames)
+                    results = timer.timed('前向', engine.predict, frames)
                 except Exception as exc:  # noqa: BLE001
                     log(tag, f"{cam_id} 前向失败，本批输出保持值: {exc}")
                     results = [None] * len(frames)
@@ -524,6 +538,7 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                         capture_epochs[cam_id] = msg['capture_epoch']
                         session = sessions[cam_id] = MarkerCameraSession(
                             session.cam, model_cfg, anchor_cfg, runtime, False, result_q, tag)
+                        session.restore_only = True  # Reconnect must never collect another zero.
                         session.localizer = ContinuousLocalizer(loc_cfg.get("ecc", {}))
                         session.localizer.attach_init(session.init_dir, session.cam_id)
                         for key in [key for key in last_candidate if key[0] == cam_id]:
@@ -532,7 +547,7 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                         if spectrum_q is not None:
                             put_backpressure(spectrum_q, {'kind':'capture_break','cam_id':cam_id,
                                                          't':msg['ts']}, stop_event)
-                    elif msg.get("reset_session"):
+                    elif msg.get("reset_session") and not runtime.get("managed_run"):
                         session.finalize_init()
                         # Keep every capture epoch's initialization isolated: a
                         # reconnect must not restore the previous fixed template.
@@ -572,13 +587,9 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                     if cam_id in pending_spectrum_restart:
                         pending_spectrum_restart.remove(cam_id)
                         if spectrum_q is not None:
-                            # The first complete window starts after target verification,
-                            # not after the background check alone.
+                            # Start the next complete window only after target verification.
                             put_backpressure(spectrum_q, {'kind':'capture_break','cam_id':cam_id,
                                                          't':msg['ts']}, stop_event)
-                    # 复制一份帧用于绘制/发布，避免污染首帧存档（persist_init 用原帧）
-                    _disp = frame.copy()
-                    _dh, _dw = frame.shape[:2]
                     mapping = session.registry.assign(dets, msg["ts"])
                     session.multi.prune(msg["frame_id"])
                     frame_pids = []
@@ -694,6 +705,10 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                         })
                         emit(session, msg, record, frame_pids, frame_records)
 
+                    if spectrum_q is None:
+                        timer.frame_done(cam_id)
+                    if preview:
+                        timer.timed('预览', preview.update, cam_id, frame, frame_records, int(msg['frame_id']))
                     # 快照包含保持目标，避免缺检测时清掉最后可靠输出。
                     put_blocking(result_q, {
                         "branch": "marker", "kind": "frame_snapshot",
@@ -701,16 +716,13 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                         "data": {"frame_id": int(msg["frame_id"]),
                                  "pids": sorted(set(frame_pids))},
                     })
-                    # 实时叠加：把本帧所有 det 的标注画到副本帧上。
-                    # 没有检测时 frame_records 为空，不能引用未定义的 record。
-                    if draw_marker is not None:
-                        for rec in frame_records:
-                            draw_marker(_disp, rec, _dw, _dh)
-
-                    # 实时叠加窗口：一帧所有 det 画完后弹出（窗口名区分摄像头）；
-                    # 无 GUI（display=false）时跳过，实时画面统一在 Web 大屏由
-                    # dashboard 直接拉 RTSP 子码流显示，main 不再发布任何图片。
+                    # 无 GUI 时仅按需渲染上方的受管快照，不逐帧拷贝、绘制整图。
                     if _disp_cv2 is not None:
+                        _disp = frame.copy()
+                        _dh, _dw = frame.shape[:2]
+                        if draw_marker is not None:
+                            for rec in frame_records:
+                                draw_marker(_disp, rec, _dw, _dh)
                         _disp_cv2.imshow(f"marker:{cam_id}", _disp)
                         _disp_cv2.waitKey(1)
 
@@ -719,7 +731,9 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                             and not session.registry.loaded_from_disk):
                         session.persist_init(frame)
     finally:
-        _flush_done()  # 兜底：循环因某路下线退出前，发出剩余完成事件
+        _flush_done()  # 先让频谱进程结算尾窗，不等待最后一张预览图。
+        if preview:
+            preview.finish()
         if _disp_cv2 is not None:
             try:
                 _disp_cv2.destroyAllWindows()

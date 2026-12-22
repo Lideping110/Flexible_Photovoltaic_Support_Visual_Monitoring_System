@@ -7,7 +7,7 @@
 - 全部生产者正常结束 → 通知 Recorder 冲刷退出，正常收尾；
 - Ctrl+C 优雅退出。
 
-进程拓扑（进程总数恒为 7，与摄像头数无关）：
+进程拓扑（受管单路文件在推理进程内用线程解码，其他模式按分支独立采集）：
   1 Supervisor + 1 PoleCapture + 1 PoleInference
   + 1 MarkerCapture + 1 MarkerInference + 1 SpectrumAnalyzer + 1 Recorder
 """
@@ -281,15 +281,18 @@ def run(config_path: str, refresh_init: bool = False) -> int:
     stop_event = mp.Event()
     capture_stop = mp.Event() if managed else stop_event
 
-    # 每个摄像头一条有界帧队列
-    frame_queues = {}
-    for cam in cfg["cameras"]:
-        size = (int(queue_cfg["pole_frame"]) if cam["task"] == "pole"
-                else int(queue_cfg["marker_frame"]))
-        frame_queues[cam["id"]] = mp.Queue(size)
+    # 单路受管文件在推理子进程内创建有界线程队列，其余仍用跨进程队列。
+    local_file = (managed and len(cfg['cameras']) == 1
+                  and not is_realtime_source(cfg['cameras'][0]['url']))
 
-    pole_queues = {c["id"]: frame_queues[c["id"]] for c in pole_cams}
-    marker_queues = {c["id"]: frame_queues[c["id"]] for c in marker_cams}
+    def queues(cameras):
+        if local_file:
+            return {}
+        return {c['id']: mp.Queue(int(queue_cfg[c['task'] + '_frame'])) for c in cameras}
+
+    pole_queues = queues(pole_cams)
+    marker_queues = queues(marker_cams)
+    frame_queues = {**pole_queues, **marker_queues}
     # 实时（RTSP）marker 相机：振动报警时由 capture 滚动缓冲切窗，而非收尾抽源文件
     realtime_marker = {c["id"] for c in marker_cams
                        if is_realtime_source(c.get("url", ""))}
@@ -306,7 +309,7 @@ def run(config_path: str, refresh_init: bool = False) -> int:
     }
 
     # ---- 启动进程 ----
-    from .capture import run_capture
+    from .capture import run_capture, run_file_inference
     from .recorder import run_recorder
 
     procs = {}
@@ -317,34 +320,41 @@ def run(config_path: str, refresh_init: bool = False) -> int:
     if pole_cams:
         from pole_tilt_monitor.worker import run_pole_inference
 
-        # 推理就绪事件：capture 在消费方预热完成前不投递帧，避免冷启动丢帧
-        pole_ready = mp.Event()
-        procs["pole_capture"] = _spawn(
-            "pole_capture", run_capture,
-            ("pole", pole_cams, pole_queues, result_q, capture_stop,
-             runtime["capture"], cfg.get("pole", {}), pole_ready, None,
-             str(runtime["output_dir"])))
-        procs["pole_inference"] = _spawn(
-            "pole_inference", run_pole_inference,
-            (cfg, pole_cams, pole_queues, result_q, stop_event,
-             refresh_init, pole_ready))
+        if local_file:
+            procs['pole_inference'] = _spawn('pole_inference', run_file_inference,
+                (run_pole_inference, cfg, pole_cams[0], result_q, None, stop_event, capture_stop, refresh_init))
+        else:
+            pole_ready = mp.Event()
+            procs["pole_capture"] = _spawn(
+                "pole_capture", run_capture,
+                ("pole", pole_cams, pole_queues, result_q, capture_stop,
+                 runtime["capture"], cfg.get("pole", {}), pole_ready, None,
+                 str(runtime["output_dir"])))
+            procs["pole_inference"] = _spawn(
+                "pole_inference", run_pole_inference,
+                (cfg, pole_cams, pole_queues, result_q, stop_event,
+                 refresh_init, pole_ready))
 
     if marker_cams:
         from marker_subpixel_tracker.worker import run_marker_inference
         from marker_subpixel_tracker.spectrum import run_spectrum_analyzer
 
-        marker_ready = mp.Event()
-        procs["marker_capture"] = _spawn(
-            "marker_capture", run_capture,
-            ("marker", marker_cams, marker_queues, result_q, capture_stop,
-             runtime["capture"], None, marker_ready, clip_q,
-             str(runtime["output_dir"]),
-             float(runtime["capture"].get("rtsp_rolling_s", 120.0)),
-             float(runtime["capture"].get("rtsp_seg_s", 10.0))))
-        procs["marker_inference"] = _spawn(
-            "marker_inference", run_marker_inference,
-            (cfg, marker_cams, marker_queues, result_q, spectrum_q,
-             stop_event, refresh_init, marker_ready))
+        if local_file:
+            procs['marker_inference'] = _spawn('marker_inference', run_file_inference,
+                (run_marker_inference, cfg, marker_cams[0], result_q, spectrum_q, stop_event, capture_stop, refresh_init))
+        else:
+            marker_ready = mp.Event()
+            procs["marker_capture"] = _spawn(
+                "marker_capture", run_capture,
+                ("marker", marker_cams, marker_queues, result_q, capture_stop,
+                 runtime["capture"], None, marker_ready, clip_q,
+                 str(runtime["output_dir"]),
+                 float(runtime["capture"].get("rtsp_rolling_s", 120.0)),
+                 float(runtime["capture"].get("rtsp_seg_s", 10.0))))
+            procs["marker_inference"] = _spawn(
+                "marker_inference", run_marker_inference,
+                (cfg, marker_cams, marker_queues, result_q, spectrum_q,
+                 stop_event, refresh_init, marker_ready))
         from marker_subpixel_tracker.gate_core import load_gate_config
         _fft_cfg = cfg["marker"]["fft"]
         gate_cfg = load_gate_config(_fft_cfg.get("calib", ""))

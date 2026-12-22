@@ -8,8 +8,8 @@ from route_service import ACTIVE, SCHEMA
 from utils.managed_db import Database, postgres_enabled
 from utils.result_store import SCHEMA as ALARM_SCHEMA
 
-TABLES = ('routes', 'sources', 'runs', 'results', 'assets', 'managed_alarm_jobs', 'managed_alarm_active', 'current_snapshots', 'alarm_actions')
-OPTIONAL = {'managed_alarm_jobs', 'managed_alarm_active', 'current_snapshots', 'alarm_actions'}  # Pre-outbox installations.
+TABLES = ('routes', 'archived_routes', 'baseline_versions', 'analysis_tasks', 'camera_labels', 'analysis_parameters', 'sources', 'runs', 'cleared_runs', 'results', 'assets', 'managed_alarm_jobs', 'managed_alarm_active', 'current_snapshots', 'alarm_actions')
+OPTIONAL = {'cleared_runs', 'archived_routes', 'baseline_versions', 'analysis_tasks', 'camera_labels', 'analysis_parameters', 'managed_alarm_jobs', 'managed_alarm_active', 'current_snapshots', 'alarm_actions'}  # Older SQLite installations.
 
 
 def inspect_source(source):

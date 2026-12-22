@@ -1,4 +1,4 @@
-"""Windows single-station camera inventory and dashboard-owned MediaMTX lifecycle."""
+"""Windows single-station camera inventory and MediaMTX lifecycle."""
 import ctypes
 import ipaddress
 import json
@@ -6,6 +6,7 @@ import os
 import secrets
 import socket
 import threading
+import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -33,6 +34,8 @@ def protect(data, decrypt=False):
 
 
 def address(value):
+    if isinstance(value, str) and value.lower().startswith((r'rtsp\:', r'rtsps\:')):
+        raise ValueError('地址应以 rtsp:// 或 rtsps:// 开头，冒号前不要加反斜杠')
     try:
         if not isinstance(value, str) or len(value) > 2048 or any(ord(c) <= 32 for c in value):
             raise ValueError
@@ -63,7 +66,7 @@ class CameraManager:
         self.file = Path(home) / 'cameras.dpapi'
         self.lock = threading.RLock()
         self.stop = threading.Event()
-        self.devices, self.online = {}, {}
+        self.devices, self.online, self.problems = {}, {}, {}
         self.runtime = self.proc = self.thread = None
         self.error = ''
         self.revision = secrets.token_hex(12)
@@ -87,8 +90,9 @@ class CameraManager:
             old, self.runtime, self.proc = self.runtime, None, None
             old.__exit__(None, None, None)
         self.online.clear()
+        self.problems = {}  # Isolate reports from the previous gateway process.
         if devices:
-            runtime = media.running(devices)
+            runtime = media.running(devices, problems=self.problems)
             self.proc = runtime.__enter__()
             self.runtime = runtime
         self.error = ''
@@ -113,6 +117,8 @@ class CameraManager:
                     with self.lock:
                         if self.proc is proc:
                             self.online[name] = ok
+                            if ok:
+                                self.problems.pop(name, None)
 
     def close(self):
         self.stop.set()
@@ -123,9 +129,13 @@ class CameraManager:
 
     def snapshot(self):
         with self.lock:
-            return dict(revision=self.revision, error=self.error, devices=[
-                dict(id=k, sub=bool(v.get('sub')), online=self.online.get(k))
-                for k, v in sorted(self.devices.items())])
+            devices = []
+            for name, source in sorted(self.devices.items()):
+                device = dict(id=name, sub=bool(source.get('sub')), online=self.online.get(name))
+                if not device['online'] and (reason := self.problems.get(name)):
+                    device.update(online=False, reason=reason)
+                devices.append(device)
+            return dict(revision=self.revision, error=self.error, read_only=self.unreadable, devices=devices)
 
     def change(self, data):
         with self.lock:
@@ -167,24 +177,112 @@ class CameraManager:
             return self.snapshot()
 
 
-class ExternalCameraManager:
-    """Read only: the service that owns MediaMTX also owns its health snapshot."""
-    def snapshot(self):
-        import time
+class CameraMailbox:
+    """Single dashboard and gateway, running as the same Windows deployment account.
+
+    Pending -> claimed is atomic. The claimed marker blocks new analysis even if
+    the dashboard disconnects or restarts before the gateway finishes applying.
+    """
+    def __init__(self, home):
+        self.pending = home / 'camera-change.dpapi'
+        self.claimed = home / 'camera-change-running.dpapi'
+        self.reply = home / 'camera-change-result.json'
+
+    def busy(self):
+        # Check in transfer order so a concurrent rename cannot hide the request.
+        return self.pending.exists() or self.claimed.exists()
+
+    def submit(self, data):
         from utils.persist import load_json
-        payload = load_json(media.HOME / 'gateway-service.json') or {}
+        if self.busy():
+            raise ValueError('网关正在应用上一次变更，请稍后刷新清单')
+        request = secrets.token_hex(16)
+        tmp = self.pending.with_suffix('.tmp-' + request)
+        try:
+            tmp.write_bytes(protect(json.dumps(dict(id=request, expires=time.monotonic()+10,
+                                                    data=data)).encode()))
+            tmp.replace(self.pending)
+            deadline = time.monotonic() + 40
+            while time.monotonic() < deadline:
+                result = load_json(self.reply) or {}
+                if result.get('id') == request:
+                    if 'error' in result:
+                        raise ValueError(result['error'])
+                    return result['inventory']
+                if not self.busy():
+                    # Check again: the gateway may have published the reply after our read.
+                    result = load_json(self.reply) or {}
+                    if result.get('id') != request:
+                        break
+                    continue
+                time.sleep(.1)
+            raise ValueError('未收到网关确认，请先刷新设备清单核对结果，不要直接重试')
+        finally:
+            tmp.unlink(missing_ok=True)
+            # Only this dashboard request can submit while it holds gateway_lock.
+            # If already claimed, leave the gateway's in-flight marker untouched.
+            self.pending.unlink(missing_ok=True)
+
+    def consume(self, manager):
+        from utils.persist import atomic_write_json
+        try:
+            self.pending.replace(self.claimed)
+        except (FileNotFoundError, PermissionError):
+            return
+        try:
+            try:
+                with self.claimed.open('rb') as f:
+                    raw = f.read(256 * 1024 + 1)
+                if len(raw) > 256 * 1024:
+                    return
+                envelope = json.loads(protect(raw, decrypt=True))
+                request, expires, data = envelope['id'], envelope['expires'], envelope['data']
+                if not isinstance(request, str) or not isinstance(data, dict):
+                    return
+                if not 0 < expires - time.monotonic() <= 10:
+                    return
+            except (OSError, ValueError, KeyError, TypeError):
+                return
+            try:
+                result = dict(inventory=manager.change(data))
+            except ValueError as exc:
+                result = dict(error=str(exc))  # CameraManager reports user-safe validation errors.
+            except Exception:
+                result = dict(error='网关未能应用变更，请刷新清单并检查网关服务')
+            atomic_write_json(self.reply, dict(result, id=request))
+        finally:
+            self.claimed.unlink(missing_ok=True)
+
+
+class ExternalCameraManager:
+    """Proxy to the independent gateway, without reading its DPAPI camera file."""
+    def __init__(self, home=None):
+        self.home = Path(home) if home is not None else media.HOME
+        self.mailbox = CameraMailbox(self.home)
+
+    def busy(self):
+        return self.mailbox.busy()
+
+    def snapshot(self):
+        from utils.persist import load_json
+        payload = load_json(self.home / 'gateway-service.json') or {}
         if not 0 <= time.time() - payload.get('ts', 0) <= 12:
-            payload = dict(devices=[], error='独立媒体网关未在线，请检查 NSSM 服务。')
-        return dict(payload, read_only=True,
-                    error=payload.get('error') or '媒体网关独立运行；新增或修改摄像头请按部署说明进入维护模式。')
+            return dict(devices=[], read_only=True, error='独立媒体网关未在线，请检查 NSSM 服务。')
+        if 'read_only' not in payload:
+            return dict(payload, read_only=True, error='独立媒体网关尚未加载管理功能，请重启网关服务。')
+        return payload
 
     def change(self, data):
-        raise ValueError('独立媒体网关模式下，请先进入维护模式再修改设备。')
+        if self.busy():
+            raise ValueError('网关正在应用上一次变更，请稍后刷新清单')
+        view = self.snapshot()
+        if view['read_only']:
+            raise ValueError(view.get('error') or '设备清单暂不可修改')
+        return self.mailbox.submit(data)
 
 
 def serve_gateway():
     import signal
-    import time
     from utils.algorithm_node import singleton
     from utils.persist import atomic_write_json
     media.HOME.mkdir(parents=True, exist_ok=True)
@@ -193,12 +291,19 @@ def serve_gateway():
         signal.signal(sig, lambda *_: stop.set())
     path = media.HOME / 'gateway-service.json'
     with singleton(media.HOME, 'gateway-service.lock'):
+        mailbox = CameraMailbox(media.HOME)
+        mailbox.claimed.unlink(missing_ok=True)  # A dead gateway can no longer apply this request.
+        mailbox.pending.unlink(missing_ok=True)
         manager = CameraManager()
         try:
             manager.start()
+            heartbeat = 0
             while not stop.is_set():
-                atomic_write_json(path, dict(manager.snapshot(), ts=time.time()))
-                stop.wait(2)
+                if time.monotonic() >= heartbeat or mailbox.pending.exists():
+                    mailbox.consume(manager)
+                    atomic_write_json(path, dict(manager.snapshot(), ts=time.time()))
+                    heartbeat = time.monotonic() + 2
+                stop.wait(.2)
         finally:
             path.unlink(missing_ok=True)
             manager.close()

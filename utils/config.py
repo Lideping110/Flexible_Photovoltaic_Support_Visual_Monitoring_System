@@ -74,7 +74,9 @@ def _validate_cameras(cfg: dict) -> None:
         if not url:
             raise ValueError(f"cameras[{i}].url 缺失")
         calib = cam.get("calibration")
-        if task == "pole" and not calib:
+        mode = cfg.get("pole", {}).get("measurement", {}).get("mode", "image_relative")
+        raw_relative = mode == "image_relative" and cam.get("undistort") is False
+        if task == "pole" and not calib and not raw_relative:
             raise ValueError(
                 f"pole 摄像头 {cam_id} 必须提供 calibration（K/dist，外参可选）"
             )

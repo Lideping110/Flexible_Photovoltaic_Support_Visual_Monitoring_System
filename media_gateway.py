@@ -116,8 +116,45 @@ def configuration(cameras, subs=()):
                 pathDefaults={'rtspTransport': 'tcp', 'record': False}, paths=paths)
 
 
+# Never persist or forward raw MediaMTX output: it can contain camera credentials.
+_SOURCE_ERROR = re.compile(rb'^\S+ \S+ ERR \[path ([a-z][a-z0-9]{0,31})\] \[RTSP source\] (.*)')
+_SOURCE_HINTS = {
+    400: '相机未接受取流请求（400），请核对 RTSP 路径和通道。',
+    401: '相机认证失败（401），请核对 RTSP 用户名和密码。',
+    403: '相机拒绝访问（403），请检查账号的实时预览权限。',
+    404: '相机未找到主码流（404），请核对通道号、路径及大小写。',
+    461: '相机不支持当前传输方式（461），请确认支持 RTSP over TCP。',
+    503: '相机取流服务暂不可用（503），请检查出流状态和并发连接数。',
+}
+
+
+def _collect_source_errors(stream, cameras, problems):
+    # Match only upstream main sources, never a reader's local DESCRIBE 404.
+    with stream:
+        while line := stream.readline(8192):
+            match = _SOURCE_ERROR.match(line)
+            if not match:
+                continue
+            name = match[1].decode('ascii')
+            if name not in cameras:
+                continue
+            detail = match[2].lower()
+            status = re.match(rb'bad status code: (\d{3})\b', detail)
+            if status:
+                hint = _SOURCE_HINTS.get(int(status[1]), '相机返回 RTSP 错误，请核对主码流配置。')
+            elif b'timeout' in detail or b'timed out' in detail:
+                hint = '相机响应超时，请检查网络、RTSP 端口及相机是否正在出流。'
+            elif b'refused' in detail:
+                hint = '相机拒绝连接，请检查 RTSP 服务及端口。'
+            elif b'eof' in detail or b'reset by peer' in detail:
+                hint = '相机连接中断，请检查 RTSP 服务、通道和并发连接数。'
+            else:
+                hint = '网关拉取主码流失败，请核对相机的 RTSP 地址及码流设置。'
+            problems[name] = hint
+
+
 @contextmanager
-def running(devices):
+def running(devices, problems=None):
     env = {k: v for k, v in os.environ.items() if not k.startswith(('MTX_', 'PV_'))}
     cameras = sorted(devices)
     subs = [name for name in cameras if devices[name].get('sub')]
@@ -136,9 +173,13 @@ def running(devices):
         threading.Thread(target=auth.serve_forever, daemon=True).start()
         config = HOME / 'main.yml'
         config.write_text(yaml.safe_dump(configuration(cameras, subs)), 'utf8')
-        proc = subprocess.Popen([exe, config], env=env, stdout=subprocess.DEVNULL,
+        proc = subprocess.Popen([exe, config], env=env, stdout=subprocess.PIPE if problems is not None else subprocess.DEVNULL,
                                 stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        reader = None
         try:
+            if problems is not None:
+                reader = threading.Thread(target=_collect_source_errors, args=(proc.stdout, cameras, problems), daemon=True)
+                reader.start()
             time.sleep(1)
             if proc.poll() is not None:
                 raise RuntimeError('MediaMTX 启动失败，请检查配置、版本和端口占用')
@@ -153,6 +194,8 @@ def running(devices):
             if proc.poll() is None:
                 proc.terminate()
                 proc.wait(timeout=8)
+            if reader:
+                reader.join(timeout=2)
             auth.shutdown()
 
 
