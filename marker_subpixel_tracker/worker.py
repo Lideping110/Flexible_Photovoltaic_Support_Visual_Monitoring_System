@@ -387,19 +387,19 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                 cv2.rectangle(representative, (x, y), (u, v), (0, 220, 255), 3)
                 cv2.putText(representative, f"{pid}  t={msg['ts']:.2f}s", (x, max(25,y-10)),
                             cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 220, 255), 2)
-                candidate(runtime['output_dir'], f'w{window}_{pid}.jpg', representative)
+                timer.timed('告警候选图', candidate, runtime['output_dir'], f'w{window}_{pid}.jpg', representative)
                 last_candidate[key] = window
         record = _json_value(record)
         session.output_previous[pid] = record.copy()
         session.last_outputs[pid] = record.copy()
-        put_blocking(result_q, {
+        timer.timed('结果入队', put_blocking, result_q, {
             "branch": "marker", "kind": "displacement",
             "cam_id": session.cam_id, "ts": float(msg["ts"]), "data": record,
         })
         frame_pids.append(pid)
         frame_records.append(record)
         if spectrum_q is not None and record.get("cum_dx_mm") is not None:
-            put_backpressure(spectrum_q, {
+            timer.timed('频谱入队', put_backpressure, spectrum_q, {
                 **record,
                 "cam_id": session.cam_id, "t": float(msg["ts"]),
                 "dx_mm": record["cum_dx_mm"], "dy_mm": record["cum_dy_mm"],
@@ -710,7 +710,7 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                     if preview:
                         timer.timed('预览', preview.update, cam_id, frame, frame_records, int(msg['frame_id']))
                     # 快照包含保持目标，避免缺检测时清掉最后可靠输出。
-                    put_blocking(result_q, {
+                    timer.timed('结果入队', put_blocking, result_q, {
                         "branch": "marker", "kind": "frame_snapshot",
                         "cam_id": cam_id, "ts": float(msg["ts"]),
                         "data": {"frame_id": int(msg["frame_id"]),

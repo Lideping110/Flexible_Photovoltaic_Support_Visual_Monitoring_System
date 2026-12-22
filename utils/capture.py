@@ -357,10 +357,38 @@ def _camera_loop(cam, out_q, result_q, stop_event, branch, sample_fps,
     out_q.put(SENTINEL)
 
 
+def _service_file_qos(kernel):
+    """Only the Windows service's offline worker requests throughput; no affinity or priority changes."""
+    import ctypes as ct
+    import os
+
+    session = ct.c_uint32()
+    if not kernel.ProcessIdToSessionId(os.getpid(), ct.byref(session)):
+        raise ct.WinError(ct.get_last_error())
+    if session.value != 0:  # Interactive launches keep the user's normal scheduling policy.
+        return
+    # PROCESS_POWER_THROTTLING_STATE: Version, ControlMask, StateMask.
+    # Control EXECUTION_SPEED only; zero in StateMask opts this process out of EcoQoS.
+    process_power_throttling = 4
+    execution_speed = 1
+    state = (ct.c_uint32 * 3)(1, execution_speed, 0)
+    current_process = ct.c_void_p(-1)
+    if not kernel.SetProcessInformation(current_process, process_power_throttling, state, ct.sizeof(state)):
+        raise ct.WinError(ct.get_last_error())
+    log('performance', 'Windows 服务：单路文件推理进程已请求 HighQoS')
+
+
 def run_file_inference(worker, cfg, cam, result_q, spectrum_q, stop_event, capture_stop, refresh_init):
     """Single managed file: pass frame references, not 6 MB pickles over a Windows pipe."""
     import os
     import queue
+
+    if os.name == 'nt':
+        import ctypes
+        try:
+            _service_file_qos(ctypes.WinDLL('kernel32', use_last_error=True))
+        except (AttributeError, OSError) as exc:
+            log('performance', f'无法设置文件推理调度，沿用系统默认策略: {exc}')
 
     # Managed tasks have local weights, no need for online checks at model import.
     os.environ.setdefault('YOLO_OFFLINE', 'true')

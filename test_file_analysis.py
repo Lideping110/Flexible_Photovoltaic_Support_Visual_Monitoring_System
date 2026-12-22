@@ -8,11 +8,41 @@ from unittest.mock import Mock, patch
 import numpy as np
 
 from pole_tilt_monitor.vision import local_centerline_points
-from utils.capture import run_file_inference
+from utils.capture import _service_file_qos, run_file_inference
 from utils.common import SENTINEL
 
 
 class FileAnalysisTests(unittest.TestCase):
+    def test_file_qos_only_requests_execution_speed_in_service_session(self):
+        import ctypes as ct
+        kernel = Mock()
+
+        def session(pid, out):
+            self.assertEqual(pid, os.getpid())
+            ct.cast(out, ct.POINTER(ct.c_uint32))[0] = session_id
+            return True
+
+        kernel.ProcessIdToSessionId.side_effect = session
+        session_id = 1
+        _service_file_qos(kernel)
+        kernel.SetProcessInformation.assert_not_called()
+        session_id = 0
+        with patch('utils.capture.log'):
+            _service_file_qos(kernel)
+        kernel.SetProcessInformation.assert_called_once()
+        handle, info, state, size = kernel.SetProcessInformation.call_args.args
+        self.assertEqual(handle.value, ct.c_void_p(-1).value)
+        self.assertEqual((info, list(state), size), (4, [1, 1, 0], 12))
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows service scheduling')
+    def test_unavailable_file_qos_does_not_interrupt_inference(self):
+        cap = Mock()
+        cap.get.return_value = 20
+        cap.grab.side_effect = [True, False]
+        cap.retrieve.return_value = True, np.zeros((10, 10, 3), np.uint8)
+        with patch('utils.capture._service_file_qos', side_effect=OSError('unavailable')):
+            self.assertEqual(self.run_file('marker', cap), [(0, 0)])
+
     def test_centerline_matches_interpolated_percentile_and_in_place_median(self):
         rng = np.random.default_rng(539)
         mask = np.zeros((125, 200), dtype=bool)

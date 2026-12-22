@@ -394,8 +394,9 @@ def run_pole_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                     }
                     if runtime.get('managed_run'):
                         from utils.result_store import candidate
-                        candidate(runtime['output_dir'], f"p{record['frame_id']}_{pid}.jpg", frame)
-                    put_blocking(result_q, {
+                        timer.timed('告警候选图', candidate, runtime['output_dir'],
+                                    f"p{record['frame_id']}_{pid}.jpg", frame)
+                    timer.timed('结果入队', put_blocking, result_q, {
                         "branch": "pole", "kind": "measurement",
                         "cam_id": cid, "ts": float(msg["ts"]), "data": record,
                     })
@@ -423,7 +424,7 @@ def run_pole_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                 # 即使本帧没有任何有效测量，也发布当前帧的目标集合。
                 # Recorder 据此删除已经离开画面的旧目标，避免 latest.json 永久
                 # 保留最后一次测量。
-                put_blocking(result_q, {
+                timer.timed('结果入队', put_blocking, result_q, {
                     "branch": "pole", "kind": "frame_snapshot",
                     "cam_id": cid, "ts": float(msg["ts"]),
                     "data": {"frame_id": int(msg["frame_id"]),

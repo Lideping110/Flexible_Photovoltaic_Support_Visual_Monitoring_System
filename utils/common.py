@@ -88,7 +88,7 @@ class FileAnalysisTimer:
             wall = time.monotonic() - self.started[cid]
             other = max(0., wall - sum(self.stage_seconds.values()))
             detail = '，'.join(f'{k} {v:.3f}s' for k, v in self.stage_seconds.items())
-            log('performance', f'{cid} 推理进程共 {self.frames} 帧，{detail}，跟踪/测量/结果投递等 {other:.3f}s（不含频谱尾窗）')
+            log('performance', f'{cid} 推理进程共 {self.frames} 帧，{detail}，跟踪/测量等其余处理 {other:.3f}s（不含频谱尾窗）')
 
     def start(self, cid):
         if cid in self.files and cid not in self.started:
