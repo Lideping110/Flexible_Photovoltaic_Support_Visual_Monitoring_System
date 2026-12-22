@@ -64,6 +64,7 @@ function inspect(id){
  if(inspected.value)nextTick(()=>details.value?.scrollIntoView({block:'nearest'}));
 }
 
+const modelStates={loading:'加载中',warming:'预热中',ready:'已就绪',busy:'分析中',error:'异常，等待重启'};
 const unavailable=computed(()=>!health.value || health.value.online===false || health.value.algorithm_node?.online===false);
 const name=id=>routes.value.find(r=>r.config.id===id)?.config.name || id;
 let timer,sequence=0,ready=false;
@@ -177,7 +178,14 @@ function stop(job){work(async()=>{await props.post('/api/routes/stop',{id:job.id
 <section class="management">
  <section class="panel">
   <div class="bar"><h2>创建分析任务</h2><RouterLink to="/data">管理数据源 →</RouterLink></div>
- <p v-if="health?.algorithm_node" class="muted" role="status">算法服务：{{health.algorithm_node.online ? (health.algorithm_node.active ? `在线 · ${health.algorithm_node.active} 路运行` : '在线 · 空闲') : (health.algorithm_node.present ? '运行中 · PostgreSQL 未就绪' : '未在线')}}</p>
+ <p v-if="health?.algorithm_node" class="muted" role="status">
+  算法服务：{{health.algorithm_node.online ? (health.algorithm_node.active ? `在线 · ${health.algorithm_node.active} 路运行` : '在线 · 空闲') : (health.algorithm_node.present ? '运行中 · PostgreSQL 未就绪' : '未在线')}}
+  <template v-if="health.algorithm_node.models">
+   <span v-for="(state,key) in health.algorithm_node.models" :key="key">
+    · {{key==='marker'?'支架':'立柱'}}模型：{{modelStates[state] || '未知'}}
+   </span>
+  </template>
+ </p>
  <p v-if="error" role="alert" class="notice error">{{error}}</p><p v-if="notice" class="notice" role="status">{{notice}}</p>
   <p v-if="pending.length" class="hint warn">{{pending.join('、')}} 的旧参数尚未统一，请前往 <RouterLink to="/settings">参数设置</RouterLink> 核对保存。</p>
   <fieldset :disabled="busy">

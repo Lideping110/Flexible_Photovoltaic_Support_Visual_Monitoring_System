@@ -607,6 +607,8 @@ class RouteService:
         cfg['pole'],cfg['marker']=d['pole'],dict(d['marker'])
         cfg['models']['pole_seg' if d['task']=='pole' else 'marker_det']['confidence']=d['confidence']
         cfg['runtime'].update(output_dir=str(folder/'output'),display=False,managed_run=rid)
+        if not live:
+            cfg['runtime']['file_size_px'] = [info['width'], info['height']]
         cfg.pop('dashboard',None)
         with connection(self.db) as db:
             db.lock_write('route:' + cid)
@@ -1226,7 +1228,7 @@ class RouteService:
 
 
 def managed_run(path, run):
-    """The durable owner is main.py, not a browser tab or dashboard request thread."""
+    """The durable owner is the assigned worker, never a browser or dashboard thread."""
     folder=Path(path).resolve().parent
     rid=folder.name
     db_path=folder.parent/'monitoring.sqlite3'

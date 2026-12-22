@@ -143,7 +143,7 @@ class LiveRestoreTests(unittest.TestCase):
         self.enterContext(patch.object(worker, 'select_model_weights', return_value='test'))
         self.enterContext(patch.object(worker, 'PoleCameraSession'))
         self.enterContext(patch.object(worker, 'tracker_update', return_value=[]))
-        engine = self.enterContext(patch.object(worker, 'SegInference')).return_value
+        engine = self.enterContext(patch.object(worker, 'SegInference')).from_config.return_value
         engine.warmup.side_effect = lambda: setattr(clock, 'return_value', 20)
         def predict(frames):
             clock.return_value += 1.25

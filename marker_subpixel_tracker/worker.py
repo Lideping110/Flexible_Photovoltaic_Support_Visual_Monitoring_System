@@ -263,7 +263,7 @@ class MarkerCameraSession:
 
 def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                          spectrum_q, stop_event, refresh_init: bool = False,
-                         ready_event=None):
+                         ready_event=None, engine=None):
     """靶标分支推理进程入口。"""
     from .features import measure_outer_diameter_px
     from .pipeline import localize_one
@@ -307,24 +307,17 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                     return
         threading.Thread(target=refresh_weather, daemon=True, name='weather-sample').start()
 
-    engine = DetInference(
-        weights, model_cfg.get("confidence", 0.25),
-        model_cfg.get("class_id", 0), model_cfg.get("device", "intel:gpu"),
-        model_cfg.get("tracker", "bytetrack.yaml"), tag,
-        iou=model_cfg.get("iou", 0.7),
-    )
-
-    # 预热模型：把首帧冷启动移出采集关键路径，完成后置位就绪事件，
-    # 通知 capture 开始抽帧（避免早期帧被有界队列冲掉）。
-    warm_start = time.perf_counter()
-    engine.warmup()
-    log(tag, f'模型预热 {time.perf_counter()-warm_start:.3f}s')
+    if engine is None:
+        engine = DetInference.from_config(weights, model_cfg, tag)
+        warm_start = time.perf_counter()
+        engine.warmup()
+        log(tag, f'模型预热 {time.perf_counter()-warm_start:.3f}s')
     # 首次取温与模型预热并行，避免天气尚未返回就永久锁定设计温度零点。
     if live_ids and not weather_ready.wait(timeout=5.0):
         log(tag, '首次天气查询超时，暂用设计温度，后台继续更新')
     if ready_event is not None:
         ready_event.set()
-        log(tag, "预热完成，已通知 capture 开始抽帧")
+        log(tag, "模型就绪，已通知 capture 开始抽帧")
 
     sessions = {
         cam["id"]: MarkerCameraSession(

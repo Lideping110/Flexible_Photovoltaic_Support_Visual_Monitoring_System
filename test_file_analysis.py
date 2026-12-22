@@ -98,6 +98,19 @@ class FileAnalysisTests(unittest.TestCase):
             self.assertEqual(self.run_file(branch, cap), [(f, f/20) for f in range(0, 43, step)])
             cap.release.assert_called_once()
 
+    def test_failure_before_worker_ready_releases_the_waiting_decoder(self):
+        cam = dict(id='test', task='marker', url='sample.mp4')
+        cfg = dict(runtime=dict(output_dir='unused', queue={'marker_frame': 1}, capture={}))
+        stop = threading.Event()
+        worker = Mock(side_effect=RuntimeError('worker failed'))
+        with patch('utils.capture._camera_loop'):
+            with self.assertRaisesRegex(RuntimeError, 'worker failed'):
+                run_file_inference(worker, cfg, cam, queue.Queue(), queue.Queue(),
+                                   threading.Event(), stop, False, engine=Mock())
+            self.assertTrue(stop.is_set())
+            self.assertTrue(worker.call_args.kwargs['ready_event'].is_set())
+            self.assertFalse(any(t.name == 'file-decoder' for t in threading.enumerate()))
+
     def test_stop_and_decoder_exception_both_unblock_consumer(self):
         cap = Mock()
         self.assertEqual(self.run_file('marker', cap, stopped=True), [])

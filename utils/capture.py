@@ -378,10 +378,8 @@ def _service_file_qos(kernel):
     log('performance', 'Windows 服务：单路文件推理进程已请求 HighQoS')
 
 
-def run_file_inference(worker, cfg, cam, result_q, spectrum_q, stop_event, capture_stop, refresh_init):
-    """Single managed file: pass frame references, not 6 MB pickles over a Windows pipe."""
+def configure_file_process():
     import os
-    import queue
 
     if os.name == 'nt':
         import ctypes
@@ -392,6 +390,14 @@ def run_file_inference(worker, cfg, cam, result_q, spectrum_q, stop_event, captu
 
     # Managed tasks have local weights, no need for online checks at model import.
     os.environ.setdefault('YOLO_OFFLINE', 'true')
+
+
+def run_file_inference(worker, cfg, cam, result_q, spectrum_q, stop_event, capture_stop, refresh_init,
+                       *, engine=None):
+    """Single managed file: pass frame references, not 6 MB pickles over a Windows pipe."""
+    import queue
+    if engine is None:
+        configure_file_process()
     branch, runtime = cam['task'], cfg['runtime']
     pole = cfg.get('pole', {})
     sample = float(pole.get('sample_fps', 1.0)) if branch == 'pole' else None
@@ -416,10 +422,23 @@ def run_file_inference(worker, cfg, cam, result_q, spectrum_q, stop_event, captu
     reader = threading.Thread(target=decode, name='file-decoder', daemon=True)
     reader.start()
     kwargs = {'spectrum_q': spectrum_q} if branch == 'marker' else {}
-    worker(cfg, [cam], {cam['id']: frames}, result_q, stop_event=stop_event,
-           refresh_init=refresh_init, ready_event=ready, **kwargs)
-    if not stop_event.is_set():
-        reader.join()
+    if engine is not None:
+        kwargs['engine'] = engine
+    try:
+        worker(cfg, [cam], {cam['id']: frames}, result_q, stop_event=stop_event,
+               refresh_init=refresh_init, ready_event=ready, **kwargs)
+    finally:
+        # A failed consumer may leave the decoder waiting for ready or a free slot.
+        capture_stop.set()
+        ready.set()
+        deadline = time.monotonic() + 3
+        while reader.is_alive() and time.monotonic() < deadline:
+            try:
+                frames.get_nowait()
+            except queue.Empty:
+                reader.join(0.05)
+        if reader.is_alive():
+            raise RuntimeError('解码线程未退出，禁止复用此进程')
     if errors:
         raise RuntimeError('视频文件解码失败') from errors[0]
 

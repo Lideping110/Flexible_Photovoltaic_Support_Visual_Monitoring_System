@@ -1,4 +1,4 @@
-"""Resident, same-host PostgreSQL algorithm node. Only route jobs own model/RTSP resources."""
+"""Resident, same-host PostgreSQL algorithm node. Dedicated children own models and RTSP resources."""
 import argparse
 from contextlib import contextmanager
 import os
@@ -19,8 +19,11 @@ def read_health(home, destination):
         report = {}
     age = time.time() - report.get('ts', 0)
     present = report.get('target') == destination and 0 <= age <= 12
-    return dict(present=present, online=bool(present and report.get('connected')),
-                active=report.get('active', 0) if present else 0)
+    health = dict(present=present, online=bool(present and report.get('connected')),
+                  active=report.get('active', 0) if present else 0)
+    if present and report.get('models'):
+        health['models'] = report['models']
+    return health
 
 
 @contextmanager
@@ -70,6 +73,7 @@ class AlgorithmNode:
         self.service = service
         self.stop = stop
         self.jobs = {}
+        self.models = {}
         self.lock = threading.Lock()
         self.boot = time.time()
         self.next_heartbeat = 0
@@ -77,17 +81,36 @@ class AlgorithmNode:
         self.dispatch = node_dispatch.Dispatcher(service, service.destination,
                                                  not_before=self.boot, launch=self.launch)
 
-    def launch(self, rid, source):
+    def start_models(self):
+        from .resident import ModelSlot
+        for task, key in (('marker', 'marker_det'), ('pole', 'pole_seg')):
+            if self.service.base['models'].get(key):
+                self.models[task] = ModelSlot(task, self.service)
+        self.maintain_models()
+
+    def maintain_models(self):
+        for slot in self.models.values():
+            try:
+                slot.maintain()
+            except Exception as exc:
+                print(f'[algorithm-node] {slot.task} 常驻进程异常: {type(exc).__name__}', flush=True)
+
+    def launch(self, rid, source, task=None):
         with self.lock:
             if self.stop.is_set():
                 raise OSError('Node is shutting down')
             if rid not in self.jobs:
-                self.jobs[rid] = self.service.launch(rid, source)
+                # No head-of-line blocking: parallel files and streams keep the
+                # existing dedicated process path when the model isn't available.
+                slot = self.models.get(task) if '://' not in source else None
+                job = slot.submit(rid) if slot else None
+                self.jobs[rid] = job or self.service.launch(rid, source)
 
     def finish_dead(self, rid):
-        from .upload_queue import enqueue, recover
+        from .upload_queue import FILE, enqueue, recover
         folder = self.service.home / rid
-        if folder.is_dir() and not recover(folder):
+        # A worker may die before the recorder even creates its upload queue.
+        if (folder / FILE).exists() and not recover(folder):
             return False
         with self.dispatch.connect() as db:
             db.lock_write('claim:' + rid)
@@ -102,6 +125,7 @@ class AlgorithmNode:
 
     def tick(self, connected):
         now = time.monotonic()
+        self.maintain_models()
         with self.lock:
             jobs = list(self.jobs.items())
         for rid, proc in jobs:
@@ -119,6 +143,7 @@ class AlgorithmNode:
             self.next_heartbeat = now + 2
             atomic_write_json(self.service.home / HEARTBEAT, dict(
                 target=self.service.destination, ts=time.time(),
+                models={k: slot.state for k, slot in self.models.items()},
                 connected=connected and not self.stop.is_set(), active=sum(p.poll() is None for _, p in jobs)))
 
     def serve(self):
@@ -169,6 +194,9 @@ class AlgorithmNode:
             except OSError as exc:
                 print(f'[algorithm-node] shutdown: {type(exc).__name__}', flush=True)
 
+        for slot in self.models.values():
+            slot.close()
+
 
 def main():
     from route_service import RouteService
@@ -186,6 +214,7 @@ def main():
         node = AlgorithmNode(service, stop)
         print('[algorithm-node] 等待 PostgreSQL 任务', flush=True)
         try:
+            node.start_models()
             node.serve()
         finally:
             node.shutdown()

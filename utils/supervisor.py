@@ -1,7 +1,7 @@
 """Supervisor 主进程：进程编排 + 健康监控 + 优雅退出。
 
 职责（对齐 JRY_BAA_121422 mainStream）：
-- spawn 启动子进程（模型只在推理进程内加载，本进程绝不 import 推理框架）；
+- spawn 启动子进程（常驻文件推理进程兼任本次任务的 Supervisor）；
 - 有界队列连接单向 DAG；
 - is_alive() 僵尸检测：推理/分析/记录任一死亡 → 统一 terminate；
 - 全部生产者正常结束 → 通知 Recorder 冲刷退出，正常收尾；
@@ -12,6 +12,8 @@
   + 1 MarkerCapture + 1 MarkerInference + 1 SpectrumAnalyzer + 1 Recorder
 """
 import multiprocessing as mp
+import threading
+import traceback
 import time
 import shutil
 from pathlib import Path
@@ -243,15 +245,26 @@ def _poll_done_exports(cfg, exported):
             log("supervisor", f"[即时标注视频] {cid} 跳过: {res.get('reason')}")
 
 
-def _spawn(name, target, args, kwargs=None):
+def _logged_child(path, target, args, kwargs):
+    from .resident import child_setup, task_log
+    child_setup(watch_owner=True)
+    with task_log(path):
+        target(*args, **kwargs)
+
+
+def _spawn(name, target, args, kwargs=None, *, run_log=None):
+    if run_log:
+        target, args, kwargs = _logged_child, (run_log, target, args, kwargs or {}), None
     p = mp.Process(target=target, args=args, kwargs=kwargs or {}, name=name)
     p.start()
-    time.sleep(0.3)  # 错峰启动，错开模型加载
+    if not run_log:
+        time.sleep(0.3)  # 错峰启动，错开模型加载
     return p
 
 
-def run(config_path: str, refresh_init: bool = False) -> int:
-    mp.set_start_method("spawn", force=True)
+def run(config_path: str, refresh_init: bool = False, *, resident=None) -> int:
+    if resident is None:
+        mp.set_start_method("spawn", force=True)
 
     cfg = load_config(config_path)
     runtime = cfg["runtime"]
@@ -285,6 +298,13 @@ def run(config_path: str, refresh_init: bool = False) -> int:
     local_file = (managed and len(cfg['cameras']) == 1
                   and not is_realtime_source(cfg['cameras'][0]['url']))
 
+    run_log = None
+    if resident is not None:
+        if not local_file or cfg['cameras'][0]['task'] != resident.task:
+            raise ValueError('常驻进程只接收本分支的单路文件任务')
+        engine = resident.prepare(cfg)
+        run_log = Path(runtime['output_dir']).parent / 'run.log'
+
     def queues(cameras):
         if local_file:
             return {}
@@ -315,14 +335,35 @@ def run(config_path: str, refresh_init: bool = False) -> int:
     procs = {}
     procs["recorder"] = _spawn(
         "recorder", run_recorder,
-        (result_q, runtime["output_dir"], stop_event, managed))
+        (result_q, runtime["output_dir"], stop_event, managed), run_log=run_log)
+
+    # A resident process owns its model and all this job's queues. Only the
+    # supervisor loop runs alongside inference; frames never cross a process.
+    inference = None
+    failed = threading.Event()
+
+    def start_file(worker, cam):
+        nonlocal inference
+        name = cam['task'] + '_inference'
+        args = (worker, cfg, cam, result_q, spectrum_q, stop_event, capture_stop, refresh_init)
+        if resident is None:
+            procs[name] = _spawn(name, run_file_inference, args)
+            return
+
+        def analyze():
+            try:
+                run_file_inference(*args, engine=engine)
+            except BaseException:
+                traceback.print_exc()
+                failed.set()
+
+        inference = threading.Thread(target=analyze, name=name, daemon=True)
 
     if pole_cams:
         from pole_tilt_monitor.worker import run_pole_inference
 
         if local_file:
-            procs['pole_inference'] = _spawn('pole_inference', run_file_inference,
-                (run_pole_inference, cfg, pole_cams[0], result_q, None, stop_event, capture_stop, refresh_init))
+            start_file(run_pole_inference, pole_cams[0])
         else:
             pole_ready = mp.Event()
             procs["pole_capture"] = _spawn(
@@ -340,8 +381,7 @@ def run(config_path: str, refresh_init: bool = False) -> int:
         from marker_subpixel_tracker.spectrum import run_spectrum_analyzer
 
         if local_file:
-            procs['marker_inference'] = _spawn('marker_inference', run_file_inference,
-                (run_marker_inference, cfg, marker_cams[0], result_q, spectrum_q, stop_event, capture_stop, refresh_init))
+            start_file(run_marker_inference, marker_cams[0])
         else:
             marker_ready = mp.Event()
             procs["marker_capture"] = _spawn(
@@ -370,7 +410,7 @@ def run(config_path: str, refresh_init: bool = False) -> int:
             (float(_fft_cfg["window_s"]), float(_fft_cfg["snr"]),
              int(_fft_cfg["min_samples"]),
              spectrum_q, result_q, stop_event),
-            kwargs={
+            run_log=run_log, kwargs={
                 "min_span_s": float(_fft_cfg.get("min_span_s", 0.0)),
                 "amp_threshold": _amp_threshold(cfg),
                 "deflection_threshold": _defl_threshold(cfg),
@@ -456,6 +496,8 @@ def run(config_path: str, refresh_init: bool = False) -> int:
     last_retain = time.monotonic()
 
     try:
+        if inference:
+            inference.start()
         while True:
             # 僵尸检测：关键进程"异常"退出（exitcode != 0）才整体终止；
             # 正常结束（exitcode == 0，如某分支视频源读尽）不影响其他分支。
@@ -481,10 +523,13 @@ def run(config_path: str, refresh_init: bool = False) -> int:
                 _retain_vibration_clips(cfg)
 
             # 全部生产者正常结束 → 收尾
-            if all(not p.is_alive() for p in workers.values()):
-                return _finish()
+            if not inference or not inference.is_alive():
+                if failed.is_set():
+                    return _terminate_all(1)
+                if all(not p.is_alive() for p in workers.values()):
+                    return _finish()
 
-            time.sleep(0.4)
+            time.sleep(0.1 if inference else 0.4)
     except KeyboardInterrupt:
         log("supervisor", "收到 Ctrl+C，优雅退出")
         stop_event.set()
@@ -508,3 +553,14 @@ def run(config_path: str, refresh_init: bool = False) -> int:
         for p in procs.values():
             if p.is_alive():
                 p.terminate()
+        if resident is not None:
+            stop_event.set()
+            capture_stop.set()
+            if inference and inference.is_alive():
+                inference.join(4)
+            # On success both consumers have already received their sentinels;
+            # on failure never wait for a feeder blocked on a dead consumer.
+            for q in (result_q, spectrum_q):
+                if q is not None:
+                    q.cancel_join_thread()
+                    q.close()

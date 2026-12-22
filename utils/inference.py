@@ -23,10 +23,10 @@ class BatchInferenceBase:
     """
 
     def __init__(self, weights, conf, cls_id, device, tracker_name, tag,
-                 iou=0.7):
+                 iou=0.7, *, model=None):
         from ultralytics import YOLO
 
-        self.model = YOLO(str(weights))
+        self.model = model if model is not None else YOLO(str(weights))
         self.conf = float(conf)
         self.cls_id = int(cls_id)
         self.device = device
@@ -36,6 +36,14 @@ class BatchInferenceBase:
         # 会漏压重复框。默认 0.7 保持旧行为，调用方按需从 config 覆盖。
         self.iou = float(iou)
         self._batch_ok = True
+
+    @classmethod
+    def from_config(cls, weights, cfg, tag, *, model=None):
+        marker = cls is DetInference
+        return cls(weights, cfg.get('confidence', 0.25), cfg.get('class_id', 0),
+                   cfg.get('device', 'intel:gpu' if marker else 'cpu'),
+                   cfg.get('tracker', 'bytetrack.yaml'), tag,
+                   iou=cfg.get('iou', 0.7) if marker else 0.7, model=model)
 
     def _predict_kwargs(self) -> dict:
         return dict(conf=self.conf, iou=self.iou, classes=[self.cls_id],
@@ -52,7 +60,7 @@ class BatchInferenceBase:
                 self._batch_ok = False
         return [self.model.predict(source=f, **kwargs)[0] for f in frames]
 
-    def warmup(self, h: int = 640, w: int = 640) -> None:
+    def warmup(self, h: int = 640, w: int = 640, *, batch=1, strict=False) -> None:
         """预热：触发 OpenVINO/后端编译，把首帧冷启动延迟移出采集关键路径。
 
         推理进程应在进入主循环前调用一次，并随后 set「就绪」事件，
@@ -62,8 +70,10 @@ class BatchInferenceBase:
 
         dummy = np.zeros((h, w, 3), dtype=np.uint8)
         try:
-            self.model.predict(source=[dummy], **self._predict_kwargs())
+            self.model.predict(source=[dummy] * batch, **self._predict_kwargs())
         except Exception as exc:  # noqa: BLE001
+            if strict:
+                raise
             log(self.tag, f"warmup 失败（可忽略，首帧推理会重试）: {exc}")
 
 

@@ -119,7 +119,10 @@ class Dispatcher:
             cfg = db.execute('SELECT config FROM routes WHERE id=? AND version=?',
                              (run['route'], run['version'])).fetchone()[0]
             source = self.service.source(json.loads(cfg))
-            (self.launch or self.service.launch)(rid, source)
+            if self.launch:
+                self.launch(rid, source, run['task'])
+            else:
+                self.service.launch(rid, source)
             return 'accepted'
         except (OSError, ValueError) as exc:
             db.execute("UPDATE runs SET status='failed',ended=?,note=? WHERE id=?",
