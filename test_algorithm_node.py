@@ -23,11 +23,13 @@ class ResidentNodeTests(unittest.TestCase):
             service.launch.assert_not_called()
             a, b = Mock(), Mock()
             a.poll.return_value, b.poll.return_value = 1, None
-            service.launch.side_effect = [a, b]
-            node.launch('route-a', 'a.mp4')
-            node.launch('route-a', 'a.mp4')
-            node.launch('route-b', 'b.mp4')
-            self.assertEqual(service.launch.call_count, 2)
+            slot = node.models['marker'] = Mock(state='busy')
+            slot.submit.side_effect = [a, b]
+            node.launch('route-a', 'a.mp4', 'marker')
+            node.launch('route-a', 'a.mp4', 'marker')
+            node.launch('route-b', 'b.mp4', 'marker')
+            self.assertEqual(slot.submit.call_count, 2)
+            service.launch.assert_not_called()
             node.finish_dead = Mock(return_value=True)
             node.next_heartbeat = 0
             node.tick(True)

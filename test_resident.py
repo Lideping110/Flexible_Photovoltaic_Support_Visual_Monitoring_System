@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 import tempfile
 import threading
+import time
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, call, patch
@@ -73,21 +74,23 @@ class ResidentTests(unittest.TestCase):
         child.send('ready')
         return slot, child
 
-    def test_completion_is_per_run_and_crash_retires_only_the_active_job(self):
+    def test_completion_is_per_run_and_crash_retires_only_active_jobs(self):
         slot, child = self.slot()
-        first = slot.submit('a')
-        self.assertEqual(child.recv(), 'a')
-        self.assertIsNone(slot.submit('b'))
-        child.send('ready')
-        second = slot.submit('b')
-        self.assertEqual(first.poll(), 0)
+        first = slot.submit('a', 'a.mp4')
+        second = slot.submit('b', 'rtsp://test/camera')
+        self.assertEqual(child.recv(), ('a', 'a.mp4'))
+        self.assertEqual(child.recv(), ('b', 'rtsp://test/camera'))
         self.assertEqual(second.pid, first.pid)
-        self.assertEqual(child.recv(), 'b')
+        child.send(('done', 'a', 1))
+        self.assertEqual(first.poll(), 1)
         self.assertIsNone(second.poll())
+        third = slot.submit('c', 'c.mp4')
+        child.send(('done', 'b', 0))
+        self.assertEqual(second.poll(), 0)
         slot.process.is_alive.return_value = False
-        self.assertEqual(second.poll(), 1)
-        self.assertEqual(first.poll(), 0)
-        self.assertIsNone(slot.submit('c'))
+        self.assertEqual(third.poll(), 1)
+        self.assertEqual(second.poll(), 0)
+        self.assertIsNone(slot.submit('d', 'd.mp4'))
         self.assertEqual(slot.state, 'error')
         with patch('utils.resident.mp.get_context') as context:
             slot.maintain()
@@ -98,55 +101,38 @@ class ResidentTests(unittest.TestCase):
             context.return_value.Process.return_value.start.assert_called_once()
             self.assertEqual(slot.state, 'loading')
 
-    def test_warmup_deadline_restarts_per_profile_and_never_limits_analysis(self):
+    def test_queued_cold_jobs_are_bounded_and_initial_warmup_has_deadline(self):
         slot, child = self.slot()
-        job = slot.submit('a')
-        child.recv()
-        with patch('utils.resident.time.monotonic') as clock:
+        slot.refresh()
+        slot.state = 'loading'
+        slot.started = time.monotonic()
+        slot.capacity = 1
+        job = slot.submit('a', 'file.mp4')
+        self.assertEqual(slot.state, 'loading')
+        self.assertIsNone(slot.submit('b', 'file.mp4'))
+        with patch('utils.resident.time.monotonic', return_value=181):
             slot.started = 0
-            clock.return_value = 400
-            child.send('warming')
             self.assertIsNone(job.poll())
-            clock.return_value = 410
-            child.send('busy')
-            self.assertIsNone(job.poll())
-            clock.return_value = 950
-            self.assertIsNone(job.poll())
-            child.send('ready')
-            self.assertEqual(job.poll(), 0)
-            next_job = slot.submit('b')
-            child.recv()
-            child.send('loading')
-            self.assertIsNone(next_job.poll())
-            slot.process.terminate.assert_not_called()
-            clock.return_value += 181
-            next_job.poll()
-            slot.process.terminate.assert_called_once()
-            slot.process.is_alive.return_value = False
-            self.assertEqual(next_job.poll(), 1)
+        slot.process.terminate.assert_called_once()
 
-    def test_live_and_concurrent_tasks_use_dedicated_processes(self):
+    def test_live_and_concurrent_files_share_one_branch(self):
         slot, child = self.slot()
         node = AlgorithmNode(self.service, threading.Event())
         node.models['marker'] = slot
         node.reconcile_old = Mock()
         node.dispatch.expire_unclaimed = Mock()
-        self.service.launch.return_value.poll.return_value = None
-        node.launch('live', 'rtsp://camera', 'marker')
-        node.launch('one', 'first.mp4', 'marker')
-        node.launch('one', 'first.mp4', 'marker')
-        node.launch('two', 'second.mp4', 'marker')
-        self.assertEqual(child.recv(), 'one')
+        for rid, source in [('live', 'rtsp://camera'), ('one', 'first.mp4'), ('two', 'second.mp4')]:
+            node.launch(rid, source, 'marker')
+            node.launch(rid, source, 'marker')
+            self.assertEqual(child.recv(), (rid, source))
         self.assertFalse(child.poll())
-        self.assertEqual(self.service.launch.call_args_list,
-                         [call('live', 'rtsp://camera'), call('two', 'second.mp4')])
+        self.service.launch.assert_not_called()
         node.tick(True)
         health = read_health(self.home, 'test')
         self.assertEqual((health['active'], health['models']), (3, {'marker': 'busy'}))
-        self.assertNotIn('models', read_health(self.home, 'other'))
-        child.send('ready')
+        child.send(('done', 'one', 0))
         node.finish_dead = Mock(return_value=True)
         node.tick(True)
         node.finish_dead.assert_called_once_with('one')
-        self.assertEqual(slot.state, 'ready')
+        self.assertEqual(slot.state, 'busy')
         self.assertEqual(set(node.jobs), {'live', 'two'})

@@ -191,7 +191,7 @@ def _clip_cut_loop(clip_q, buffers, stop_event):
 
 
 def _camera_loop(cam, out_q, result_q, stop_event, branch, sample_fps,
-                 undistort, reconnect_s, block_on_full=False, rolling=None, guard=None, output_dir="output"):
+                 undistort, reconnect_s, block_on_full=False, rolling=None, guard=None, output_dir="output", *, read_timeout=False):
     """单个摄像头的读流线程。out_q=帧队列；result_q=结果队列（事件）。"""
     from .common import now_ts
 
@@ -215,6 +215,7 @@ def _camera_loop(cam, out_q, result_q, stop_event, branch, sample_fps,
     source_offset = 0.0
     epoch = 0
     retries = 0
+    dropped = 0
 
     def retry_or_pause(detail):
         nonlocal retries
@@ -226,7 +227,7 @@ def _camera_loop(cam, out_q, result_q, stop_event, branch, sample_fps,
         return not stop_event.wait(reconnect_s)
 
     while not stop_event.is_set():
-        cap = open_camera(url, timeout_ms=6000) if guard else open_camera(url)
+        cap = open_camera(url, timeout_ms=6000) if guard or read_timeout else open_camera(url)
         if cap is None:
             if guard:
                 if retry_or_pause('无法打开实时视频'):
@@ -313,6 +314,8 @@ def _camera_loop(cam, out_q, result_q, stop_event, branch, sample_fps,
                    "source_fps": src_fps, "arrival_t": arrival_t,
                    "time_basis": "source_frame_clock_cfr_assumed",
                    "frame": und(frame)}
+            if read_timeout:
+                msg['captured_at'] = time.monotonic()
             if guard:
                 msg['capture_epoch'] = epoch
             # 实时流滚动缓冲：把同源 ts 的帧推入缓冲，供振动报警切窗复用
@@ -327,12 +330,12 @@ def _camera_loop(cam, out_q, result_q, stop_event, branch, sample_fps,
                 put_backpressure(out_q, msg, stop_event)
             else:
                 # 实时源：丢旧保新，限制端到端延迟（丢帧可接受）。
-                put_latest(out_q, msg)
+                dropped += put_latest(out_q, msg)
             if sample_period is not None:
                 next_sample_t += sample_period
             frame_id += 1
             if frame_id % 100 == 0:
-                log(tag, f"{cam_id} 已取流 {frame_id} 帧（realtime={realtime}）")
+                log(tag, f"{cam_id} 已取流 {frame_id} 帧（realtime={realtime}，队列累计丢帧={dropped}）")
 
         frame_counter = frame_id
         # Keep time and frame ids monotonic across reconnect; leave an explicit
@@ -354,6 +357,8 @@ def _camera_loop(cam, out_q, result_q, stop_event, branch, sample_fps,
         if realtime and not stop_event.is_set():
             stop_event.wait(reconnect_s)  # 断线重连循环
 
+    if read_timeout:
+        log(tag, f"{cam_id} 实时取流结束，队列累计丢帧={dropped}")
     out_q.put(SENTINEL)
 
 
@@ -393,8 +398,8 @@ def configure_file_process():
 
 
 def run_file_inference(worker, cfg, cam, result_q, spectrum_q, stop_event, capture_stop, refresh_init,
-                       *, engine=None):
-    """Single managed file: pass frame references, not 6 MB pickles over a Windows pipe."""
+                       *, engine=None, broker=None):
+    """Single managed input: decode and infer within one process."""
     import queue
     if engine is None:
         configure_file_process()
@@ -404,7 +409,8 @@ def run_file_inference(worker, cfg, cam, result_q, spectrum_q, stop_event, captu
     mode = pole.get('measurement', {}).get('mode', 'image_relative')
     undistort = branch == 'pole' and camera_undistort(cam, mode)
     size = int(runtime['queue'][branch + '_frame'])
-    frames = queue.Queue(max(1, min(size, 16)))
+    live = is_realtime_source(cam['url'])
+    frames = queue.Queue(max(1, min(size, 8 if live else 16)))
     ready = threading.Event()
     errors = []
 
@@ -412,35 +418,47 @@ def run_file_inference(worker, cfg, cam, result_q, spectrum_q, stop_event, captu
         ready.wait()
         try:
             _camera_loop(cam, frames, result_q, capture_stop, branch, sample, undistort,
-                         runtime['capture'].get('reconnect_s', 5.0), block_on_full=True,
-                         output_dir=runtime['output_dir'])
+                         runtime['capture'].get('reconnect_s', 5.0), block_on_full=not live,
+                         guard=runtime['capture'].get('live_baseline') if live else None,
+                         output_dir=runtime['output_dir'], read_timeout=live)
         except Exception as exc:
             # Unblock the consumer, then fail its supervised process, not just the thread.
             errors.append(exc)
             frames.put(SENTINEL)
 
-    reader = threading.Thread(target=decode, name='file-decoder', daemon=True)
+    from .resident import task_thread
+    reader = task_thread(decode, name='route-decoder')
     reader.start()
     kwargs = {'spectrum_q': spectrum_q} if branch == 'marker' else {}
     if engine is not None:
         kwargs['engine'] = engine
+    pipeline = None
     try:
+        if broker is not None:
+            from .inference_broker import AnalysisPipeline
+            batch = min(broker.max_batch, int(runtime['batch']['marker']['max_frames'])) if branch == 'marker' else 1
+            pipeline = kwargs['pipeline'] = AnalysisPipeline(
+                broker, engine, frames, live=live, batch=batch, stop_event=stop_event)
         worker(cfg, [cam], {cam['id']: frames}, result_q, stop_event=stop_event,
                refresh_init=refresh_init, ready_event=ready, **kwargs)
     finally:
         # A failed consumer may leave the decoder waiting for ready or a free slot.
         capture_stop.set()
         ready.set()
-        deadline = time.monotonic() + 3
+        if pipeline is not None:
+            pipeline.close()
+        deadline = time.monotonic() + (9 if live else 3)
         while reader.is_alive() and time.monotonic() < deadline:
             try:
                 frames.get_nowait()
             except queue.Empty:
                 reader.join(0.05)
         if reader.is_alive():
-            raise RuntimeError('解码线程未退出，禁止复用此进程')
+            log('capture', '解码线程未退出，重建本分支进程')
+            import os
+            os._exit(1)
     if errors:
-        raise RuntimeError('视频文件解码失败') from errors[0]
+        raise RuntimeError('实时视频源解码失败' if live else '视频文件解码失败') from errors[0]
 
 
 def run_capture(branch: str, cameras: list, frame_queues: dict, result_q,

@@ -263,7 +263,7 @@ class MarkerCameraSession:
 
 def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                          spectrum_q, stop_event, refresh_init: bool = False,
-                         ready_event=None, engine=None):
+                         ready_event=None, engine=None, pipeline=None):
     """靶标分支推理进程入口。"""
     from .features import measure_outer_diameter_px
     from .pipeline import localize_one
@@ -483,41 +483,52 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
         while online and not stop_event.is_set():
             # ---- 滑动攒批：满 N 帧或超时 ----
             _flush_done()  # 上一轮批次已处理完的相机，发完成事件（略延迟 1 轮，无碍）
-            batch = {}  # cam_id -> list of frame msgs
-            batch_t0 = None
-            total = 0
-            while total < max_frames:
-                timeout = 1.0 if total == 0 else max(
-                    0.01, batch_t0 + batch_timeout - time.perf_counter())
-                got = timer.timed('取帧等待', get_any, queues, timeout)
-                if got is None:
-                    # 单路离线视频等满批或 EOF，避免临时解码抖动触发不同批形状的 GPU 编译。
-                    if total and online and len(cameras) == 1 and timer.files and not stop_event.is_set():
+            if pipeline is not None:
+                cid = cameras[0]['id']
+                before = time.monotonic()
+                msgs, predicted, eof, started, collected, stats = pipeline.take()
+                timer.pipeline_batch(cid, msgs, started, collected, stats, time.monotonic() - before)
+                if eof:
+                    online.discard(cid)
+                    done_pending.add(cid)
+                batch, total = ({cid: msgs} if msgs else {}), len(msgs)
+            else:
+                batch = {}  # cam_id -> list of frame msgs
+                batch_t0 = None
+                total = 0
+                while total < max_frames:
+                    timeout = 1.0 if total == 0 else max(
+                        0.01, batch_t0 + batch_timeout - time.perf_counter())
+                    got = timer.timed('取帧等待', get_any, queues, timeout)
+                    if got is None:
+                        # 单路离线视频等满批或 EOF，避免临时解码抖动触发不同批形状的 GPU 编译。
+                        if total and online and len(cameras) == 1 and timer.files and not stop_event.is_set():
+                            continue
+                        break
+                    cam_id, item = got
+                    if item is SENTINEL:
+                        online.discard(cam_id)
+                        queues = [(cid, q) for cid, q in queues if cid != cam_id]
+                        log(tag, f"{cam_id} 下线（剩余 {sorted(online)}）")
+                        done_pending.add(cam_id)
+                        # 会话回收不在此处：本批 batch 可能已含该相机残留帧，须先处理完。
+                        # 推迟到 _flush_done 发完 camera_done 后回收（见 _flush_done）。
                         continue
-                    break
-                cam_id, item = got
-                if item is SENTINEL:
-                    online.discard(cam_id)
-                    queues = [(cid, q) for cid, q in queues if cid != cam_id]
-                    log(tag, f"{cam_id} 下线（剩余 {sorted(online)}）")
-                    done_pending.add(cam_id)
-                    # 会话回收不在此处：本批 batch 可能已含该相机残留帧，须先处理完。
-                    # 推迟到 _flush_done 发完 camera_done 后回收（见 _flush_done）。
-                    continue
-                if cam_id in online:
-                    timer.start(cam_id)
-                    batch.setdefault(cam_id, []).append(item)
-                    total += 1
-                    if batch_t0 is None:
-                        batch_t0 = time.perf_counter()
+                    if cam_id in online:
+                        timer.start(cam_id)
+                        batch.setdefault(cam_id, []).append(item)
+                        total += 1
+                        if batch_t0 is None:
+                            batch_t0 = time.perf_counter()
             if total == 0:
                 continue
 
+            cpu_started = time.monotonic()
             for cam_id, msgs in batch.items():
                 session = sessions[cam_id]
                 frames = [m["frame"] for m in msgs]
                 try:
-                    results = timer.timed('前向', engine.predict, frames)
+                    results = predicted if pipeline is not None else timer.timed('前向', engine.predict, frames)
                 except Exception as exc:  # noqa: BLE001
                     log(tag, f"{cam_id} 前向失败，本批输出保持值: {exc}")
                     results = [None] * len(frames)
@@ -698,8 +709,7 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                         })
                         emit(session, msg, record, frame_pids, frame_records)
 
-                    if spectrum_q is None:
-                        timer.frame_done(cam_id)
+                    timer.frame_done(cam_id)
                     if preview:
                         timer.timed('预览', preview.update, cam_id, frame, frame_records, int(msg['frame_id']))
                     # 快照包含保持目标，避免缺检测时清掉最后可靠输出。
@@ -723,6 +733,8 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                     if (session.registry.initialized
                             and not session.registry.loaded_from_disk):
                         session.persist_init(frame)
+            if pipeline is not None:
+                timer.pipeline_measured(time.monotonic() - cpu_started, msgs)
     finally:
         _flush_done()  # 先让频谱进程结算尾窗，不等待最后一张预览图。
         if preview:

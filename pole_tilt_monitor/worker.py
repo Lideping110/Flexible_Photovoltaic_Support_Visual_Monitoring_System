@@ -220,7 +220,7 @@ class PoleCameraSession:
 
 def run_pole_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                        stop_event, refresh_init: bool = False,
-                       ready_event=None, engine=None):
+                       ready_event=None, engine=None, pipeline=None):
     """立柱分支推理进程入口。"""
     tag = "pole-inf"
     model_cfg = cfg["models"]["pole_seg"]
@@ -289,34 +289,44 @@ def run_pole_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
         while online and not stop_event.is_set():
             # ---- 攒批：等齐"已出过帧"的相机或超时 ----
             _flush_done()  # 上一轮批次已处理完的相机，发完成事件
-            pending = {}
-            batch_t0 = None
-            while True:
-                # 只等已经出过帧的相机齐批；从未连上的相机不阻塞本批。
-                # 这样不可达 RTSP（pole_cam_02）不会把 pole_cam_01 的整条队列
-                # 抽干、吞掉前段帧。seen 为空时（尚未有任何相机连上）继续等待。
-                need = [cid for cid in online if cid in seen]
-                if seen and len(pending) >= len(need):
-                    break
-                timeout = 1.0 if not pending else max(
-                    0.01, batch_t0 + batch_timeout - time.perf_counter())
-                got = timer.timed('取帧等待', get_any, queues, timeout)
-                if got is None:
-                    break
-                cam_id, item = got
-                if item is SENTINEL:
-                    online.discard(cam_id)
-                    seen.discard(cam_id)
-                    queues = [(cid, q) for cid, q in queues if cid != cam_id]
-                    log(tag, f"{cam_id} 下线（剩余 {sorted(online)}）")
-                    done_pending.add(cam_id)
-                    continue
-                if cam_id in online:
-                    timer.start(cam_id)
-                    pending[cam_id] = item
-                    seen.add(cam_id)
-                    if batch_t0 is None:
-                        batch_t0 = time.perf_counter()
+            if pipeline is not None:
+                cid = cameras[0]['id']
+                before = time.monotonic()
+                msgs, predicted, eof, started, collected, stats = pipeline.take()
+                timer.pipeline_batch(cid, msgs, started, collected, stats, time.monotonic() - before)
+                if eof:
+                    online.discard(cid)
+                    done_pending.add(cid)
+                pending = {cid: msgs[0]} if msgs else {}
+            else:
+                pending = {}
+                batch_t0 = None
+                while True:
+                    # 只等已经出过帧的相机齐批；从未连上的相机不阻塞本批。
+                    # 这样不可达 RTSP（pole_cam_02）不会把 pole_cam_01 的整条队列
+                    # 抽干、吞掉前段帧。seen 为空时（尚未有任何相机连上）继续等待。
+                    need = [cid for cid in online if cid in seen]
+                    if seen and len(pending) >= len(need):
+                        break
+                    timeout = 1.0 if not pending else max(
+                        0.01, batch_t0 + batch_timeout - time.perf_counter())
+                    got = timer.timed('取帧等待', get_any, queues, timeout)
+                    if got is None:
+                        break
+                    cam_id, item = got
+                    if item is SENTINEL:
+                        online.discard(cam_id)
+                        seen.discard(cam_id)
+                        queues = [(cid, q) for cid, q in queues if cid != cam_id]
+                        log(tag, f"{cam_id} 下线（剩余 {sorted(online)}）")
+                        done_pending.add(cam_id)
+                        continue
+                    if cam_id in online:
+                        timer.start(cam_id)
+                        pending[cam_id] = item
+                        seen.add(cam_id)
+                        if batch_t0 is None:
+                            batch_t0 = time.perf_counter()
             if not pending:
                 continue
 
@@ -324,13 +334,14 @@ def run_pole_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
             cam_ids = [c["id"] for c in cameras if c["id"] in pending]
             frames = [pending[cid]["frame"] for cid in cam_ids]
             try:
-                results = timer.timed('前向', engine.predict, frames)
+                results = predicted if pipeline is not None else timer.timed('前向', engine.predict, frames)
             except Exception as exc:  # noqa: BLE001
                 log(tag, f"前向失败，丢弃本批: {exc}")
                 continue
             if not isinstance(results, list):
                 results = [results]
 
+            cpu_started = time.monotonic()
             for cid, frame, result in zip(cam_ids, frames, results):
                 session = sessions[cid]
                 msg = pending[cid]
@@ -424,6 +435,8 @@ def run_pole_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                     "data": {"frame_id": int(msg["frame_id"]),
                              "pids": sorted(set(frame_pids))},
                 })
+            if pipeline is not None:
+                timer.pipeline_measured(time.monotonic() - cpu_started, list(pending.values()))
     finally:
         if preview:
             preview.finish()

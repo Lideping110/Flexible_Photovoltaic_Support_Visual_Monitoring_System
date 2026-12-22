@@ -2,6 +2,7 @@
 import argparse
 from contextlib import contextmanager
 import os
+import multiprocessing as mp
 import signal
 import subprocess
 import threading
@@ -83,9 +84,15 @@ class AlgorithmNode:
 
     def start_models(self):
         from .resident import ModelSlot
-        for task, key in (('marker', 'marker_det'), ('pole', 'pole_seg')):
-            if self.service.base['models'].get(key):
-                self.models[task] = ModelSlot(task, self.service)
+        keys = {'marker': 'marker_det', 'pole': 'pole_seg'}
+        settings = self.service.base['models']
+        devices = {task: settings[key].get('device', 'intel:gpu' if task == 'marker' else 'cpu')
+                   for task, key in keys.items() if settings.get(key)}
+        # Lockless single-writer flags: a crashed child cannot leave a shared lock held.
+        flags = {task: mp.get_context('spawn').RawValue('i', 0) for task in devices}
+        for task, device in devices.items():
+            peer = next((flags[k] for k in devices if k != task and devices[k] == device), None)
+            self.models[task] = ModelSlot(task, self.service, flags[task], peer)
         self.maintain_models()
 
     def maintain_models(self):
@@ -100,11 +107,13 @@ class AlgorithmNode:
             if self.stop.is_set():
                 raise OSError('Node is shutting down')
             if rid not in self.jobs:
-                # No head-of-line blocking: parallel files and streams keep the
-                # existing dedicated process path when the model isn't available.
-                slot = self.models.get(task) if '://' not in source else None
-                job = slot.submit(rid) if slot else None
-                self.jobs[rid] = job or self.service.launch(rid, source)
+                slot = self.models.get(task)
+                if slot is None:
+                    raise ValueError('未配置该分支的常驻模型')
+                job = slot.submit(rid, source)
+                if job is None:
+                    raise OSError('常驻模型不可用或路数已达上限')
+                self.jobs[rid] = job
 
     def finish_dead(self, rid):
         from .upload_queue import FILE, enqueue, recover

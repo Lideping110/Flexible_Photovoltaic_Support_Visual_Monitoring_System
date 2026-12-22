@@ -109,7 +109,7 @@ class FileAnalysisTests(unittest.TestCase):
                                    threading.Event(), stop, False, engine=Mock())
             self.assertTrue(stop.is_set())
             self.assertTrue(worker.call_args.kwargs['ready_event'].is_set())
-            self.assertFalse(any(t.name == 'file-decoder' for t in threading.enumerate()))
+            self.assertFalse(any(t.name == 'route-decoder' for t in threading.enumerate()))
 
     def test_stop_and_decoder_exception_both_unblock_consumer(self):
         cap = Mock()

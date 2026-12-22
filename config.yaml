@@ -242,8 +242,14 @@ runtime:
                                     # 出现报警的时候，会从120s内取数据，然后滚动 cut(t0, t1, out_path)
     rtsp_seg_s: 10                  # 滚动缓冲分段时长（秒/段），落盘 output/rtsp_buffer/<cam_id>/
 
+  # 受管算法节点：限制每类并发资源；调整后重启算法服务。
+  resident:
+    max_routes_per_branch: 8        # 资源上限，不代表现场稳定路数
+    coalesce_ms: 6                 # 兼容路由拼批的最长附加等待
+
   batch:
     pole:
+      max_frames: 4                  # 常驻调度器跨路拼批上限，单路仍按约 1 FPS 抽样
       timeout_ms: 500               # 整秒攒批：等齐所有 pole 摄像头或超时
     marker:
       max_frames: 8                 # 滑动攒批：满 N 帧或超时即前向
@@ -253,14 +259,12 @@ runtime:
     # 帧队列深度同时约束两种投递策略：
     #   - 文件源（非实时）：capture 改用 put_backpressure 背压阻塞写，队列满则
     #     等待消费方腾位，绝不丢帧——marker 逐帧亚像素跟踪必须连续，丢帧即断裂；
-    #   - 实时源（RTSP）：沿用 put_latest 丢旧保新，限制端到端延迟（丢帧可接受）。
+    #   - 实时源（RTSP）：put_latest 丢旧保新，限制延迟；受管任务进一步限制到 8 槽。
     # 因此 marker_frame / pole_frame 此处仅作为"背压缓冲深度"或"实时丢旧缓冲"，
     # 文件源下不会因队列有界而丢失中段帧。
     pole_frame: 64                  # pole 帧队列（文件源背压不丢；实时源缓冲抽样流）
     marker_frame: 64                # marker 帧队列深度（文件源=背压缓冲, 实时源=丢旧保新）
-                                    # 实时源按 20fps 计约 3.2s 缓冲：强振动期亚像素
-                                    # 测量瞬时变慢时不至于立刻丢旧帧（丢帧会触发
-                                    # 静态门 95% / 丢帧门 5% 而拒绝出数）。
+                                    # 丢帧超过质量门限的频谱窗口不出数。
     result: 256                     # 推理结果 → Recorder（阻塞写，不丢）
     spectrum: 512                   # 位移时序 → SpectrumAnalyzer
 

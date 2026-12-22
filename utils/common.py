@@ -68,6 +68,44 @@ class FileAnalysisTimer:
         self.profile = bool(self.files and len(cameras) == 1)
         self.stage_seconds = {}
         self.frames = 0
+        self.pipeline = False
+        self.batch_total = self.batch_max = self.batch_count = 0
+        self.live_frames = self.live_max = self.live_sum = 0
+        self.last_live_report = time.monotonic()
+
+    def pipeline_batch(self, cid, msgs, started, collected, stats, wait):
+        self.pipeline = True
+        if cid in self.files and started is not None:
+            self.started.setdefault(cid, started)
+        if not msgs:
+            return
+        forward, scheduled, batch = stats
+        if self.frames == 0 and self.profile:
+            log('performance', f'首批前向 {len(msgs)} 帧，{forward:.3f}s')
+        self.frames += len(msgs)
+        self.batch_count += 1
+        self.batch_total += batch
+        self.batch_max = max(self.batch_max, batch)
+        for stage, delta in [('取帧（生产线程）', collected), ('调度等待', scheduled),
+                             ('前向（按帧分摊）', forward), ('测量线程等待', wait)]:
+            self.stage_seconds[stage] = self.stage_seconds.get(stage, 0.) + delta
+
+    def pipeline_measured(self, seconds, msgs):
+        stage = 'CPU测量（含预览/入队）'
+        self.stage_seconds[stage] = self.stage_seconds.get(stage, 0.) + seconds
+        if not msgs or 'captured_at' not in msgs[0]:
+            return
+        now = time.monotonic()
+        delays = [now-m['captured_at'] for m in msgs]
+        self.live_sum += sum(delays)
+        self.live_frames += len(delays)
+        self.live_max = max(self.live_max, *delays)
+        if now - self.last_live_report >= 10:
+            self.report(msgs[0]['cam_id'])
+            self.last_live_report = now
+
+    def _batch_detail(self):
+        return f'实际合批均值 {self.batch_total / max(self.batch_count, 1):.2f}，最大 {self.batch_max}'
 
     def timed(self, stage, fn, *args):
         if not self.profile or not self.started:
@@ -84,7 +122,16 @@ class FileAnalysisTimer:
                 self.frames += len(args[0])
 
     def report(self, cid):
-        if self.profile and cid in self.started:
+        if self.pipeline:
+            detail = '，'.join(f'{k} {v:.3f}s' for k, v in self.stage_seconds.items())
+            if self.profile and cid in self.started:
+                wall = self.elapsed.get(cid, time.monotonic() - self.started[cid])
+                log('performance', f'{cid} 分析主循环 {wall:.3f}s / {self.frames} 帧，{detail}，'
+                    f'{self._batch_detail()}（并行阶段不可相加；不含频谱尾窗）')
+            elif self.live_frames:
+                log('performance', f'{cid} 实时已分析 {self.live_frames} 帧，{self._batch_detail()}，'
+                    f'解码后至本批测量完成均值 {self.live_sum/self.live_frames:.3f}s / 最大 {self.live_max:.3f}s；{detail}')
+        elif self.profile and cid in self.started:
             wall = time.monotonic() - self.started[cid]
             other = max(0., wall - sum(self.stage_seconds.values()))
             detail = '，'.join(f'{k} {v:.3f}s' for k, v in self.stage_seconds.items())
@@ -100,21 +147,24 @@ class FileAnalysisTimer:
             self.elapsed[cid] = time.monotonic() - self.started[cid]
 
 
-def put_latest(q, item) -> None:
-    """帧队列背压：满时丢最旧再放（保新丢旧，各路内部保持有序）。"""
+def put_latest(q, item) -> int:
+    """实时帧队列保新丢旧；返回本次丢弃的帧数。"""
     from queue import Empty, Full
 
+    dropped = 0
     try:
         q.put_nowait(item)
     except Full:
         try:
             q.get_nowait()
+            dropped += 1
         except Empty:
             pass
         try:
             q.put_nowait(item)
         except Full:
-            pass
+            dropped += 1
+    return dropped
 
 
 def put_backpressure(q, item, stop_event, timeout: float = 0.5) -> bool:

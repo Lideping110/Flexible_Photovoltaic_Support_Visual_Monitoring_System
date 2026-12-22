@@ -92,12 +92,27 @@ class DetInference(BatchInferenceBase):
 
 def make_byte_tracker(tracker_name: str):
     """按 tracker 配置名构造一个 BYTETracker 实例。"""
-    from ultralytics.trackers.byte_tracker import BYTETracker
+    from ultralytics.trackers.byte_tracker import BYTETracker, STrack
     from ultralytics.utils import IterableSimpleNamespace, YAML
     from ultralytics.utils.checks import check_yaml
 
     cfg = IterableSimpleNamespace(**YAML.load(check_yaml(tracker_name)))
-    return BYTETracker(args=cfg)
+    class SessionTrack(STrack):
+        count = 0
+
+        @staticmethod
+        def next_id():
+            SessionTrack.count += 1
+            return SessionTrack.count
+
+    class SessionTracker(BYTETracker):
+        @staticmethod
+        def reset_id():
+            SessionTrack.count = 0
+
+    tracker = SessionTracker(args=cfg)
+    tracker.track_class = SessionTrack
+    return tracker
 
 
 def tracker_update(bt, result, frame, with_mask: bool = False):

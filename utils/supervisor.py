@@ -262,7 +262,22 @@ def _spawn(name, target, args, kwargs=None, *, run_log=None):
     return p
 
 
-def run(config_path: str, refresh_init: bool = False, *, resident=None) -> int:
+def run(config_path: str, refresh_init: bool = False, *, resident=None, task=None, source=None) -> int:
+    # Also covers failures while starting a job's consumers, before its main loop.
+    children = {}
+    try:
+        return _run(config_path, refresh_init, resident, task, source, children)
+    finally:
+        if resident is not None:
+            for child in children.values():
+                if child.is_alive():
+                    child.terminate()
+                child.join(timeout=5)
+                if not child.is_alive():
+                    child.close()
+
+
+def _run(config_path, refresh_init, resident, task, source, procs):
     if resident is None:
         mp.set_start_method("spawn", force=True)
 
@@ -271,7 +286,8 @@ def run(config_path: str, refresh_init: bool = False, *, resident=None) -> int:
     managed = runtime.get('managed_run')
     if managed:
         import os
-        source = os.environ.pop('PV_ANALYSIS_SOURCE', '')
+        if resident is None:
+            source = os.environ.pop('PV_ANALYSIS_SOURCE', '')
         if source:
             cfg['cameras'][0]['url'] = source
     pole_cams = cameras_by_task(cfg, "pole")
@@ -294,19 +310,18 @@ def run(config_path: str, refresh_init: bool = False, *, resident=None) -> int:
     stop_event = mp.Event()
     capture_stop = mp.Event() if managed else stop_event
 
-    # 单路受管文件在推理子进程内创建有界线程队列，其余仍用跨进程队列。
-    local_file = (managed and len(cfg['cameras']) == 1
-                  and not is_realtime_source(cfg['cameras'][0]['url']))
+    local_capture = (managed and len(cfg['cameras']) == 1 and
+                     (resident is not None or not is_realtime_source(cfg['cameras'][0]['url'])))
 
     run_log = None
     if resident is not None:
-        if not local_file or cfg['cameras'][0]['task'] != resident.task:
-            raise ValueError('常驻进程只接收本分支的单路文件任务')
+        if not local_capture or cfg['cameras'][0]['task'] != task:
+            raise ValueError('常驻进程只接收本分支的单路受管任务')
         engine = resident.prepare(cfg)
         run_log = Path(runtime['output_dir']).parent / 'run.log'
 
     def queues(cameras):
-        if local_file:
+        if local_capture:
             return {}
         return {c['id']: mp.Queue(int(queue_cfg[c['task'] + '_frame'])) for c in cameras}
 
@@ -332,7 +347,6 @@ def run(config_path: str, refresh_init: bool = False, *, resident=None) -> int:
     from .capture import run_capture, run_file_inference
     from .recorder import run_recorder
 
-    procs = {}
     procs["recorder"] = _spawn(
         "recorder", run_recorder,
         (result_q, runtime["output_dir"], stop_event, managed), run_log=run_log)
@@ -342,7 +356,7 @@ def run(config_path: str, refresh_init: bool = False, *, resident=None) -> int:
     inference = None
     failed = threading.Event()
 
-    def start_file(worker, cam):
+    def start_local(worker, cam):
         nonlocal inference
         name = cam['task'] + '_inference'
         args = (worker, cfg, cam, result_q, spectrum_q, stop_event, capture_stop, refresh_init)
@@ -352,18 +366,19 @@ def run(config_path: str, refresh_init: bool = False, *, resident=None) -> int:
 
         def analyze():
             try:
-                run_file_inference(*args, engine=engine)
+                run_file_inference(*args, engine=engine, broker=resident)
             except BaseException:
                 traceback.print_exc()
                 failed.set()
 
-        inference = threading.Thread(target=analyze, name=name, daemon=True)
+        from .resident import task_thread
+        inference = task_thread(analyze, name=name)
 
     if pole_cams:
         from pole_tilt_monitor.worker import run_pole_inference
 
-        if local_file:
-            start_file(run_pole_inference, pole_cams[0])
+        if local_capture:
+            start_local(run_pole_inference, pole_cams[0])
         else:
             pole_ready = mp.Event()
             procs["pole_capture"] = _spawn(
@@ -380,8 +395,8 @@ def run(config_path: str, refresh_init: bool = False, *, resident=None) -> int:
         from marker_subpixel_tracker.worker import run_marker_inference
         from marker_subpixel_tracker.spectrum import run_spectrum_analyzer
 
-        if local_file:
-            start_file(run_marker_inference, marker_cams[0])
+        if local_capture:
+            start_local(run_marker_inference, marker_cams[0])
         else:
             marker_ready = mp.Event()
             procs["marker_capture"] = _spawn(
@@ -557,7 +572,13 @@ def run(config_path: str, refresh_init: bool = False, *, resident=None) -> int:
             stop_event.set()
             capture_stop.set()
             if inference and inference.is_alive():
-                inference.join(4)
+                inference.join(12)
+                if inference.is_alive():
+                    # Native I/O or CPU work refusing cancellation: do not leave a
+                    # zombie writing to closed per-job queues in a reusable host.
+                    import os
+                    log('supervisor', '分析线程未退出；重建本分支常驻进程')
+                    os._exit(1)
             # On success both consumers have already received their sentinels;
             # on failure never wait for a feeder blocked on a dead consumer.
             for q in (result_q, spectrum_q):
