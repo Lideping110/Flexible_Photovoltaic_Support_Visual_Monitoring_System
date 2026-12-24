@@ -144,7 +144,7 @@ V1.3 · 2026-12-20 · 单站首版开发计划，非已上线功能
 
 ## 7. 回归、试运行与回退
 
-**现有测试起点：** 使用项目虚拟环境运行 `python -m unittest test_dashboard_auth test_dashboard_environment test_sag_tension`，本次 16 项通过。覆盖现有认证、环境温度与部分索力逻辑，不代表新平台端到端验收。以下用例须随对应阶段开发。
+**现有测试起点：** 使用项目虚拟环境运行 `python -m unittest test.test_dashboard_auth test.test_dashboard_environment test.test_sag_tension`，本次 16 项通过。覆盖现有认证、环境温度与部分索力逻辑，不代表新平台端到端验收。以下用例须随对应阶段开发。
 
 | 用例 | 操作 | 必须可观察的结果 |
 |---|---|---|

@@ -1504,8 +1504,6 @@ class Handler:
                 if info['source_type'] == 'file':
                     # Never expose a legacy /media/output annotation for a managed run.
                     current['source'] = {'type': 'file', 'media': None}
-                    if not current['analysis_url'] and job.get('ended') and job['snapshot'] and current['frame_id'] is not None:
-                        current['analysis_url'] = prefix + 'analysis.jpg'
                 if payload[branch] is None:
                     payload[branch] = {'cams': {}}
                 payload[branch]['cams'][cid] = current

@@ -39,7 +39,7 @@
    全新安装、没有旧数据可跳过迁移命令；离线验证可用本机回环的单独测试库。将连接配置放入实际服务的启动环境，不能仅在无关终端设置。迁移拒绝活动任务和非空目标，不修改 SQLite，不重放历史告警，也不发送通知。保留结果 ID，旧证据链接仍指向原运行目录。
 4. 登录后核对「最近运行」显示 `PostgreSQL`，比对路线版本、历史记录、运行状态、告警图片；用受控文件启动新任务检查结果。已经向 PostgreSQL 写入新业务数据后，**不可直接恢复用旧 SQLite 继续写**；没有反向同步，须先停写并对账。旧库保留作切换前快照。
 
-可选真实实例回归：配置 `PV_TEST_POSTGRES_DSN` 为独立测试集群的连接设置（具备 `CREATEDB` 权限），运行 `uv run --extra postgres python -m unittest discover`；测试创建、删除各自的临时库。
+可选真实实例回归：配置 `PV_TEST_POSTGRES_DSN` 为独立测试集群的连接设置（具备 `CREATEDB` 权限），运行 `uv run --extra postgres python -m unittest discover -s test -t .`；测试创建、删除各自的临时库。
 
 ## 当前单机运行与故障处理
 

@@ -217,7 +217,7 @@ const camId = computed(() => picked.value ? (Object.hasOwn(cams.value,picked.val
 const cam = computed(() => camId.value ? cams.value[camId.value] : null);
 const rawView = ref(false);
 const analysisImage = computed(() => cam.value?.analysis_url?.startsWith('/api/route-image/') ? cam.value.analysis_url : null);
-const showSnapshot = computed(() => !!cam.value?.run_id && !rawView.value);
+const showSnapshot = computed(() => !!analysisImage.value && !rawView.value);
 const rawAvailable = computed(() => !!cam.value?.raw_source || (cam.value?.source?.type==='stream' && ['starting','running','stopping'].includes(cam.value?.run_status)));
 function switchMedia(){ resetFile(); rawView.value=!rawView.value; readElongation(); }
 watch([camId, () => cam.value?.run_id], () => { rawView.value=false; resetFile(); });
@@ -384,12 +384,12 @@ const timeLabel = computed(() => state.value?.server_time ? new Date(state.value
         <p v-if="!isPole && environmentError && !regionOpen" class="error">{{ environmentError }}</p>
         <div class="analysis-grid" :class="{ 'support-layout': !isPole }">
           <section class="panel"><h2>{{ isPole ? '立柱' : '支架' }}画面 <small class="muted">{{ mediaKind }}</small>
-            <button class="plain" v-if="rawAvailable" @click="switchMedia">{{showSnapshot?(cam.raw_source?'回放原视频':'查看实时原画'):'返回分析快照'}}</button>
+            <button class="plain" v-if="rawAvailable && analysisImage" @click="switchMedia">{{showSnapshot?(cam.raw_source?'回放原视频':'查看实时原画'):'返回分析快照'}}</button>
           </h2><div class="video-box">
           <img v-if="showSnapshot&&analysisImage&&!mediaErr" :src="analysisImage" alt="本次运行算法标注快照" @error="mediaErr=true">
           <AnalysisReplay v-else-if="media?.type === 'file'" :key="[cam?.run_id, media.media].join(':')"
             :src="media.media" :run="cam?.run_id" :api="api" @time="videoTime"/>
-          <LiveStream v-else-if="media?.gateway" :key="media.gateway" :camera="media.gateway"/><img v-else-if="media?.type === 'stream' && !mediaErr" :key="media.media" :src="media.media" alt="相机原始画面" @error="mediaErr=true"><div v-else class="empty">{{ mediaErr ? '画面暂不可用' : showSnapshot ? (['starting','running'].includes(cam.run_status)?'等待算法生成标注快照…':'本次运行没有可用的标注快照') : '暂无原始画面' }} <button v-if="mediaErr" class="plain" @click="mediaErr=false">重试</button></div></div><p class="muted">{{ cam?.name || camId || '未配置相机' }}<template v-if="fileTime !== null"> · 播放 {{ fmt(fileTime,1) }} s</template><template v-else> · 最新测量帧 {{ val(cam?.frame_id) }}</template></p><p v-if="fileErr" class="error" role="alert">{{ fileErr }}</p></section>
+          <LiveStream v-else-if="media?.gateway" :key="media.gateway" :camera="media.gateway"/><img v-else-if="media?.type === 'stream' && !mediaErr" :key="media.media" :src="media.media" alt="相机原始画面" @error="mediaErr=true"><div v-else class="empty">{{ mediaErr ? '画面暂不可用' : '暂无原始画面' }} <button v-if="mediaErr" class="plain" @click="mediaErr=false">重试</button></div></div><p class="muted">{{ cam?.name || camId || '未配置相机' }}<template v-if="fileTime !== null"> · 播放 {{ fmt(fileTime,1) }} s</template><template v-else> · 最新测量帧 {{ val(cam?.frame_id) }}</template></p><p v-if="fileErr" class="error" role="alert">{{ fileErr }}</p></section>
           <div class="metrics">
             <template v-if="isPole"><section class="panel"><h2>当前倾角</h2><p class="muted">{{ poleSnap ? `视频对应帧 ${poleSnap.frame_id}` : '后端最近测量' }} · 单位 °</p>
               <p v-if="peak" class="muted">本次左右倾角变化峰值 · {{peak.id}} · {{fmt(peak.value,3)}}°（{{fmt(peak.ts,1)}} s）</p>

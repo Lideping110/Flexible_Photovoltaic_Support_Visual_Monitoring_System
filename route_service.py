@@ -948,12 +948,6 @@ class RouteService:
         folder = root/run['task']/run['route']
         if name == 'analysis.jpg':
             path = folder/name
-            if not path.is_file():
-                # Older file runs did not persist a rendered frame. Reconstruct on demand only.
-                from utils.analysis_preview import replay_snapshot
-                job = self.latest(rid).get(run['route'])
-                check(job and job['ended'] is not None and not alarm_actions.live(job['config']), '尚未生成分析画面')
-                return replay_snapshot(job, self.source(job['config']))
         elif baseline_png or name in ('init_frame.jpg', lb.REFERENCE, lb.CURRENT):
             path = folder/'init'/name
         else:

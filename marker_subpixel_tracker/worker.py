@@ -278,8 +278,6 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
     loc_cfg = marker_cfg.get("localization", {})
     calib_cfg = marker_cfg.get("calibration", {})
     runtime = cfg["runtime"]
-    from utils.analysis_preview import AnalysisPreview
-    preview = AnalysisPreview(runtime['output_dir'], 'marker') if runtime.get('managed_run') else None
     live_guard = runtime["capture"].get("live_baseline") if runtime.get("managed_run") else None
     anchor_cfg = runtime["init"]["anchor"]
     max_frames = int(runtime["batch"]["marker"]["max_frames"])
@@ -390,7 +388,8 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
             "cam_id": session.cam_id, "ts": float(msg["ts"]), "data": record,
         })
         frame_pids.append(pid)
-        frame_records.append(record)
+        if frame_records is not None:
+            frame_records.append(record)
         if spectrum_q is not None and record.get("cum_dx_mm") is not None:
             timer.timed('频谱入队', put_backpressure, spectrum_q, {
                 **record,
@@ -597,7 +596,7 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                     mapping = session.registry.assign(dets, msg["ts"])
                     session.multi.prune(msg["frame_id"])
                     frame_pids = []
-                    frame_records = []
+                    frame_records = [] if _disp_cv2 is not None else None
 
                     for det in dets:
                         pid = mapping.get(det["id"])
@@ -710,8 +709,6 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                         emit(session, msg, record, frame_pids, frame_records)
 
                     timer.frame_done(cam_id)
-                    if preview:
-                        timer.timed('预览', preview.update, cam_id, frame, frame_records, int(msg['frame_id']))
                     # 快照包含保持目标，避免缺检测时清掉最后可靠输出。
                     timer.timed('结果入队', put_blocking, result_q, {
                         "branch": "marker", "kind": "frame_snapshot",
@@ -719,7 +716,7 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                         "data": {"frame_id": int(msg["frame_id"]),
                                  "pids": sorted(set(frame_pids))},
                     })
-                    # 无 GUI 时仅按需渲染上方的受管快照，不逐帧拷贝、绘制整图。
+                    # 仅本地 GUI 调试绘制整帧，不写分析预览图。
                     if _disp_cv2 is not None:
                         _disp = frame.copy()
                         _dh, _dw = frame.shape[:2]
@@ -736,9 +733,7 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
             if pipeline is not None:
                 timer.pipeline_measured(time.monotonic() - cpu_started, msgs)
     finally:
-        _flush_done()  # 先让频谱进程结算尾窗，不等待最后一张预览图。
-        if preview:
-            preview.finish()
+        _flush_done()  # 通知频谱进程结算尾窗。
         if _disp_cv2 is not None:
             try:
                 _disp_cv2.destroyAllWindows()

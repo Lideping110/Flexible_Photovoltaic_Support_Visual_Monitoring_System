@@ -229,8 +229,6 @@ def run_pole_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
 
     pole_cfg = cfg.get("pole", {})
     runtime = cfg["runtime"]
-    from utils.analysis_preview import AnalysisPreview
-    preview = AnalysisPreview(runtime['output_dir'], 'pole') if runtime.get('managed_run') else None
     live_guard = runtime["capture"].get("live_baseline") if runtime.get("managed_run") else None
     anchor_cfg = runtime["init"]["anchor"]
     alarm_cfg = pole_cfg.get("alarm", {})
@@ -357,7 +355,7 @@ def run_pole_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                 if not allow_measurements(session, live_guard, session.anchors.anchors, dets, 'owner', loaded=session.anchors.loaded_from_disk):
                     continue
                 mapping = session.anchors.assign(dets, msg["ts"])
-                frame_pids, frame_records = [], []
+                frame_pids = []
 
                 for det in dets:
                     pid = mapping.get(det["id"])
@@ -421,10 +419,7 @@ def run_pole_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                         except Exception as exc:
                             log(tag, f"立柱报警留存失败 {cid}/{pid}: {exc}")
                     frame_pids.append(pid)
-                    frame_records.append(record)
                 timer.frame_done(cid)
-                if preview:
-                    timer.timed('预览', preview.update, cid, frame, frame_records, int(msg['frame_id']))
 
                 # 即使本帧没有任何有效测量，也发布当前帧的目标集合。
                 # Recorder 据此删除已经离开画面的旧目标，避免 latest.json 永久
@@ -438,8 +433,6 @@ def run_pole_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
             if pipeline is not None:
                 timer.pipeline_measured(time.monotonic() - cpu_started, list(pending.values()))
     finally:
-        if preview:
-            preview.finish()
         _flush_done()  # 兜底：发出剩余完成事件
         # 退出前用最终锚点集重绘 init_frame.jpg，确保与 init_state.json 一致
         for session in sessions.values():

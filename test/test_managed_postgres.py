@@ -108,7 +108,7 @@ class PostgresTests(unittest.TestCase):
         self.enterContext(patch.dict(os.environ, PV_POSTGRES_DSN=make_conninfo(dsn, dbname=database)))
 
     def test_shared_parameters_and_task_filter_after_restart(self):
-        config = Path(__file__).with_name('config.yaml')
+        config = Path(__file__).resolve().parents[1] / 'config.yaml'
         r = RouteService(config, self.path.parent, require_postgres=True)
         cat = r.catalogue()
         cat['parameters']['pole_confidence'] = 0.634
@@ -125,7 +125,7 @@ class PostgresTests(unittest.TestCase):
         self.assertIn(pole['config']['id'], r.display_names()[0])
 
     def test_saved_analysis_plans_after_restart(self):
-        config = Path(__file__).with_name('config.yaml')
+        config = Path(__file__).resolve().parents[1] / 'config.yaml'
         r = RouteService(config, self.path.parent, require_postgres=True)
         cfg = dict(r.template(), id='testplan', task='marker', name='北区', url='clip.mp4')
         cfg = r.with_parameters(cfg,r.catalogue()['parameters'])
@@ -149,7 +149,7 @@ class PostgresTests(unittest.TestCase):
 
     def test_only_completed_manual_generation_becomes_active_after_restart(self):
         from route_service import finish_run
-        config = Path(__file__).with_name('config.yaml')
+        config = Path(__file__).resolve().parents[1] / 'config.yaml'
         r = RouteService(config, self.path.parent, require_postgres=True)
         self.enterContext(patch.object(RouteService, 'launch'))
         self.enterContext(patch.object(RouteService, 'probe', return_value=dict(width=640,height=480,fps=25)))
@@ -173,7 +173,7 @@ class PostgresTests(unittest.TestCase):
             self.assertEqual(tuple(db.execute('SELECT COUNT(*),SUM(active) FROM baseline_versions').fetchone()),(2,1))
 
     def test_overview_reads_only_selected_run_and_joint_windows(self):
-        service = RouteService(Path(__file__).with_name('config.yaml'), self.path.parent, require_postgres=True)
+        service = RouteService(Path(__file__).resolve().parents[1] / 'config.yaml', self.path.parent, require_postgres=True)
         with connection(self.path) as db:
             for route,task in [('pole_cam_01','pole'),('marker_cam_01','marker')]:
                 db.execute("INSERT INTO runs(id,route,version,task,status,started) VALUES(?,?,1,?,'running',1)",
@@ -190,7 +190,7 @@ class PostgresTests(unittest.TestCase):
         self.assertNotIn('series',service.dispatch('overview-trends',{'known':{k:v['cursor'] for k,v in rows.items()}})['runs'][0])
 
     def test_managed_alarm_time_and_severity(self):
-        config = Path(__file__).with_name('config.yaml')
+        config = Path(__file__).resolve().parents[1] / 'config.yaml'
         service = RouteService(config, self.path.parent, require_postgres=True)
         with connection(self.path) as db:
             db.execute("INSERT INTO routes VALUES('demo',1,?,1)", (json.dumps(dict(name='东侧相机',url='@configured')),))
@@ -208,7 +208,7 @@ class PostgresTests(unittest.TestCase):
         self.assertEqual(service.dispatch('alarm-action',dict(action='ack',id=record['id'],run=self.rid)), {'status':'ack'})
 
     def test_archive_survives_sqlite_cutover(self):
-        config = Path(__file__).with_name('config.yaml')
+        config = Path(__file__).resolve().parents[1] / 'config.yaml'
         with sqlite3.connect(self.path) as raw:
             raw.executescript(SCHEMA)
             raw.execute("INSERT INTO routes VALUES('marker_cam_02',1,'{}',1)")

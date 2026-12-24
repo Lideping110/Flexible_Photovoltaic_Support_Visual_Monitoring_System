@@ -161,17 +161,9 @@ class HistoryTest(unittest.TestCase):
         self.assertEqual([len(f['poles']['P1']['exceeded']) for f in state['timeline']],[0,1,2,2])
         self.assertFalse(dashboard._pole_exceeded(dict(rows[-1],status='INVALID'),limits))
 
-    def test_latest_annotated_frame_only(self):
-        import cv2
-        import numpy as np
-        from utils.analysis_preview import AnalysisPreview
-        for task in ('pole','marker'):
-            out=AnalysisPreview(self.root,task)
-            frame=np.zeros((60,90,3),np.uint8)
-            for i in range(2):
-                out.update('cam',frame,[dict(pid='M1',frame_id=i,box=[5,5,55,55],quality=.8)],i)
-            out.finish()
-            root=self.root/task/'cam'
-            self.assertEqual([f.name for f in root.iterdir()],['analysis.jpg'])
-            self.assertTrue(cv2.imread(str(root/'analysis.jpg')).any())
-            self.assertFalse(frame.any())
+    @patch('dashboard.media_gateway.registry', return_value={'cameras': []})
+    def test_finished_file_does_not_advertise_missing_analysis_image(self, _registry):
+        self.job.update(status='completed', ended=10, snapshot={'frame_id': 7})
+        row = self.request()['marker']
+        self.assertIsNone(row['analysis_url'])
+        self.assertEqual(row['source']['type'], 'file')

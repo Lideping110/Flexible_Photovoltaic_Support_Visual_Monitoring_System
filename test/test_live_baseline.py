@@ -129,7 +129,7 @@ class LiveRestoreTests(unittest.TestCase):
         self.assertEqual(target['raw_id'], 9)
         self.assertEqual(target['baseline']['center'], [155,150])
 
-    def test_pole_file_timing_excludes_warmup_and_final_preview(self):
+    def test_pole_file_timing_excludes_warmup_without_saving_preview(self):
         from pole_tilt_monitor import worker
         cfg = read_config(ROOT / 'config.yaml')
         cfg['_config_dir'] = str(ROOT)
@@ -149,11 +149,10 @@ class LiveRestoreTests(unittest.TestCase):
             clock.return_value += 1.25
             return [None]
         engine.predict.side_effect = predict
-        preview = self.enterContext(patch('utils.analysis_preview.AnalysisPreview')).return_value
-        preview.finish.side_effect = lambda: setattr(clock, 'return_value', 100)
         worker.run_pole_inference(cfg, [dict(id='cam', url='test.mp4')], {'cam':frames}, result, threading.Event())
         self.assertEqual(result.queue[-1]['kind'], 'camera_done')
         self.assertEqual(result.queue[-1]['analysis_elapsed_s'], 2.5)
+        self.assertFalse(list(self.folder.rglob('analysis.jpg')))
 
     def test_single_span_and_double_span_cameras_share_mapping(self):
         incoming, result = queue.Queue(), queue.Queue()
