@@ -99,8 +99,9 @@ function changeDist(size){
 function test(){work(async()=>{
  preview.value=null;
  const d=form.value;
- if(pole.value&&bulkError.value)throw new Error(bulkError.value);
- const p=await props.post('/api/routes/test',{config:{...d,undistort:pole.value&&!world.value&&d.undistort,pole:params.value.pole}});
+ const undistort=pole.value&&!world.value&&d.undistort;
+ if(pole.value&&(world.value||undistort)&&bulkError.value)throw new Error(bulkError.value);
+ const p=await props.post('/api/routes/test',{config:{...d,undistort,pole:params.value.pole}});
  preview.value=p;
  if(!d.width&&!d.height){d.width=p.width;d.height=p.height}
  notice.value='首帧读取成功，请核对画面和标定尺寸。';
@@ -193,27 +194,37 @@ function archive(){
     <div v-if="pole" class="section">
      <div class="bar">
       <h2>立柱标定 · 仅此数据源</h2>
-      <label v-if="!world" class="tick"><input type="checkbox" v-model="form.undistort" @change="resetBulk();error=notice=''">启用去畸变</label>
      </div>
      <p v-if="!perSource" class="warn" role="alert">请重启看板服务并刷新页面，加载逐路去畸变开关后再保存。</p>
-     <p v-if="!world&&!form.undistort" class="muted">使用原始画面测量图像相对角，无需填写标定参数。已保存的标定保留但不参与计算。广角镜头画面边缘的测角可能有偏差。</p>
-     <template v-else>
-      <p class="muted">{{world?'三维反投影需要 K、dist 和现场外参 R、t，不重复整帧去畸变。':'请使用该机位、当前分辨率的标定数据。'}} 可同时粘贴 K 和 dist，也可只粘贴其中一组，自动拆分后仍可逐项修改。</p>
-      <label>批量输入内参和畸变系数
-       <textarea class="calibration-input" rows="5" :placeholder="example" spellcheck="false" autocomplete="off"
-        :aria-invalid="!!bulkError" :value="bulk??formatCalibration(form.calibration)" @input="fillCalibration($event.target.value)"></textarea>
+     <div class="grid">
+      <label>是否去畸变（整帧）
+       <select v-model="form.undistort" :disabled="world || !perSource" aria-describedby="pole-undistort-help"
+        @change="preview=null;error=notice=''">
+        <option :value="false">关闭 · 使用原始帧</option>
+        <option :value="true">开启 · 使用标定参数校正</option>
+       </select>
       </label>
-      <div class="actions">
-       <button type="button" v-if="bulk!==null" @click="resetBulk">按下方数值回填</button>
-       <span v-if="bulkError" class="error" role="alert">{{bulkError}} 本次输入未应用。</span>
-       <span v-else-if="bulkNote" role="status" class="success">{{bulkNote}}</span>
-       <span v-else class="muted">K 为 3 × 3 矩阵，dist 支持 4、5、8、12、14 项。清空输入框不会删除下方数值。</span>
-      </div>
-      <template v-for="k in world?['K','R']:['K']" :key="k"><h3>{{k==='K'?'内参矩阵 K':'旋转矩阵 R'}}</h3><div class="matrix" v-for="(row,i) in form.calibration[k]" :key="i"><input v-for="(_,j) in row" :key="j" :aria-label="k+i+j" type="number" step="any" v-model.number="row[j]" @input="k==='K'&&resetBulk()"></div></template>
-      <label>畸变系数个数<select :value="form.calibration.dist.length" @change="changeDist($event.target.value)"><option v-for="n in distSizes" :key="n">{{n}}</option></select></label>
-      <h3>畸变系数 dist</h3><div class="grid"><label v-for="(_,j) in form.calibration.dist" :key="j">{{['k1','k2','p1','p2','k3','k4','k5','k6','s1','s2','s3','s4','τx','τy'][j]}}<input type="number" step="any" v-model.number="form.calibration.dist[j]" @input="resetBulk"></label></div>
- <template v-if="world"><h3>平移向量 t</h3><div class="matrix"><input v-for="(_,i) in form.calibration.t" :key="i" :aria-label="'t'+i" type="number" step="any" v-model.number="form.calibration.t[i]"></div></template>
-     </template>
+     </div>
+     <p id="pole-undistort-help" class="muted">{{world
+      ? '三维反投影不做整帧去畸变，但仍需 K、dist 和现场外参 R、t 做点级计算。'
+      : form.undistort
+       ? '使用此数据源的内参 K 和畸变系数 dist 校正画面。请使用与当前机位、分辨率匹配的标定数据。'
+       : '分析使用原始帧。即使已填写内参 K 和畸变系数 dist，也不会用于去畸变；参数会保留，重新开启时可继续使用。'}}</p>
+     <p class="muted">此选项只影响当前数据源，保存后在下次启动分析时生效。可同时粘贴 K 和 dist，也可只粘贴一组。</p>
+     <label>批量输入内参和畸变系数
+      <textarea class="calibration-input" rows="5" :placeholder="example" spellcheck="false" autocomplete="off"
+       :aria-invalid="!!bulkError" :value="bulk??formatCalibration(form.calibration)" @input="fillCalibration($event.target.value)"></textarea>
+     </label>
+     <div class="actions">
+      <button type="button" v-if="bulk!==null" @click="resetBulk">按下方数值回填</button>
+      <span v-if="bulkError" class="error" role="alert">{{bulkError}} 本次输入未应用。</span>
+      <span v-else-if="bulkNote" role="status" class="success">{{bulkNote}}</span>
+      <span v-else class="muted">K 为 3 × 3 矩阵，dist 支持 4、5、8、12、14 项。清空输入框不会删除下方数值。</span>
+     </div>
+     <template v-for="k in world?['K','R']:['K']" :key="k"><h3>{{k==='K'?'内参矩阵 K':'旋转矩阵 R'}}</h3><div class="matrix" v-for="(row,i) in form.calibration[k]" :key="i"><input v-for="(_,j) in row" :key="j" :aria-label="k+i+j" type="number" step="any" v-model.number="row[j]" @input="k==='K'&&resetBulk()"></div></template>
+     <label>畸变系数个数<select :value="form.calibration.dist.length" @change="changeDist($event.target.value)"><option v-for="n in distSizes" :key="n">{{n}}</option></select></label>
+     <h3>畸变系数 dist</h3><div class="grid"><label v-for="(_,j) in form.calibration.dist" :key="j">{{['k1','k2','p1','p2','k3','k4','k5','k6','s1','s2','s3','s4','τx','τy'][j]}}<input type="number" step="any" v-model.number="form.calibration.dist[j]" @input="resetBulk"></label></div>
+     <template v-if="world"><h3>平移向量 t</h3><div class="matrix"><input v-for="(_,i) in form.calibration.t" :key="i" :aria-label="'t'+i" type="number" step="any" v-model.number="form.calibration.t[i]"></div></template>
     </div>
     <p v-else class="muted">支架分析使用统一的靶标直径、频谱窗口和报警阈值，不需要填写立柱标定。</p>
    </fieldset>

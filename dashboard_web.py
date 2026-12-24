@@ -308,7 +308,7 @@ class DashboardWeb:
             image=path.startswith(('/api/route-image/', '/api/baseline-image/'))
             if action in ('cameras', 'camera-change') and not self._local(env):
                 return self._json(start,'403 Forbidden',{'error':'请在服务器本机管理摄像头'})
-            if action in ('notification-settings', 'notification-save', 'notification-test', 'notification-delete') and not self._local(env):
+            if action in ('notification-settings', 'notification-save', 'notification-test', 'notification-delete', 'notification-edit') and not self._local(env):
                 return self._json(start, '403 Forbidden', {'error':'请在服务器本机管理钉钉通知'})
             if action in ('clear-run', 'clear-all-runs') and not self._local(env):
                 return self._json(start, '403 Forbidden', {'error':'请在服务器本机清除运行数据'})

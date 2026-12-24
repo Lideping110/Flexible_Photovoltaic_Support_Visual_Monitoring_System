@@ -211,6 +211,78 @@ class AlarmTests(unittest.TestCase):
         self.assert_sent(self.config, replay=False, image_url='https://images.example.com/image')
         self.assertEqual(self.svc.records()[0]['actions']['channel']['note'], '钉钉群（附图）')
 
+    def test_app_alarm_requires_image_consent_and_records_message_failure(self):
+        self.image()
+        self.act('ack')
+        self.config.update(mode='ding_app', image_origin='https://images.example.com')
+        row = self.svc.records()[0]
+        self.assertTrue(row['notify_image'] and row['notify_hosted'])
+        self.assertIn('显示在同一条消息末尾', row['notify_preview'])
+        with (patch.object(ding, 'send_app', return_value=('rejected', 'message')) as send_app,
+              patch.object(ding.dingtalk_images, 'publish') as publish):
+            with self.assertRaisesRegex(ValueError, '明确确认'):
+                self.act('notify')
+            send_app.assert_not_called()
+            for _ in range(2):
+                self.assertEqual(self.act('notify', confirmed_image=True), 'rejected')
+            send_app.assert_called_once()
+            self.assertTrue(send_app.call_args.args[1].startswith(b'\xff\xd8'))
+            publish.assert_not_called()
+        self.send.assert_not_called()
+        self.assertEqual(self.svc.records()[0]['actions']['notify']['note'], 'rejected')
+
+    def test_application_targets_are_individually_selectable_and_audited(self):
+        self.lookup.side_effect = self.real_current
+        self.image()
+        self.act('ack')
+        creds = dict(client_id='app-east', client_secret='east-secret', robot_code='east-robot',
+                     organization='East', group='Ops', name='Alerts')
+        with patch.object(ding, 'protect', side_effect=lambda raw, **_: raw):
+            def add(revision, **fields):
+                return self.svc.dispatch('notification-save', dict(mode='ding_app', revision=revision,
+                                         new_robot={**creds, **fields}))
+
+            person = add('', recipient_type='person', user_id='east-user')
+            west = add(person['revision'], organization='West', client_id='app-west', client_secret='west-secret',
+                       robot_code='west-robot', recipient_type='group', conversation_id='cidWest')
+            east = add(west['revision'], recipient_type='group', conversation_id='cidEast')
+            revision = east['revision']
+            row = self.svc.records()[0]
+            self.assertEqual({(t['organization'], t['recipient_type']) for t in row['notify_targets']},
+                             {('East', 'person'), ('East', 'group'), ('West', 'group')})
+            packed = json.dumps(row)
+            for value in ('east-secret', 'west-secret', 'east-user', 'cidWest', 'cidEast', 'east-robot'):
+                self.assertNotIn(value, packed)
+            with patch.object(ding, 'send_app', return_value=('accepted', 'message')) as send_app:
+                result = self.svc.dispatch('notification-test', dict(revision=revision, confirmed=True,
+                                           robot_id=west['robot_id']))
+                self.assertEqual(result['status'], 'accepted')
+                self.assertEqual(send_app.call_args.args[0]['conversation_id'], 'cidWest')
+                self.assertEqual(send_app.call_args.args[0]['client_id'], 'app-west')
+                send_app.reset_mock()
+                with self.assertRaisesRegex(ValueError, '请选择本条告警'):
+                    self.act('notify', group='Ops', revision=revision, confirmed_image=True)
+                with self.assertRaisesRegex(ValueError, '通知渠道已变更'):
+                    self.act('notify', group='Ops', revision=west['revision'], confirmed_image=True,
+                             notify_target=person['robot_id'])
+                with self.assertRaisesRegex(ValueError, '通知渠道已变更'):
+                    self.act('notify', group='Ops', revision=revision, confirmed_image=True,
+                             notify_target='0'*32)
+                send_app.assert_not_called()
+                for _ in range(2):
+                    self.assertEqual(self.act('notify', group='Ops', revision=revision, confirmed_image=True,
+                                              notify_target=person['robot_id']), 'accepted')
+                send_app.assert_called_once()
+                target = send_app.call_args.args[0]
+                self.assertEqual((target['client_id'], target['user_id']), ('app-east', 'east-user'))
+            self.assertEqual(self.svc.records()[0]['actions']['recipient']['note'], 'East / Ops / Alerts')
+            removed = self.svc.dispatch('notification-delete', dict(revision=revision, confirmed=True,
+                                        robot_id=east['robot_id']))
+            self.assertEqual(removed['mode'], 'ding_app')
+            self.assertEqual({t['id'] for t in self.svc.records()[0]['notify_targets']},
+                             {person['robot_id'], west['robot_id']})
+        self.send.assert_not_called()
+
     def test_timeout_no_retry(self):
         self.image()
         self.act('ack')
@@ -252,8 +324,8 @@ class AlarmTests(unittest.TestCase):
         self.assertEqual(len(added['robots']), 2)
         self.assertEqual(self.real_current(self.svc.home)['token'], 'y'*64)
         second = added['robot_id']
-        with self.assertRaises(ValueError):
-            test(dict(revision=added['revision'], robot_id=first, confirmed=True))
+        self.assertEqual(test(dict(revision=added['revision'], robot_id=first, confirmed=True))['status'], 'accepted')
+        self.assertEqual(self.send.call_args.args[0]['token'], 'x'*64)
         third = save({**data, 'revision':added['revision'], 'new_robot':{**robot, 'group':'另一群'}})
         image_view = save(dict(mode='ding', revision=third['revision'], robot_id=first,
                                image_origin='https://images.example.com'))
@@ -267,18 +339,57 @@ class AlarmTests(unittest.TestCase):
         self.assertEqual(self.real_current(self.svc.home)['revision'], removed['revision'])
         with self.assertRaises(ValueError):
             delete(image_view, first)
-        off = delete(removed, first)
-        self.assertEqual(off['mode'], 'off')
+        remaining = delete(removed, first)
+        self.assertEqual(remaining['mode'], 'ding')
+        self.assertEqual(remaining['robot_id'], third['robot_id'])
+        self.assertEqual([r['group'] for r in remaining['robots']], ['另一群'])
+        disabled = save(dict(mode='off', revision=remaining['revision']))
         self.assertIsNone(self.real_current(self.svc.home))
-        self.assertEqual([r['group'] for r in off['robots']], ['另一群'])
-        on = save(dict(mode='ding', revision=off['revision'], robot_id=third['robot_id']))
-        disabled = save(dict(mode='off', revision=on['revision']))
-        self.assertEqual(disabled['robots'], off['robots'])
+        self.assertEqual(disabled['robots'], remaining['robots'])
+        self.assertEqual(delete(disabled, third['robot_id'])['robots'], [])
+
+    def test_webhook_groups_and_robots_are_individually_selectable(self):
+        self.lookup.side_effect = self.real_current
+        with patch.object(ding, 'protect', side_effect=lambda raw, **_: raw):
+            def add(revision, group, name, token):
+                return self.svc.dispatch('notification-save', dict(mode='ding', revision=revision,
+                    new_robot=dict(group=group, name=name,
+                        webhook='https://oapi.dingtalk.com/robot/send?access_token='+token*64,
+                        secret='SEC'+'s'*64)))
+            one=add('', 'North', 'A', 'a')
+            two=add(one['revision'], 'North', 'B', 'b')
+            three=add(two['revision'], 'South', 'C', 'c')
+            view=self.svc.dispatch('notification-settings', {})
+            self.assertEqual(len(view['robots']), 3)
+            for rid, token in ((one['robot_id'], 'a'*64), (two['robot_id'], 'b'*64),
+                               (three['robot_id'], 'c'*64)):
+                with patch.object(ding, 'send', return_value='accepted') as send:
+                    result=self.svc.dispatch('notification-test', dict(revision=view['revision'],
+                        robot_id=rid, confirmed=True))
+                    self.assertEqual(result['status'], 'accepted')
+                    self.assertEqual(send.call_args.args[0]['token'], token)
+            self.image()
+            self.act('ack')
+            record = self.svc.records()[0]
+            self.assertEqual({(t['group'], t['name']) for t in record['notify_targets']},
+                             {('North', 'A'), ('North', 'B'), ('South', 'C')})
+            for sid in ('a'*64, 'b'*64, 'c'*64, 'SEC'+'s'*64):
+                self.assertNotIn(sid, json.dumps(record))
+            with patch.object(ding, 'send', return_value='accepted') as send:
+                with self.assertRaises(ValueError):
+                    self.act('notify', group='South', revision=view['revision'], notify_target=two['robot_id'])
+                send.assert_not_called()
+                self.assertEqual(self.act('notify', group='North', revision=view['revision'],
+                                          notify_target=two['robot_id']), 'accepted')
+                send.assert_called_once()
+                self.assertEqual(send.call_args.args[0]['token'], 'b'*64)
+            self.assertEqual(self.svc.records()[0]['actions']['recipient']['note'], 'North / B')
+            self.send.assert_not_called()
 
     def test_preserve_legacy_robot_without_bindings(self):
         ding._save(self.svc.home, self.config)
         view = self.svc.dispatch('notification-settings', {})
-        self.assertEqual(view['robots'], [dict(id='legacy', group='team1', name='原有机器人')])
+        self.assertEqual(view['robots'], [dict(id='legacy', group='team1', name='原有机器人', mode='ding')])
         self.assertNotIn('routes', view)
         self.assertNotIn('bindings', self.real_current(self.svc.home))
         self.assertEqual(self.real_current(self.svc.home)['revision'], self.config['revision'])

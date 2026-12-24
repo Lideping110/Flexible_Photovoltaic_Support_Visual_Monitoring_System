@@ -39,6 +39,7 @@ def act(service, data):
         note = ''
     pk = int(match[1])
     image_url = None
+    jpeg = None
     with connection(service.db, require_postgres=service.postgres) as db:
         if not re.fullmatch('[a-f0-9]{32}', data['run']):
             raise ValueError('无效的运行编号')
@@ -58,10 +59,15 @@ def act(service, data):
         if action == 'resolve' and ('ack' not in actions or not note):
             raise ValueError('请先确认告警并填写处置说明')
         if action == 'notify':
-            config = dingtalk_notify.current(service.home)
+            target_id = data.get('notify_target')
+            if 'notify_target' in data and (not isinstance(target_id, str) or not re.fullmatch(r'[a-f0-9]{32}|legacy', target_id)):
+                raise ValueError('请选择有效的接收对象')
+            config = dingtalk_notify.current(service.home, robot_id=target_id, include_targets=target_id is None)
             group = config['group'] if config else None
             if data.get('revision') != (config['revision'] if config else None):
                 raise ValueError('通知渠道已变更，请刷新后重新确认')
+            if target_id is None and config and len(config.get('targets', [])) > 1:
+                raise ValueError('请选择本条告警的接收对象')
             if ('ack' not in actions or 'resolve' in actions or not group
                     or data.get('group') != group or data.get('confirmed') is not True):
                 raise ValueError('仅可人工确认发送已配置渠道的未处置告警')
@@ -77,21 +83,26 @@ def act(service, data):
             if frame is None:
                 raise ValueError('告警证据图不可读')
             notice = notice_for(row, info)
-            if config.get('image_origin'):
+            if dingtalk_notify.with_image(config):
                 if data.get('confirmed_image') is not True:
-                    raise ValueError('请明确确认向钉钉群分享该现场证据图')
-                image_url = dingtalk_images.publish(service.home, config, dingtalk_images.encode(frame))
-            channel = '钉钉群（附图）' if image_url else '钉钉群'
+                    raise ValueError('请明确确认向所选钉钉接收对象分享该现场证据图')
+                jpeg = dingtalk_images.encode(frame)
+                if not dingtalk_notify.app_mode(config):
+                    image_url = dingtalk_images.publish(service.home, config, jpeg)
+            channel = ('钉钉应用机器人单聊（文字＋图片）' if config.get('recipient_type') == 'person' else '钉钉应用机器人（文字＋图片）') if dingtalk_notify.app_mode(config) else ('钉钉群（附图）' if image_url else '钉钉群')
             db.execute('INSERT INTO alarm_actions VALUES(?,?,?,?,?)', (pk, 'channel', 'admin', time.time(), channel))
-            db.execute('INSERT INTO alarm_actions VALUES(?,?,?,?,?)', (pk, 'recipient', 'admin', time.time(),
-                       f"{group} / {config['name']}" if config.get('name') else group))
+            recipient = ' / '.join(filter(None, (config.get('organization'), group, config.get('name'))))
+            db.execute('INSERT INTO alarm_actions VALUES(?,?,?,?,?)', (pk, 'recipient', 'admin', time.time(), recipient))
             note = 'sending'
         db.execute('INSERT INTO alarm_actions VALUES(?,?,?,?,?)', (pk, action, 'admin', time.time(), note))
     if action != 'notify':
         return {'status': action}
     # Reserve before sending. A timeout is not proof of non-delivery; do not auto-retry.
     try:
-        status = dingtalk_notify.send(config, notice, image_url=image_url)
+        if dingtalk_notify.app_mode(config):
+            status, _ = dingtalk_notify.send_app(config, jpeg, notice)
+        else:
+            status = dingtalk_notify.send(config, notice, image_url=image_url)
     except Exception:
         status = 'unknown'
     if image_url and status == 'rejected':

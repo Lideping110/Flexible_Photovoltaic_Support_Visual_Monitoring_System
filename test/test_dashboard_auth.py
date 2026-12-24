@@ -89,7 +89,7 @@ class AuthTests(unittest.TestCase):
         self.web.app.routes = Mock()
         self.web.app.routes.dispatch.return_value = {}
         cookie = self.request('/api/auth/setup', self.setup_data())['headers']['Set-Cookie'].split(';')[0]
-        for action, data in [('notification-settings', None), ('notification-save', {}), ('notification-test', {}), ('notification-delete', {}), ('clear-run', {}), ('clear-all-runs', {})]:
+        for action, data in [('notification-settings', None), ('notification-save', {}), ('notification-test', {}), ('notification-delete', {}), ('notification-edit', {}), ('clear-run', {}), ('clear-all-runs', {})]:
             path = '/api/routes/' + action
             self.assertEqual(self.request(path, data)['status'], 401)
             self.assertEqual(self.request(path, data, cookie=cookie, ip='192.168.1.10')['status'], 403)

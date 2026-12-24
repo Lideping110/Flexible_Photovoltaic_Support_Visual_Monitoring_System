@@ -881,7 +881,8 @@ class RouteService:
                 params = ','.join('?' for _ in ids)
                 for item in db.execute(f'SELECT * FROM alarm_actions WHERE alarm_id IN ({params}) ORDER BY at', ids):
                     history.setdefault(item['alarm_id'], {})[item['action']] = dict(item)
-        notifications = dingtalk_notify.current(self.home) if rows else None
+        notifications = dingtalk_notify.current(self.home, include_targets=True) if rows else None
+        targets = notifications.get('targets', []) if notifications else []
         out=[]
         for row in reversed(rows):
             info=json.loads(row['payload'])
@@ -894,16 +895,18 @@ class RouteService:
                 desc+=f" · 窗口 {info['t0']:g}–{info['t1']:g} s，图片为窗内代表帧"
             group = notifications['group'] if notifications else None
             actions = history.get(row['id'], {})
-            with_image = bool(notifications and notifications.get('image_origin'))
+            with_image = bool(notifications and dingtalk_notify.with_image(notifications))
+            hosted = bool(notifications and dingtalk_notify.app_mode(notifications))
             preview = bool(group and info['image'] and 'ack' in actions and 'notify' not in actions and 'resolve' not in actions)
             out.append(dict(id='run-'+str(row['id']),type=kind,ts=info['ts'],pid=info['pid'],level=notice.level,
                 severity=notice.severity, alarm_time=notice.when, source_name=notice.name,
                 detail=notice.name+' · '+notice.location+' · '+desc,source='文件回放' if notice.replay else '实时',
-                actions=actions, notify_preview=notice.text(with_image) if preview else None,
+                actions=actions, notify_preview=notice.text(with_image, hosted=hosted) if preview else None,
                 can_notify=bool(group and info['image']), notify_group=group,
                 notify_revision=notifications['revision'] if notifications else None,
-                notify_robot=notifications.get('name') if notifications else None,
-                notify_image=with_image,
+                notify_robot=notifications.get('name') if notifications else None, notify_targets=targets,
+                notify_recipient_type=notifications.get('recipient_type', 'group') if notifications else 'group',
+                notify_image=with_image, notify_hosted=hosted,
                 data=dict(cam_id=row['route'],run=row['run'],version=row['version']),
                 evidence_state=info.get('evidence_state'), evidence_reason=info.get('evidence_reason'),
                 picture=f"/api/route-image/{row['run']}/{info['image']}" if info['image'] else None))
@@ -1165,7 +1168,7 @@ class RouteService:
             check(data['task'] in ('pole', 'marker'), '请选择有效的分析任务类型')
         if action in ('start-videos', 'stop-videos'):
             return self.batch_videos(action, data.get('task'))
-        if action in ('notification-settings', 'notification-save', 'notification-test', 'notification-delete'):
+        if action in ('notification-settings', 'notification-save', 'notification-test', 'notification-delete', 'notification-edit'):
             return dingtalk_notify.dispatch(self, action, data)
         if action == 'clear-all-runs':
             return self._clear_runs(None, data.get('confirmed'))

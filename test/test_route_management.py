@@ -198,6 +198,35 @@ class RouteManagementTests(unittest.TestCase):
             self.assertTrue(rows['lens']['config']['undistort'])
             self.assertFalse(rows['raw']['config']['undistort'])
 
+    def test_source_correction_toggle_preserves_calibration_for_camera_and_file(self):
+        import numpy as np
+        from utils.config import camera_undistort
+        r = self.routes
+        frame = np.zeros((480, 640, 3), dtype=np.uint8)
+        with patch('route_service.ROOT', self.home), patch('cv2.VideoCapture') as capture, \
+                patch('cv2.undistort', return_value=frame) as correct:
+            capture.return_value.read.return_value = (True, frame)
+            capture.return_value.get.return_value = 25
+            for source in (self.pole_config('video', '立柱视频'),
+                           dict(self.pole_config('camera', '立柱摄像头'),
+                                url='rtsp://192.0.2.10/live', device_id='camera')):
+                with self.subTest(source=source['id']):
+                    calibration = source['calibration']
+                    version = 0
+                    for enabled in (True, False, True):
+                        version += 1
+                        r.publish(dict(source, undistort=enabled), version - 1)
+                        saved = next(row['config'] for row in r.catalogue()['routes']
+                                     if row['config']['id'] == source['id'])
+                        self.assertIs(saved['undistort'], enabled)
+                        self.assertEqual(saved['calibration'], calibration)
+                        runtime = r.camera(saved, r.source(saved))
+                        self.assertIs(camera_undistort(runtime, 'image_relative'), enabled)
+                        self.assertEqual('calibration' in runtime, enabled)
+                        correct.reset_mock()
+                        self.assertEqual('corrected' in r.dispatch('test', {'config': saved}), enabled)
+                        self.assertEqual(correct.call_count, int(enabled))
+
     def test_filter_switch_changes_both_measurement_and_alarm_input(self):
         import numpy as np
         from pole_tilt_monitor.worker import _build_pole_monitor

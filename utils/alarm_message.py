@@ -74,26 +74,33 @@ class Notice:
         prefix = '视频回放 · 非实时｜' if self.replay else ''
         return f'【监测告警】{prefix}{self.alarm_type}｜{self.severity}'
 
-    def text(self, with_image):
+    def text(self, with_image, *, hosted=False):
         lines = [self.headline, *(f'{k}：{v}' for k, v in self.fields)]
-        lines.append('报警证据：' + (self.image_label + '（链接约 30 分钟有效，请勿转发）' if with_image
-                                     else '本条未附图，请在告警中心查看对应证据图。'))
+        if with_image:
+            detail = '（显示在同一条消息末尾）' if hosted else '（链接约 30 分钟有效，请勿转发）'
+            lines.append('报警证据：' + self.image_label + detail)
+        else:
+            lines.append('报警证据：本条未附图，请在告警中心查看对应证据图。')
         return '\n'.join(lines)
 
     @property
     def image_label(self):
         return '回放证据图' if self.replay else '现场证据图'
 
-    def message(self, image_url):
-        if not image_url:
-            return dict(msgtype='text', text=dict(content=self.text(False)))
-        # Escape dynamic values only; the only inline media is the server-published evidence.
+    def markdown_details(self):
+        # Escape dynamic values so they cannot add their own formatting or media.
         lines = [f'### {self.headline}']
         for key, value in self.fields:
             safe = re.sub(r'([\\`*_{}\[\]()<>#+!|~])', r'\\\1', value)
             lines.append(f'**{key}：** {safe}')
-        lines.extend(['**报警证据**', f'![{self.image_label}]({image_url})', '> 图片链接约 30 分钟有效，请勿转发。'])
-        return dict(msgtype='markdown', markdown=dict(title=f'{self.headline}｜{self.name}', text='\n\n'.join(lines)))
+        return '\n\n'.join(lines)
+
+    def message(self, image_url):
+        if not image_url:
+            return dict(msgtype='text', text=dict(content=self.text(False)))
+        text = '\n\n'.join([self.markdown_details(), '**报警证据**', f'![{self.image_label}]({image_url})',
+                            '> 图片链接约 30 分钟有效，请勿转发。'])
+        return dict(msgtype='markdown', markdown=dict(title=f'{self.headline}｜{self.name}', text=text))
 
 
 def build(task, route, cfg, info, processed_at, *, replay):
@@ -148,5 +155,5 @@ def examples():
                    dict(pid='M4', t0=90, t1=120, hits=[dict(metric='amplitude_mm', value=21, limit=10),
                                                         dict(metric='deflection_mm', value=18, limit=15)]),
                    1767225660, replay=True)
-    return [dict(task=label, text=n.text(False), image=n.text(True))
+    return [dict(task=label, text=n.text(False), image=n.text(True), hosted=n.text(True, hosted=True))
             for label, n in [('立柱分析', pole), ('支架分析', marker)]]
