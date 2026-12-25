@@ -4,7 +4,7 @@ import re
 import time
 
 from .managed_db import connection
-from .run_selection import visible_runs
+from .run_selection import visible_runs, alarm_run_join
 from . import alarm_message, dingtalk_images, dingtalk_notify
 
 SCHEMA = '''
@@ -46,7 +46,7 @@ def act(service, data):
         db.lock_write('result:' + data['run'])
         row = db.execute(f'''{visible_runs(db)}
             SELECT a.run,a.payload,r.route,r.task,v.config,j.processed_at FROM results a
-            JOIN visible_runs r ON r.id=a.run JOIN routes v ON v.id=r.route AND v.version=r.version
+            {alarm_run_join(db)} JOIN routes v ON v.id=r.route AND v.version=r.version
             LEFT JOIN managed_alarm_jobs j ON j.alarm_id=a.id AND j.run=a.run
             WHERE a.id=? AND a.kind='alarm' AND a.run=?''', (pk, data['run'])).fetchone()
         if not row:

@@ -334,10 +334,13 @@ def run_pole_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
             try:
                 results = predicted if pipeline is not None else timer.timed('前向', engine.predict, frames)
             except Exception as exc:  # noqa: BLE001
-                log(tag, f"前向失败，丢弃本批: {exc}")
-                continue
+                log(tag, f"前向失败，本批数量未知: {exc}")
+                results = []
             if not isinstance(results, list):
                 results = [results]
+            if len(results) != len(frames):
+                # A short batch cannot be attributed to individual cameras safely.
+                results = [None] * len(frames)
 
             cpu_started = time.monotonic()
             for cid, frame, result in zip(cam_ids, frames, results):
@@ -348,13 +351,16 @@ def run_pole_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                     session = sessions[cid] = PoleCameraSession(
                         session.cam, model_cfg, pole_cfg, anchor_cfg, runtime, False, result_q, tag)
                     session.restore_only = True  # Reconnect must never collect another zero.
-                dets = tracker_update(session.tracker, result, frame,
-                                      with_mask=True)
+                dets = [] if result is None else tracker_update(session.tracker, result, frame, with_mask=True)
 
-                session.handle_init(dets, msg["ts"])
+                from utils.target_guard import inspect_frame, safe_mapping
+                def valid_mask(pid, d):
+                    return d.get('mask') is not None and d['mask'].any()
+                if not inspect_frame(session, runtime, msg, frame, result, dets, verify=valid_mask):
+                    continue
                 if not allow_measurements(session, live_guard, session.anchors.anchors, dets, 'owner', loaded=session.anchors.loaded_from_disk):
                     continue
-                mapping = session.anchors.assign(dets, msg["ts"])
+                mapping = safe_mapping(session, runtime, msg, frame, result, [d for d in dets if valid_mask(None, d)])
                 frame_pids = []
 
                 for det in dets:

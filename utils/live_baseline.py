@@ -134,6 +134,8 @@ def allow_measurements(session, guard, targets, dets, owner_key, *, loaded=False
             return False
         for pid, raw_id in accepted.items():
             targets[pid][owner_key] = raw_id
+        if getattr(session, 'guard', None) is not None:
+            session.guard.owners = dict(accepted)  # Already confirmed for FRAMES, not twice.
         return True
     except ValueError as exc:
         report(folder, 'blocked', str(exc))

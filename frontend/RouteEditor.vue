@@ -172,8 +172,10 @@ function archive(){
     <div class="grid">
      <label class="wide">显示名称<input v-model.trim="form.name" required maxlength="160" placeholder="例如 1号方阵01号相机 或 marker_cam_01"></label>
      <label class="wide">监测位置（选填，将随告警发送）<input v-model.trim="form.location" maxlength="160" placeholder="例如 北区 2 号方阵第 3 排"></label>
-     <label>分析任务<select v-model="form.task" @change="resetBulk();preview=null;error=notice=''"><option value="pole">立柱分析</option><option value="marker">支架分析</option></select></label>
+     <label>分析任务<select v-model="form.task" @change="form.expected_count=null;resetBulk();preview=null;error=notice=''"><option value="pole">立柱分析</option><option value="marker">支架分析</option></select></label>
+     <label>预期{{pole?'立柱':'靶标'}}数量<input type="number" :min="pole?1:2" :step="pole?1:2" max="512" v-model.number="form.expected_count" @change="form.expected_count=emptyToNull(form.expected_count)" placeholder="新建底库必填"></label>
      <label class="tick"><input type="checkbox" v-model="form.enabled">启用此数据源</label>
+     <small class="wide muted">按当前画面实际目标数填写，留空仅可复用已有基准。<span v-if="!pole">每跨两个，按画面从左至右编号，须与跨映射和高低侧一致。</span></small>
     </div>
     <CameraManager v-if="camera" :key="form.id" :api="api" :post="post" :busy="busy" :form="form" :gateways="gateways" :routes="routes" @connected="connect" @removed="id=>gateways=gateways.filter(g=>g.id!==id)" @working="value=>busy=value" />
     <template v-else>

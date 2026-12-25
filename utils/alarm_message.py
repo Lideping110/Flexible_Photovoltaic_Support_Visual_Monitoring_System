@@ -108,11 +108,14 @@ def build(task, route, cfg, info, processed_at, *, replay):
     pole = task == 'pole'
     name = _label(cfg.get('name')) or _label(route)
     hits = info['hits']
-    ratio = max(abs(h['value']) / h['limit'] for h in hits)
+    integrity = hits[0].get('metric') == 'target_count'
+    ratio = 1 if integrity else max(abs(h['value']) / h['limit'] for h in hits)
     # Avoid demoting exact decimal boundaries such as 0.3 / 0.2 by one floating point ULP.
     level = 1 + sum(ratio >= bound or math.isclose(ratio, bound, rel_tol=1e-12) for bound in (1.5, 2))
     metrics = {h.get('metric') for h in hits}
-    if pole:
+    if integrity:
+        alarm_type = ('立柱' if pole else '靶标') + '数量或身份异常'
+    elif pole:
         alarm_type = '立柱倾角变化超限'
     elif metrics == {'amplitude_mm'}:
         alarm_type = '支架振幅超限'
@@ -133,6 +136,9 @@ def build(task, route, cfg, info, processed_at, *, replay):
         fields.append(('视频区间' if replay else '分析窗口', f'{_clock(t0)}–{_clock(t1)}（证据图为窗内代表帧）'))
     elif _finite(ts) and (replay or not when):
         fields.append(('视频位置' if replay else '采集时标', _clock(ts)))
+    if integrity:
+        fields.extend([('检测异常', hits[0]['detail']), ('复核建议', '请核对画面、预期数量、遮挡和目标对应关系。' + ('这是视频回放，不代表现场现状。' if replay else ''))])
+        return Notice(name, location, replay, level, alarm_type, when, fields)
     fields.append(('严重程度', LEVELS[level-1] + '（按超限幅度）'))
     fields.extend(_reading(hit, pole) for hit in hits)
     if replay:

@@ -90,9 +90,10 @@ class ResultStore:
             return
         data = jsonable(msg if kind == 'event' else msg['data'])
         identity = None
-        if kind in EVALUABLE:
-            seq = data['frame_id' if kind == 'measurement' else 'window']
-            subject = data['pid']
+        count_event = kind == 'event' and data.get('event') in ('pole_count_alarm', 'marker_count_alarm')
+        if count_event or kind in EVALUABLE:
+            seq = data['window' if kind == 'window' else 'frame_id']
+            subject = 'COUNT_' + data['id'] if count_event else data['pid']
             # Must also be safe to use in the existing candidate filename convention.
             if type(seq) is not int or seq < 0 or not re.fullmatch(r'[a-zA-Z0-9_-]+', subject):
                 raise ValueError('无效的判警结果帧号或目标编号')
@@ -126,11 +127,14 @@ class ResultStore:
         with self.db.transaction():
             self.db.lock_write('result:' + self.rid)
             for kind, ts, payload, identity in rows:
+                # Count events stay events, not synthetic pole measurements. Use the
+                # existing frame-job lane for evidence, retries and processed_at.
+                job_kind = 'measurement' if kind == 'event' else kind
                 if identity is not None:
                     existing = self.db.execute('''SELECT r.ts,r.payload FROM managed_alarm_jobs j
                         JOIN results r ON r.id=j.result_id
                         WHERE j.run=? AND j.kind=? AND j.camera=? AND j.subject=? AND j.seq=?''',
-                        (self.rid, kind, *identity)).fetchone()
+                        (self.rid, job_kind, *identity)).fetchone()
                     if existing is not None:
                         if existing != (ts, payload):
                             raise ValueError('同一判警结果编号收到不同观测内容')
@@ -141,7 +145,7 @@ class ResultStore:
                 result_id = cur.fetchone()[0]
                 if identity is not None:
                     self.db.execute('''INSERT INTO managed_alarm_jobs(result_id,run,kind,camera,subject,seq)
-                        VALUES(?,?,?,?,?,?)''', (result_id, self.rid, kind, *identity))
+                        VALUES(?,?,?,?,?,?)''', (result_id, self.rid, job_kind, *identity))
 
     def replay(self):
         """One short transaction per observation, serialized even with two recovery callers."""
@@ -161,13 +165,18 @@ class ResultStore:
                     return processed
                 pk, kind, camera, pid, seq, ts, payload = job
                 data = json.loads(payload)
-                hits = self._evaluate(kind, camera, pid, data)
+                integrity = data.get('event') in ('pole_count_alarm', 'marker_count_alarm')
+                if integrity:
+                    hits = [dict(metric='target_count', label='数量或身份异常', value=data['detected'],
+                                 limit=data['expected'], initial=data['initial'], detail=data['detail'])]
+                else:
+                    hits = self._evaluate(kind, camera, pid, data)
                 name = f"{'p' if kind == 'measurement' else 'w'}{seq}_{pid}.jpg"
                 path = self.out / 'candidates' / name
                 alarm_id = None
                 if hits:
                     saved, reason = self._evidence(pk, path, kind, pid, data, hits)
-                    event = dict(pid=pid, ts=ts, measurement_id=pk, hits=hits, image=saved,
+                    event = dict(pid='全画面' if integrity else pid, ts=ts, measurement_id=pk, hits=hits, image=saved,
                                  evidence_state='ready' if saved else 'missing', evidence_reason=reason,
                                  t0=data.get('t0'), t1=data.get('t1'))
                     cur = self.db.execute('INSERT INTO results(run,kind,ts,payload) VALUES(?,?,?,?) RETURNING id',
@@ -213,7 +222,10 @@ class ResultStore:
             x, y, u, v = map(int, data['box'])
             cv2.rectangle(frame, (x, y), (u, v), (0, 100, 255), 3)
         for i, hit in enumerate(hits):
-            text = f"{pid}  {hit['metric']}  {hit['value']:.3f} / {hit['limit']}"
+            if hit['metric'] == 'target_count':
+                text = f"Targets: {hit['value']}  expected: {hit['limit']}  initial: {hit['initial']}"
+            else:
+                text = f"{pid}  {hit['metric']}  {hit['value']:.3f} / {hit['limit']}"
             cv2.putText(frame, text, (20, 45 + 40*i), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 0), 6)
             cv2.putText(frame, text, (20, 45 + 40*i), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 220, 255), 2)
         evidence = self.out / 'evidence'

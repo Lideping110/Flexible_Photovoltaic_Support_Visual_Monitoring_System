@@ -299,6 +299,14 @@ def _run(config_path, refresh_init, resident, task, source, procs):
     # 强制重建初始基准时先移除上一轮初始化、快照、分析和视频产物。否则在
     # 新轮次尚未检测到有效目标期间，Dashboard 会继续读到旧结果，把“正在
     # 重标定”误显示成“已完成初始化”。只处理每个已配置相机的精确路径。
+    if refresh_init and not managed:
+        from .target_guard import layout
+        from .cable_force import load_force_config
+        for cam in pole_cams + marker_cams:
+            if not cam.get('expected_count'):
+                raise ValueError(f"{cam['id']} 重建前须设置 expected_count，未清除旧基准")
+            if cam['task'] == 'marker':
+                layout('marker', cam['expected_count'], load_force_config(cfg['marker'].get('cable_force_config'))['paired_spans'])
     clear_run_outputs(cfg, refresh_init=refresh_init)
 
     queue_cfg = runtime["queue"]

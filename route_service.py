@@ -25,7 +25,7 @@ from utils.cable_force import load_force_config
 from utils.config import _merge_defaults, _validate_cameras, camera_undistort
 from utils.managed_db import connection
 from utils.run_history import RunHistory
-from utils.run_selection import source_url, visible_runs
+from utils.run_selection import source_url, visible_runs, alarm_run_join
 from utils.overview_trends import OverviewTrends
 from utils import live_baseline as lb
 from utils import node_dispatch, alarm_actions, dingtalk_notify
@@ -206,6 +206,7 @@ class RouteService:
         m = self.base['models']['pole_seg' if task == 'pole' else 'marker_det']
         return copy.deepcopy(dict(id=cid, name=cid, location='', enabled=cam.get('enabled', True), task=task,
             url=url, device_id='', view='default', source_fps=cam.get('source_fps'),
+            expected_count=cam.get('expected_count'),
             width=None, height=None, construction_temperature_c=None, construction_note='',
             use_construction=False, confidence=m.get('confidence', 0.25),
             undistort=task == 'pole' and camera_undistort(cam, self.pole['measurement']['mode']),
@@ -338,7 +339,13 @@ class RouteService:
         return dict(revision=revision, updated=count)
 
     def validate(self, d):
-        check(isinstance(d, dict) and d.keys() - {'relative_undistort', 'live_roi'} == self.template().keys(), '路线参数不完整，请刷新')
+        optional = {'relative_undistort', 'live_roi', 'expected_count'}
+        check(isinstance(d, dict) and d.keys() - optional == self.template().keys() - optional, '路线参数不完整，请刷新')
+        if d.get('expected_count') is not None:
+            from utils.target_guard import layout
+            number(d['expected_count'], '预期目标数量', 1, 512, True)
+            if d['task'] == 'marker' and isinstance(d['spans'], list):
+                layout('marker', d['expected_count'], d['spans'])
         if 'relative_undistort' in d:
             check(d['relative_undistort'] is True and d['task']=='pole' and d['pole']['measurement']['mode']=='world_3d', '去畸变偏好设置错误')
         valid_id(d['id'])
@@ -396,7 +403,8 @@ class RouteService:
             check(isinstance(cal.get('t'), list) and len(cal['t'])==3 and all(type(x) in (int,float) and math.isfinite(x) for x in cal['t']), '外参 t 无效')
 
     def camera(self,d,url):
-        cam = dict(id=d['id'], enabled=True, url=url, task=d['task'], undistort=d['undistort'])
+        cam = dict(id=d['id'], enabled=True, url=url, task=d['task'], undistort=d['undistort'],
+                   expected_count=d.get('expected_count'))
         if d['task']=='pole' and (d['undistort'] or d['pole']['measurement']['mode']=='world_3d'):
             cam['calibration']=d['calibration']
         if d['source_fps'] is not None:
@@ -872,7 +880,7 @@ class RouteService:
         with connection(self.db) as db:
             rows=db.execute(f"""{visible_runs(db)}
                 SELECT a.id,a.run,a.payload,r.route,r.task,r.version,v.config,j.processed_at
-                FROM results a JOIN visible_runs r ON r.id=a.run JOIN routes v ON v.id=r.route AND v.version=r.version
+                FROM results a {alarm_run_join(db)} JOIN routes v ON v.id=r.route AND v.version=r.version
                 LEFT JOIN managed_alarm_jobs j ON j.alarm_id=a.id AND j.run=a.run
                 WHERE a.kind='alarm' ORDER BY a.id DESC LIMIT 500""").fetchall()
             history = {}
@@ -890,7 +898,11 @@ class RouteService:
             notice=alarm_actions.notice_for(row, info)
             kind='pole' if row['task']=='pole' else ('vibration' if len(hits)>1 else hits[0]['metric'].split('_')[0])
             unit='°' if kind=='pole' else ' mm'
-            desc='；'.join(f"{h['label']} {h['value']:.2f}{unit}（阈值 {h['limit']}{unit}）" for h in hits)
+            if hits[0].get('metric') == 'target_count':
+                kind = row['task'] + '_count'
+                desc = hits[0]['detail']
+            else:
+                desc='；'.join(f"{h['label']} {h['value']:.2f}{unit}（阈值 {h['limit']}{unit}）" for h in hits)
             if info['t0'] is not None:
                 desc+=f" · 窗口 {info['t0']:g}–{info['t1']:g} s，图片为窗内代表帧"
             group = notifications['group'] if notifications else None
@@ -1027,6 +1039,7 @@ class RouteService:
                             report['skipped'].append(tid)
                             continue
                         run = db.execute('SELECT id,task,status FROM runs WHERE route=? AND ended IS NULL', (cid,)).fetchone()
+                    check(cfg.get('expected_count'), '请先在数据源设置预期目标数量')
                     if not run:
                         ready.append(item)
                         continue
@@ -1270,6 +1283,9 @@ def _complete_baseline(folder, init, row):
             return bool(targets) and all(t.get('baseline') for t in targets)
         cfg = read_config(folder / 'config.yaml')
         targets = lb.saved_targets(raw, row['route'], row['task'], cfg['pole']['measurement']['mode'])
+        expected = (cfg.get('cameras') or [{}])[0].get('expected_count')
+        if expected is not None and len(targets) != expected:
+            return False
         if row['task'] == 'marker':
             from marker_subpixel_tracker.continuous_localization import ContinuousLocalizer
             localizer = ContinuousLocalizer(cfg['marker']['localization'].get('ecc', {}))

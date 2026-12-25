@@ -6,6 +6,12 @@ def source_url(db, alias):
             else f"json_extract({alias}.config, '$.url')")
 
 
+def alarm_run_join(db):
+    # Keep the last good measurements, but expose integrity failures of the latest retry.
+    metric = "a.payload::json->'hits'->0->>'metric'" if db.postgres else "json_extract(a.payload, '$.hits[0].metric')"
+    return f"JOIN ranked_attempts r ON r.id=a.run AND (r.priority=1 OR (r.id=r.last_attempt AND {metric}='target_count'))"
+
+
 def visible_runs(db):
     # Keep live runs independent. A cleared result is a cutoff, not permission to
     # resurrect an older generation. Prefer an active retry, then the last good

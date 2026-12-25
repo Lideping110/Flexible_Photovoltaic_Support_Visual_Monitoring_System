@@ -116,7 +116,7 @@ async function readElongation() {
 const fmt = (x, n = 2) => typeof x === 'number' && Number.isFinite(x) ? x.toFixed(n) : '—';
 const val = x => x === null || x === undefined || x === '' ? '—' : x;
 const entries = obj => Object.entries(obj ?? {});
-const labelType = { pole: '立柱倾角', vibration: '支架振动', amplitude: '振幅', deflection: '挠度', cable: '索力（历史）' };
+const labelType = { pole_count: '立柱数量与身份', marker_count: '靶标数量与身份', pole: '立柱倾角', vibration: '支架振动', amplitude: '振幅', deflection: '挠度', cable: '索力（历史）' };
 const forceState = { updated_model_estimate: '本窗估算', initial_theoretical: '初始理论值·未更新', held_previous_estimate: '保持上次估算', pending_production: '等待生产数据', disabled: '未启用' };
 // 状态与原因的取值来源：utils/cable_force.py（SagForceState.update、force_status）
 const sagRows = computed(() => forceSource.value === 'stream' ? spans.value : entries(elongation.value?.simulated_window?.spans));
@@ -300,7 +300,7 @@ const timeLabel = computed(() => state.value?.server_time ? new Date(state.value
 
 <template>
   <main v-if="route.path === '/login'" class="login">
-    <section class="brand"><img src="/brand-logo.webp" alt="新恒源能源"><div class="brand-copy"><p>设备监测 / 运维工作台</p><h1>{{ title }}</h1><div>立柱倾角监测 · 支架振动与索力分析</div></div><small>背景素材：新恒源能源官网 · 双索柔性光伏支架</small></section>
+    <section class="brand"><img src="/brand-logo.webp" alt="新恒源能源"><div class="brand-copy"><p>设备监测 / 运维工作台</p><h1>{{ title }}</h1><div>立柱倾角监测 · 支架振动与索力分析</div></div></section>
     <section class="login-side"><form class="panel login-form" @submit.prevent="login"><h2>{{ initializing ? '初始化管理员' : '登录监测系统' }}</h2><p class="muted">{{ !authStatus ? '正在读取登录状态…' : initializing ? '首次设置密码后永久保存，重启服务无需重新设置' : '使用管理员账号进入监测工作台' }}</p>
       <p v-if="initializing && !authStatus.setup_allowed" class="error">请在服务器本机打开此页面，完成管理员初始化。</p>
       <label for="login-user">用户名</label><input id="login-user" v-model="username" autocomplete="username" readonly required>

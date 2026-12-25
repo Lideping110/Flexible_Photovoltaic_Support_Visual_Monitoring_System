@@ -46,6 +46,26 @@ class AlarmRecoveryTests(unittest.TestCase):
         return dict(kind='measurement', cam_id='pole', ts=float(seq),
                     data=dict(pid='P1', frame_id=seq, delta_lr_deg=value, status=status))
 
+    def test_target_alarm_replay_and_duplicate(self):
+        store = self.store()
+        msg = dict(kind='event', event='marker_count_alarm', cam_id='cam', id='a'*32,
+                   frame_id=0, ts=0., detected=0, initial=None, expected=4, detail='未检测到目标')
+        candidate(self.output, 'p0_COUNT_'+msg['id']+'.jpg', np.zeros((100, 400, 3), np.uint8))
+        with patch.object(store, 'replay', side_effect=RuntimeError('interrupted')):
+            with self.assertRaises(RuntimeError):
+                store.add(msg)
+        store.db.close()
+        resumed = self.store()
+        self.assertEqual(resumed.replay(), 1)
+        resumed.add(msg)
+        alarm, = self.alarms()
+        self.assertEqual(alarm['hits'][0]['metric'], 'target_count')
+        self.assertEqual(alarm['hits'][0]['value'], 0)
+        self.assertIsNotNone(cv2.imread(str(self.output/'evidence'/alarm['image'])))
+        resumed.add(dict(msg, id='b'*32, event='pole_count_alarm', detected=None, expected=None))
+        self.assertEqual(self.alarms()[1]['evidence_state'], 'missing')
+        self.assertEqual(resumed.db.execute("SELECT count(*) FROM results WHERE kind='measurement'").fetchone()[0], 0)
+
     def test_crash_at_both_commit_boundaries(self):
         store = self.store()
         message = self.pole(1, 4.0)

@@ -462,6 +462,9 @@ def evaluate_pair(low, high, params, window_s, *, complete=True):
            "frequency_status": "unavailable", "mode_status": "unconfirmed",
            "mode_verified": False, "selected_frequency_hz": None}
     out.update(static_window_inputs(low, high, p, window_s, complete))
+    if any(s.get('identity_blocked') for side in (low, high) for s in side):
+        out['reason'] = 'identity_unconfirmed'
+        return out
     return _evaluate_dynamic_pair(low, high, p, window_s, complete, out, csd, welch, find_peaks)
 
 
@@ -486,7 +489,8 @@ def static_window_inputs(low, high, p, window_s, complete):
         if valid_meta:
             expected_side = max(round(window_s*rates_side[0]), max(ids_side)-min(ids_side)+1)
             good_ids = sorted(s["frame_id"] for s in good_side)
-            ok = (complete and len(good_side) >= p.get("min_static_samples", 32)
+            ok = (complete and not any(s.get('identity_blocked') for s in samples)
+                  and len(good_side) >= p.get("min_static_samples", 32)
                   and len(good_side)/max(1, expected_side) >= p["min_valid_fraction"]
                   and np.max(np.diff(good_ids), initial=1) <= p["max_gap_frames"]+1)
         side_valid.append(bool(ok))

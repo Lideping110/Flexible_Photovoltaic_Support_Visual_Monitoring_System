@@ -358,9 +358,23 @@ class ManagedLiveRouteTests(unittest.TestCase):
             self.assertIn('未更新底库', db.execute('SELECT note FROM runs WHERE id=?',(partial,)).fetchone()[0])
             self.assertEqual(db.execute('SELECT baseline FROM runs WHERE id=?',(restored,)).fetchone()[0],first)
 
-    def test_initialization_stop_timeout_does_not_start_another_run(self):
+    def test_missing_inventory_neither_starts_nor_stops(self):
         r = self.service
         self.publish('a')
+        plan = r.save_task(dict(route='a',task='marker',version=1))
+        item = dict(id=plan['id'],version=1,request='again')
+        for active in (False, True):
+            if active:
+                item['run'] = r.start('a',1,'legacy',True)['id']
+            report = r.dispatch('initialize-tasks',dict(items=[item],confirmed=True))
+            self.assertIn('预期目标数量', report['failed'][0]['error'])
+            self.assertFalse(report['submitted'])
+            self.assertEqual(r.launch.call_count, int(active))
+        self.assertFalse((r.home/item['run']/'STOP').exists())
+
+    def test_initialization_stop_timeout_does_not_start_another_run(self):
+        r = self.service
+        self.publish('a', expected_count=4)
         plan = r.save_task(dict(route='a',task='marker',version=1))
         old = r.start('a',1,'first',True)['id']
         item = dict(id=plan['id'],version=1,run=old,request='again')
@@ -374,7 +388,7 @@ class ManagedLiveRouteTests(unittest.TestCase):
         r=self.service
         items=[]
         for cid in ('a','b'):
-            self.publish(cid)
+            self.publish(cid, expected_count=4)
             task=r.save_task(dict(route=cid,task='marker',version=1))
             items.append(dict(id=task['id'],version=1,request='init'+cid))
         old=r.start('a',1,'original',True)['id']

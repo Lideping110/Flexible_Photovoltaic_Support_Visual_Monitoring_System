@@ -25,7 +25,7 @@ class RouteManagementTests(unittest.TestCase):
 
     def pole_config(self, cid, name, focal=800):
         cfg = self.routes.template()
-        cfg.update(id=cid, name=name, url='recording.mp4', calibration={
+        cfg.update(id=cid, name=name, url='recording.mp4', expected_count=1, calibration={
             'K': [[focal, 0, 320], [0, focal, 240], [0, 0, 1]], 'dist': [-focal/10000, 0, 0, 0, 0]})
         return cfg
 
@@ -378,7 +378,7 @@ class RouteManagementTests(unittest.TestCase):
                                      runtime, False, Mock(), 'test')
 
         r = self.routes
-        source = dict(r.catalogue()['template'], id='pole1', name='立柱视频', url=self.video.name, calibration={})
+        source = dict(r.catalogue()['template'], id='pole1', name='立柱视频', url=self.video.name, calibration={}, expected_count=1)
         with patch('route_service.ROOT',self.home), patch('pole_tilt_monitor.worker.make_byte_tracker'), \
                 patch.object(r,'probe',return_value=dict(width=640,height=480,fps=25)), patch.object(r,'launch'):
             r.publish(source,0)

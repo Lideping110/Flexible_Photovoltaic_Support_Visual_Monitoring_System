@@ -1170,7 +1170,7 @@ def load_alarm_events(output_dir):
             r = json.loads(ln)
         except Exception:
             continue
-        if r.get("event") in ("pole_alarm", "vibration_alarm", "cable_force_alarm",
+        if r.get("event") in ("pole_count_alarm", "marker_count_alarm", "pole_alarm", "vibration_alarm", "cable_force_alarm",
                                "amplitude_alarm", "deflection_alarm"):
             events.append(r)
     events.sort(key=lambda e: to_f(e.get("ts")) or 0.0)
@@ -1220,6 +1220,7 @@ def build_records(output_dir, pole_cam, marker_cam):
 
     # 2) events.jsonl 报警事件
     TYPE_MAP = {
+        "pole_count_alarm": "pole_count", "marker_count_alarm": "marker_count",
         "pole_alarm": "pole",
         "vibration_alarm": "vibration",
         "cable_force_alarm": "cable",
@@ -1260,7 +1261,7 @@ def build_records(output_dir, pole_cam, marker_cam):
             "triggered": e.get("triggered"),
             "detail": e.get("detail") or "",
             "snapshot": None,
-            "original": None,
+            "original": e.get('snapshot') if ev.endswith('_count_alarm') else None,
             "clip": clip,
             "clip_native": clip_native,
             "source": (analysis or {}).get("source") if isinstance(analysis, dict) else None,

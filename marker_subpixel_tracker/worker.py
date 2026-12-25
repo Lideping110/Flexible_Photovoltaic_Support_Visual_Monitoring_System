@@ -579,12 +579,16 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                             log(tag, f"{cam_id} 跟踪更新失败，本帧输出保持值: {exc}")
                     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
                     session.thermal_sample = live_sample[0] if cam_id in live_ids else file_sample
-                    session.handle_init(dets, msg["ts"])
+                    from utils.target_guard import inspect_frame, safe_mapping
                     def verify_target(pid, det):
-                        if session.localizer.enabled:
+                        if session.localizer.enabled and (session.localizer.fixed_readonly or
+                                session.localizer.states.get(pid, {}).get('fixed') is not None):
                             return session.localizer.verify_fixed(pid, gray, det['box'])
                         center, _, valid = localize_one(frame, det['box'], loc_cfg, None, None, True)
                         return center is not None and valid
+                    if not inspect_frame(session, runtime, msg, frame, result, dets,
+                                         thermal_service.config['paired_spans'], verify_target):
+                        continue
                     if not allow_measurements(session, live_guard, session.registry.targets, dets, 'raw_id', loaded=session.registry.loaded_from_disk, validate=verify_target):
                         continue
                     if cam_id in pending_spectrum_restart:
@@ -593,7 +597,7 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                             # Start the next complete window only after target verification.
                             put_backpressure(spectrum_q, {'kind':'capture_break','cam_id':cam_id,
                                                          't':msg['ts']}, stop_event)
-                    mapping = session.registry.assign(dets, msg["ts"])
+                    mapping = safe_mapping(session, runtime, msg, frame, result, dets, verify_target)
                     session.multi.prune(msg["frame_id"])
                     frame_pids = []
                     frame_records = [] if _disp_cv2 is not None else None
@@ -700,7 +704,7 @@ def run_marker_inference(cfg: dict, cameras: list, frame_queues: dict, result_q,
                                        if key != "center"})
                         record.update({
                             "frame_id": int(msg["frame_id"]), "ts": float(msg["ts"]),
-                            "conf": 0.0, "detected": False,
+                            "conf": 0.0, "detected": False, "identity_blocked": True,
                             "measurement_valid": False, "continuous": False,
                             "baseline_cx": None, "baseline_cy": None,
                             "baseline_continuous": False, "baseline_lambda_min": None,

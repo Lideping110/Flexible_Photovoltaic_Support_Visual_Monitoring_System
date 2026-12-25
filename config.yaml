@@ -13,7 +13,9 @@ cameras:
   # 再送入分割/测量；false 直接使用原始帧。缺省时跟随 pole.measurement.mode：
   # image_relative 默认 true，world_3d 默认 false（外参模式在像素点层面用
   # K/dist 反投影，再全图去畸变会重复去畸变）。marker 固定不去畸变。
+  # 每路填写现场确认的 expected_count；留空仅复用原基准，禁止从首帧猜测数量。
   - id: pole_cam_01
+    expected_count: null
     enabled: true
     # RTSP 实时流（现场部署示例）：
       # "rtsp://admin:password@192.168.1.64:554/streaming/Channels/101"
@@ -36,6 +38,7 @@ cameras:
       t: [0.0, 0.0, 5.0]
 
   - id: pole_cam_02
+    expected_count: null
     enabled: true
     # url: "rtsp://admin:hhjt110110@192.168.1.64:554/streaming/Channels/101"
     url: "pole_video/heng.mp4"
@@ -57,6 +60,7 @@ cameras:
     #   "rtsp://admin:password@
 
   - id: marker_cam_01
+    expected_count: null
     enabled: true
     # RTSP 实时流（现场部署真实地址，已实测沙箱可直连）：
     # url: "rtsp://admin:hhjt110110@192.168.1.64:554/streaming/Channels/101"
@@ -69,6 +73,7 @@ cameras:
     # 也不做去畸变——请勿在此挂 calibration 块，否则只会误导、不被加载。
     
   - id: marker_cam_02
+    expected_count: null
     enabled: false
     # url: "rtsp://admin:hhjt110110@192.168.1.64:554/streaming/Channels/101"
     url: "marker_video/1126/capture_20261126_163416_part1.mp4"

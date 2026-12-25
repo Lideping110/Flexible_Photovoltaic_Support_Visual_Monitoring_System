@@ -419,6 +419,21 @@ class AlarmTests(unittest.TestCase):
             db.execute("UPDATE runs SET status='stopped' WHERE id=?", (self.run_id,))
         self.assertIsNone(self.svc._status()['runs'][0]['analysis_elapsed_s'])
 
+    def test_retry_without_measurements_keeps_count_alarm_visible(self):
+        new = 'd'*32
+        payload = dict(pid='全画面', ts=0, t0=None, t1=None, image=None,
+                       hits=[dict(metric='target_count', detail='未检测到目标', value=0, limit=None)])
+        with connection(self.svc.db) as db:
+            db.execute("UPDATE routes SET config=? WHERE id='fixture'", (json.dumps(dict(url='a.mp4')),))
+            db.execute("UPDATE runs SET status='completed',ended=2 WHERE id=?", (self.run_id,))
+            db.execute("INSERT INTO results(run,kind,ts,payload) VALUES(?,'measurement',1,'{}')", (self.run_id,))
+            db.execute("INSERT INTO runs(id,route,version,task,status,started,ended) VALUES(?,'fixture',1,'pole','failed',3,4)", (new,))
+            db.execute("INSERT INTO results(run,kind,ts,payload) VALUES(?,'alarm',0,?)", (new,json.dumps(payload)))
+        self.assertEqual(self.svc.latest()['fixture']['id'], self.run_id)
+        alarm, = [a for a in self.svc.records() if a['data']['run']==new]
+        self.assertEqual(alarm['type'], 'pole_count')
+        self.assertIn('未检测到目标', alarm['detail'])
+
     def test_file_retry_replaces_results_and_alarms_only_on_success(self):
         new = 'b'*32
         with connection(self.svc.db) as db:

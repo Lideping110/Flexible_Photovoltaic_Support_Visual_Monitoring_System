@@ -126,6 +126,8 @@ function runPlans(rows,starting){work(()=>execute(rows,starting))}
 function initializePlans(rows){
  const targets=rows.filter(p=>p.canInitialize);
  if(!targets.length||busy.value)return;
+ const unset=targets.filter(p=>!p.source.config.expected_count);
+ if(unset.length){error.value=`请先在数据源设置预期目标数量：${unset.map(p=>p.title).join('、')}`;return;}
  const scope=rows.length===1?`「${targets[0].title}」`:`全部可用任务（${targets.length} 项，跳过 ${rows.length-targets.length} 项）`;
  if(!confirm(`确认初始化${scope}的底库并重启分析？\n将先停止其中正在运行的 ${targets.filter(p=>p.run).length} 项任务，再以当前画面或视频起点建立新零点。请确认机位、标定和结构状态正确。分析收尾时校验并保存新底库，旧底库保留。同一视频重跑成功后将替换原分析结果和告警。`))return;
  work(()=>execute(rows,true,true));

@@ -69,6 +69,10 @@ def _validate_cameras(cfg: dict) -> None:
         task = cam.get("task")
         if task not in VALID_TASKS:
             raise ValueError(f"cameras[{i}].task 必须是 {VALID_TASKS} 之一，当前: {task}")
+        count = cam.get('expected_count')
+        if count is not None and (type(count) is not int or not 1 <= count <= 512 or
+                                  (task == 'marker' and count % 2)):
+            raise ValueError(f'{cam_id} 预期数量须为 1–512 的整数，靶标必须成对')
         url = cam.get("url")
         # print('=========================',cam)
         if not url:

@@ -165,7 +165,8 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
         # 累计偏移量另存诊断字段，便于区分「结构真振了」和「跟踪漂了」。
         cum_offset_mm = float(max(
             (s["dx_mm"] ** 2 + s["dy_mm"] ** 2) ** 0.5 for s in samples))
-        amp_alarm = amp_threshold > 0 and amp >= amp_threshold
+        identity_ok = not any(s.get('identity_blocked') for s in samples)
+        amp_alarm = identity_ok and amp_threshold > 0 and amp >= amp_threshold
         # 主频取 SNR 更高的轴（legacy）或第一个通过四门的轴（calibrated）。
         best = {"axis": None, "f1": None, "snr": -1.0}
         best_gates = None
@@ -254,7 +255,7 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
                 physical = {"deflection_mm": max(0.0, float(np.mean(good))),
                             "deflection_basis": "relative_to_persisted_initial_frame",
                             "deflection_placeholder": False}
-        deflection = physical.get("deflection_mm")
+        deflection = physical.get("deflection_mm") if identity_ok else None
         defl_alarm = (deflection_threshold > 0 and deflection is not None
                       and deflection >= deflection_threshold)
         # 索力不设振动报警；频率法/垂度法只输出独立模型估算。
@@ -262,7 +263,7 @@ def run_spectrum_analyzer(window_s: float, snr_min: float, min_samples: int,
             result_t1 = samples[-1]["t"] if allow_partial else t1
             good_count = sum(s.get('measurement_valid') is True and s.get('continuous') is True
                              and s.get('source') != 'hold' for s in samples)
-            valid = (complete_window and good_count >= min_samples and
+            valid = (identity_ok and complete_window and good_count >= min_samples and
                      good_count >= force_params['min_valid_fraction'] * max(len(samples), round(rate * window)))
             put_blocking(result_q, {'branch':'marker', 'kind':'window', 'cam_id':cam_id, 'ts':result_t1,
                          'data':dict(pid=pid, window=seg, t0=t0, t1=result_t1, amplitude_mm=amp,
