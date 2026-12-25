@@ -469,19 +469,36 @@ def clean_mask(mask, min_area=200):
     return labels == idx
 
 
+def draw_axis(frame, endpoints):
+    top = tuple(np.round(endpoints['top']).astype(int))
+    bottom = tuple(np.round(endpoints['bottom']).astype(int))
+    cv2.circle(frame, top, 5, (0,255,0), -1)
+    cv2.circle(frame, bottom, 5, (0,0,255), -1)
+    cv2.line(frame, top, bottom, (255,255,0), 2)
+
+
+def evidence_axis(mask):
+    """Fit an image-space axis without updating a measurement or its baseline."""
+    mask = clean_mask(mask)
+    variants = skeleton_variants(mask)
+    for skeleton in (variants['thinning'], variants['fallback']):
+        if skeleton is None:
+            continue
+        points = ordered_skeleton_points(skeleton)
+        if len(points) >= 20:
+            ends = line_endpoints(points, mask_points=local_centerline_points(mask, skeleton))
+            if ends is not None:
+                return ends
+    return None
+
+
 def draw_measurement(frame, pole_id, box, result):
     x1, y1, x2, y2 = map(int, box)
     cv2.rectangle(frame, (x1, y1), (x2, y2), (255,255,255), 2)
 
     if result is None:
         return
-
-    top = tuple(np.round(result["top"]).astype(int))
-    bottom = tuple(np.round(result["bottom"]).astype(int))
-
-    cv2.circle(frame, top, 5, (0,255,0), -1)
-    cv2.circle(frame, bottom, 5, (0,0,255), -1)
-    cv2.line(frame, top, bottom, (255,255,0), 2)
+    draw_axis(frame, result)
 
     if result.get("status") == "INVALID":
         text = f"ID {pole_id} Q {result.get('quality', 0.0):.2f} INVALID"

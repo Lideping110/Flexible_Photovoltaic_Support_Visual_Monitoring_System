@@ -190,6 +190,18 @@ def _clip_cut_loop(clip_q, buffers, stop_event):
         _do(req)
 
 
+LIVE_READY_FRAMES = 3
+LIVE_READY_TIMEOUT_S = 6.0
+
+
+def _has_scene(frame):
+    """Reject near-uniform placeholders, not darkness or monochrome by themselves."""
+    thumb = cv2.resize(frame, (96, 54), interpolation=cv2.INTER_AREA)
+    gray = cv2.cvtColor(thumb, cv2.COLOR_BGR2GRAY)
+    lo, hi = np.percentile(gray, (1, 99))
+    return hi - lo > 6
+
+
 def _camera_loop(cam, out_q, result_q, stop_event, branch, sample_fps,
                  undistort, reconnect_s, block_on_full=False, rolling=None, guard=None, output_dir="output", *, read_timeout=False):
     """单个摄像头的读流线程。out_q=帧队列；result_q=结果队列（事件）。"""
@@ -253,13 +265,21 @@ def _camera_loop(cam, out_q, result_q, stop_event, branch, sample_fps,
                 out_q.put(SENTINEL)
                 return
             src_fps = 25.0
-        if guard:
-            if guard['restore'] or epoch:
-                lb.report(folder, 'targets', '正在核对历史目标，保留原零点')
-            else:
-                lb.report(folder, 'initializing', '本次为手动初始化，分析收尾时校验并保存完整底库')
-        _event("camera_connected")
-        log(tag, f"{cam_id} 摄像头已连接（realtime={realtime}, 源FPS≈{src_fps:.1f}）: {source_label}")
+        def mark_ready():
+            if guard:
+                if guard['restore'] or epoch:
+                    lb.report(folder, 'targets', '正在核对历史目标，保留原零点')
+                else:
+                    lb.report(folder, 'initializing', '本次为手动初始化，分析收尾时校验并保存完整底库')
+            _event('camera_connected')
+            log(tag, f'{cam_id} 画面已就绪（realtime={realtime}, 源FPS≈{src_fps:.1f}）: {source_label}')
+
+        scene_ready = not realtime
+        ready_streak = 0
+        if scene_ready:
+            mark_ready()
+        elif guard:
+            lb.report(folder, 'waiting_video', '等待实时画面就绪；灰屏或近纯色帧不参与检测')
 
         frame_id = frame_counter
         connection_first_id = frame_id
@@ -268,8 +288,14 @@ def _camera_loop(cam, out_q, result_q, stop_event, branch, sample_fps,
         next_sample_t = 0.0
         fail_count = 0
         started = time.perf_counter()
+        unusable_since = started if realtime else None
+        disconnect_detail = '实时视频中断'
+        pushed = False
 
         while not stop_event.is_set():
+            if unusable_since is not None and time.perf_counter() - unusable_since >= LIVE_READY_TIMEOUT_S:
+                disconnect_detail = '实时画面未就绪（持续灰屏或无有效画面）'
+                break
             ok = cap.grab()
             if not ok:
                 if guard:
@@ -288,7 +314,7 @@ def _camera_loop(cam, out_q, result_q, stop_event, branch, sample_fps,
                 continue
 
             source_t = source_offset + (frame_id - connection_first_id) / src_fps
-            if (sample_fps is not None and source_t + 1e-9 < next_sample_t):
+            if (scene_ready and sample_fps is not None and source_t + 1e-9 < next_sample_t):
                 frame_id += 1
                 continue  # 抽帧：只 grab 不 retrieve
 
@@ -304,7 +330,24 @@ def _camera_loop(cam, out_q, result_q, stop_event, branch, sample_fps,
                 break
             fail_count = 0
 
-            arrival_t = time.perf_counter() - started
+            now = time.perf_counter()
+            if realtime:
+                if not _has_scene(frame):
+                    ready_streak = 0
+                    if unusable_since is None:
+                        unusable_since = now
+                    frame_id += 1
+                    continue
+                if not scene_ready:
+                    ready_streak += 1
+                    if ready_streak < LIVE_READY_FRAMES:
+                        frame_id += 1
+                        continue
+                    scene_ready = True
+                    next_sample_t = source_t
+                    mark_ready()
+                unusable_since = None
+            arrival_t = now - started
             if guard and retries and arrival_t >= 30 and source_t - source_offset >= 30:
                 retries = 0  # Renew the retry budget only after a stable stream.
             # CFR source clock, NOT receive/decode scheduling intervals. PTS remains
@@ -331,6 +374,7 @@ def _camera_loop(cam, out_q, result_q, stop_event, branch, sample_fps,
             else:
                 # 实时源：丢旧保新，限制端到端延迟（丢帧可接受）。
                 dropped += put_latest(out_q, msg)
+            pushed = True
             if sample_period is not None:
                 next_sample_t += sample_period
             frame_id += 1
@@ -348,13 +392,15 @@ def _camera_loop(cam, out_q, result_q, stop_event, branch, sample_fps,
         cap.release()
         if guard:
             if not stop_event.is_set() and not (folder / lb.TERMINAL).exists():
-                _event('camera_degraded', '实时视频中断；禁止跨断流续接旧窗口')
-                if frame_id > connection_first_id:
+                _event('camera_degraded', disconnect_detail + '；禁止跨断流续接旧窗口')
+                if pushed:
                     epoch += 1
-                if retry_or_pause('实时视频中断'):
+                if retry_or_pause(disconnect_detail):
                     continue
             break
         if realtime and not stop_event.is_set():
+            if disconnect_detail != '实时视频中断':
+                _event('camera_degraded', disconnect_detail)
             stop_event.wait(reconnect_s)  # 断线重连循环
 
     if read_timeout:

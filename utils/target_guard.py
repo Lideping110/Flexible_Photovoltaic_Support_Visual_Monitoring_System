@@ -40,6 +40,7 @@ class TargetGuard:
         self.previous = None
         self.streak = 0
         self.active = None
+        self.initialization_reported = False
         self.pairs = []
         self.blocked = ''
 
@@ -156,7 +157,36 @@ class TargetGuard:
             accepted[raw] = pid
         return accepted
 
-    def report(self, session, runtime, msg, frame, raw, initial, missing=()):
+    @staticmethod
+    def _evidence_frame(frame, boxes, masks=None):
+        """Use the same raw detector output as the count, before identity/mask gates."""
+        if boxes is None or not len(boxes):
+            return frame
+        annotated = frame.copy()
+        height, width = annotated.shape[:2]
+        color = (0, 220, 255)
+        if masks is not None:
+            from pole_tilt_monitor.vision import draw_axis, evidence_axis
+            masks = masks.cpu().numpy().data
+        for index, box in enumerate(boxes.cpu().numpy().xyxy, 1):
+            if not np.isfinite(box).all():
+                continue
+            x1, y1, x2, y2 = np.rint(np.clip(box, 0, [width-1, height-1, width-1, height-1])).astype(int)
+            cv2.rectangle(annotated, (x1, y1), (x2, y2), color, 2)
+            if masks is not None and index <= len(masks):
+                mask = (masks[index-1] > .5).astype(np.uint8)
+                if mask.shape != (height, width):
+                    mask = cv2.resize(mask, (width, height), interpolation=cv2.INTER_NEAREST)
+                axis = evidence_axis(mask)
+                if axis is not None:
+                    draw_axis(annotated, axis)
+            cv2.putText(annotated, f'DET {index}', (x1, max(16, y1-6)),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1, cv2.LINE_AA)
+        return annotated
+
+    def report(self, session, runtime, msg, frame, result, initial, missing=()):
+        boxes = None if result is None else result.boxes
+        raw = None if result is None else (0 if boxes is None else len(boxes))
         reason = self.blocked
         if raw is None:
             reason = '推理无结果，检测数量未知'
@@ -169,9 +199,12 @@ class TargetGuard:
         if not reason:
             self.active = None
             return
-        # Only a transition creates evidence. Changes from shortage to excess are distinct.
+        # One incident for the whole initial wait, independent of count/reason changes.
+        initializing = not session.init_done or bool(self.blocked and not self.reference)
+        if initializing and self.initialization_reported:
+            return
         key = reason.split('：')[0]
-        if self.active == key:
+        if not initializing and self.active == key:
             return
         title = '靶标' if self.marker else '立柱'
         show = lambda n: '未确定' if n is None else str(n)
@@ -185,7 +218,8 @@ class TargetGuard:
         snapshot = None
         try:
             folder.mkdir(parents=True, exist_ok=True)
-            if not cv2.imwrite(str(folder/name), frame):
+            masks = getattr(result, 'masks', None) if not self.marker else None
+            if not cv2.imwrite(str(folder/name), self._evidence_frame(frame, boxes, masks)):
                 raise OSError('截图写入失败')
             if not managed:
                 snapshot = 'output/alarms/targets/'+name
@@ -198,6 +232,8 @@ class TargetGuard:
         if not put_blocking(session.result_q, event):
             raise RuntimeError('目标报警入队失败')
         self.active = key
+        if initializing:
+            self.initialization_reported = True
 
 
 def inspect_frame(session, runtime, msg, frame, result, dets, spans=(), verify=None):
@@ -214,7 +250,7 @@ def inspect_frame(session, runtime, msg, frame, result, dets, spans=(), verify=N
             guard.streak = 0
             guard.previous = None
         if not guard.initialize(dets, raw, verify):
-            guard.report(session, runtime, msg, frame, raw, None)
+            guard.report(session, runtime, msg, frame, result, None)
             return False
         session.handle_init(dets, msg['ts'])
         guard.bind(targets, False)
@@ -222,7 +258,7 @@ def inspect_frame(session, runtime, msg, frame, result, dets, spans=(), verify=N
         guard.owners.clear()
         guard.pending.clear()
     if raw != guard.expected or guard.blocked:
-        guard.report(session, runtime, msg, frame, raw, len(targets))
+        guard.report(session, runtime, msg, frame, result, len(targets))
     return bool(guard.reference)
 
 
@@ -240,5 +276,5 @@ def safe_mapping(session, runtime, msg, frame, result, dets, verify=None):
         missing = set(targets)-set(mapping.values())
         # A correctly placed candidate in its three-frame confirmation period is not a new fault.
         if not missing or missing - guard.pending.keys() or missing.intersection(prior):
-            guard.report(session, runtime, msg, frame, raw, len(targets), missing)
+            guard.report(session, runtime, msg, frame, result, len(targets), missing)
     return registry.assign([d for d in dets if d['id'] in mapping], msg['ts'])

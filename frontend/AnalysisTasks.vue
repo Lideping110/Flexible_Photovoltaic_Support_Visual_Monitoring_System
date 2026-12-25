@@ -263,7 +263,8 @@ function stop(job){work(async()=>{await props.post('/api/routes/stop',{id:job.id
  </p><p v-else-if="health" class="muted">受管任务数据库：SQLite</p><div class="table-wrap"><table><thead><tr><th>显示名称</th><th>任务</th><th>启动时间</th><th>状态</th><th :title="timingHint">运行用时</th><th>测量条数</th><th>报警</th><th>基准</th><th>操作</th></tr></thead><tbody><tr v-for="j in runs" :key="j.id"><td>{{j.name||name(j.route)}}</td><td>{{j.task==='pole'?'立柱':'支架'}}</td><td>{{new Date(j.started*1000).toLocaleString()}}</td><td>{{j.stop_pending ? '待节点接收' : states[j.status]}}</td><td class="elapsed" :title="timingHint">{{elapsed(j)}}</td><td>{{j.counts.measurement||j.counts.displacement||0}}</td><td>{{j.counts.alarm||0}}</td><td>{{j.note}}</td><td><div class="actions"><template v-if="!j.files_pending">
  <RouterLink :to="viewOf(j,false,true)">实时分析</RouterLink><RouterLink :to="viewOf(j,true,true)">初始画面</RouterLink>
  <button v-if="active(j)" @click="inspect(j.id)">{{inspected===j.id?'收起':'运行详情'}}</button></template>
- <button v-if="active(j)" :disabled="busy||j.status==='stopping'" @click="stop(j)">停止分析</button><template v-else-if="j.ended != null"><RouterLink v-if="j.counts.alarm" to="/alarms">告警中心</RouterLink> <button :disabled="busy || health?.online===false" @click="clearRun(j)">{{j.files_pending ? '重试清理文件' : '清除本次数据'}}</button></template></div></td></tr></tbody></table><p class="muted" v-if="!runs.length && health?.online!==false">尚无运行记录</p></div></section>
+ <RouterLink v-if="j.counts.alarm > 0" to="/alarms">告警中心</RouterLink>
+ <button v-if="active(j)" :disabled="busy||j.status==='stopping'" @click="stop(j)">停止分析</button><button v-else-if="j.ended != null" :disabled="busy || health?.online===false" @click="clearRun(j)">{{j.files_pending ? '重试清理文件' : '清除本次数据'}}</button></div></td></tr></tbody></table><p class="muted" v-if="!runs.length && health?.online!==false">尚无运行记录</p></div></section>
 </section>
 </template>
 

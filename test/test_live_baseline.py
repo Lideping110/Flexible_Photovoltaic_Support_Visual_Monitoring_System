@@ -60,14 +60,16 @@ class LiveRestoreTests(unittest.TestCase):
         init.mkdir(parents=True)
         self.guard['restore'] = restore
         stop = threading.Event()
-        out, events = queue.Queue(), queue.Queue()
-        def release_frame(frame):
-            if stop_after is not None and out.qsize() >= stop_after - 1:
-                stop.set()
-            return True, frame
+        class FrameQueue(queue.Queue):
+            def put_nowait(self, item):
+                super().put_nowait(item)
+                if stop_after is not None and self.qsize() >= stop_after:
+                    stop.set()
+
+        out, events = FrameQueue(), queue.Queue()
         for cap in connectors:
             if cap is not None:
-                cap.retrieve.side_effect = lambda cap=cap: release_frame(cap.frame)
+                cap.retrieve.side_effect = [(True, frame) for frame in cap.frames]
         with patch('utils.capture.open_camera', side_effect=connectors) as opened:
             _camera_loop({'id':'cam','url':'rtsp://mock/stream'}, out, events, stop,
                          'marker',None,False,0,guard=self.guard,output_dir=output)
@@ -75,12 +77,12 @@ class LiveRestoreTests(unittest.TestCase):
         self.assertEqual(items.pop(), SENTINEL)
         return items, opened.call_count
 
-    def connector(self, review_frame):
+    def connector(self, review_frame, startup=()):
         cap = Mock()
-        cap.frame = review_frame
+        cap.frames = [*startup, *[review_frame]*3]
         cap.read.side_effect = AssertionError("No separate background check")
         cap.get.return_value = 2
-        cap.grab.side_effect = [True, False]
+        cap.grab.side_effect = [True]*len(cap.frames) + [False]
         return cap
 
     def test_reconnect_starts_monotonic_epoch_without_reference_image(self):
@@ -91,11 +93,30 @@ class LiveRestoreTests(unittest.TestCase):
         self.assertLess(items[0]['frame_id'], items[1]['frame_id'])
 
     def test_changed_background_never_triggers_initialization_or_blocks_capture(self):
-        blank = np.zeros_like(self.frame)
-        items, count = self.run_restored_capture([self.connector(self.frame), self.connector(blank)], 2)
+        changed = 255 - self.frame
+        items, count = self.run_restored_capture([self.connector(self.frame), self.connector(changed)], 2)
         self.assertEqual(count, 2)
         self.assertEqual([m['capture_epoch'] for m in items], [0,1])
         self.assertEqual(lb.read_report(self.folder)['phase'], 'targets')
+
+    def test_gray_startup_and_reconnect_frames_never_reach_worker(self):
+        gray = np.full_like(self.frame, 128)
+        gray[:, 10:30] = 130
+        items, count = self.run_restored_capture([
+            self.connector(self.frame, (gray, self.frame, gray)),
+            self.connector(self.frame, (gray,)),
+        ], 2)
+        self.assertEqual(count, 2)
+        self.assertEqual([m['capture_epoch'] for m in items], [0,1])
+        self.assertEqual(items[0]['frame_id'], 5)
+        for msg in items:
+            np.testing.assert_array_equal(msg['frame'], self.frame)
+
+    def test_gray_only_does_not_mark_connected_or_enqueue_analysis(self):
+        gray = np.full_like(self.frame, 128)
+        items, count = self.run_restored_capture([self.connector(gray) for _ in range(4)])
+        self.assertEqual((items, count), ([], 4))
+        self.assertEqual(lb.read_report(self.folder)['phase'], 'disconnected')
 
     def test_manual_run_reconnects_but_must_restore_after_break(self):
         items, count = self.run_restored_capture([self.connector(self.frame) for _ in range(2)], 2, restore=False)

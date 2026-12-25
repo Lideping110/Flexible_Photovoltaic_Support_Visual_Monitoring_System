@@ -3,7 +3,9 @@ from pathlib import Path
 from queue import Queue
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace as NS
+import cv2
 import numpy as np
+from ultralytics.engine.results import Boxes
 from utils.anchor import AnchorRegistry
 from utils.target_guard import TargetGuard, inspect_frame, safe_mapping, layout
 from marker_subpixel_tracker.identity import MarkerTrackRegistry
@@ -37,10 +39,14 @@ class GuardTests(unittest.TestCase):
         s.handle_init = init
         return s
 
-    def step(self, s, ds, raw=-1, verify=None):
+    def step(self, s, ds, raw=-1, verify=None, raw_dets=None):
         self.index += 1
         msg = dict(ts=self.index/20, frame_id=self.index)
-        result = None if raw is None else NS(boxes=range(len(ds) if raw==-1 else raw))
+        result = None
+        if raw is not None:
+            source = (ds if raw == -1 else detections(raw)) if raw_dets is None else raw_dets
+            data = np.asarray([d['box'] + [.9, 0] for d in source], dtype=np.float32).reshape(-1, 6)
+            result = NS(boxes=Boxes(data, self.frame.shape[:2]))
         args = s, self.runtime, msg, self.frame, result, ds
         if inspect_frame(*args, SPANS, verify):
             return safe_mapping(*args, verify)
@@ -63,7 +69,59 @@ class GuardTests(unittest.TestCase):
             self.assertEqual(e['detected'], 0)
             self.assertTrue((Path(self.runtime['output_dir'])/e['snapshot'][7:]).is_file())
             self.step(s, [], None)
-            self.assertIsNone(s.result_q.get_nowait()['detected'])
+            self.assertTrue(s.result_q.empty())
+
+    def test_initialization_reports_once_across_counts_and_reasons(self):
+        for task in ('pole', 'marker'):
+            s = self.camera(task)
+            for n in (0, 1, 5, None, 3, 0):
+                self.step(s, detections(n or 0), raw=n)
+            for _ in range(3):
+                self.step(s, detections(4), verify=lambda p, d: False)
+            self.assertFalse(s.init_done)
+            self.assertEqual(s.result_q.qsize(), 1)
+            self.ready(s)
+            self.assertTrue(s.init_done)
+            self.assertEqual(s.result_q.qsize(), 1)
+            self.step(s, detections(3))
+            self.assertEqual(s.result_q.qsize(), 2)
+
+    def test_alarm_image_uses_all_raw_boxes_even_without_tracking(self):
+        self.frame = np.zeros((100, 550, 3), np.uint8)
+        for task, count, managed in (('pole', 1, False), ('marker', 5, True),
+                                     ('marker', 0, False), ('pole', None, False)):
+            with self.subTest(task=task, count=count):
+                s = self.camera(task)
+                self.runtime['managed_run'] = managed
+                self.step(s, [], raw=count)
+                event = s.result_q.get_nowait()
+                self.assertEqual(event['detected'], count)
+                self.assertFalse(s.init_done)
+                root = Path(self.runtime['output_dir'])
+                if managed:
+                    path = root/'candidates'/f"p{self.index}_COUNT_{event['id']}.jpg"
+                else:
+                    path = root/event['snapshot'][7:]
+                image = cv2.imread(str(path))
+                self.assertIsNotNone(image)
+                if not count:
+                    np.testing.assert_array_equal(image, self.frame)
+                for d in detections(count or 0):
+                    x1, _, x2, y2 = d['box']
+                    self.assertGreater(image[y2, (x1+x2)//2, 1], 130)
+                self.assertFalse(self.frame.any())
+
+    def test_pole_count_evidence_draws_axis_only_for_usable_mask(self):
+        from ultralytics.engine.results import Masks
+        frame = np.zeros((180, 170, 3), np.uint8)
+        data = np.array([[18, 15, 72, 160, .9, 0], [99, 15, 150, 160, .9, 0]])
+        masks = np.zeros((2, *frame.shape[:2]), np.uint8)
+        cv2.line(masks[0], (37, 25), (51, 151), 1, 11)
+        annotated = TargetGuard._evidence_frame(frame, Boxes(data, frame.shape[:2]),
+                                               Masks(masks, frame.shape[:2]))
+        self.assertTrue(np.any(np.all(annotated[75:105, 38:50] == [255,255,0], axis=2)))
+        self.assertFalse(annotated[75:105, 110:140].any())
+        self.assertFalse(frame.any())
 
     def test_standalone_alarm_list(self):
         import json
@@ -82,8 +140,10 @@ class GuardTests(unittest.TestCase):
             self.assertFalse(self.step(s, detections(n)))
         self.assertFalse(s.init_done)
         self.assertEqual(len(self.step(s, detections(10))), 10)
-        self.assertEqual([s.result_q.get_nowait()['detected'] for _ in range(3)], [9,11,9])
+        self.assertEqual(s.result_q.get_nowait()['detected'], 9)
+        self.assertTrue(s.result_q.empty())
         self.assertEqual(self.step(s, detections(10)[1:])[2], 'P2')
+        self.assertEqual(s.result_q.get_nowait()['initial'], 10)
 
     def test_inventory_and_restored_conflict(self):
         s = self.camera(count=None)
@@ -160,7 +220,7 @@ class GuardTests(unittest.TestCase):
             self.assertFalse(self.step(s,ds))
         self.assertIn('高低侧',s.result_q.get_nowait()['detail'])
         self.step(s,detections(4),verify=lambda p,d:False)
-        self.assertIn('定位',s.result_q.get_nowait()['detail'])
+        self.assertTrue(s.result_q.empty())
         self.ready(s)
 
     def test_single_side_isolation(self):
